@@ -1,9 +1,12 @@
 # Hermes Hackathon
 
-> Tema hackathonului: **TBA**. Completăm descrierea după ce aflăm tema.
+**Tema:** Digital Wellbeing
 
 ## Ideea
-_Ce problemă rezolvăm și pentru cine (1-2 propoziții)._
+Aplicație de mobil (Android) cu o **mascotă AI**, un animăluț care te ajută să-ți ții obiectivele.
+Îți adaugi goluri (ex: „sală 20 de zile”), fiecare gol are tab-ul lui, iar o dată pe zi mascota te întreabă
+cum a mers și îți salvează progresul. Mascota e fericită când îți ții golurile și tristă când le ratezi.
+Aplicația urmărește și timpul petrecut pe telefon (screen time, doar pe Android).
 
 ## Echipa
 | Nume | GitHub | Rol |
@@ -15,23 +18,27 @@ _Ce problemă rezolvăm și pentru cine (1-2 propoziții)._
 | | [@Griamo](https://github.com/Griamo) | |
 
 ## Stack
-_De stabilit._
-
-## Cum rulezi proiectul
-```bash
-git clone https://github.com/OlariuRazvanAndrei/hermes-hackathon.git
-cd hermes-hackathon
-# pașii de instalare și rulare vin aici
-```
+| Parte | Tehnologie |
+|-------|------------|
+| Aplicația | Flutter (Dart), Android |
+| Backend | Python + FastAPI |
+| Bază de date + login | Supabase |
+| AI | Gemini / Claude API, apelat doar din backend |
 
 ## Structura
 ```
-docs/    idei, pitch, arhitectură
-src/     codul (îl împărțim în frontend/backend după ce alegem stack-ul)
+app/       aplicația Flutter
+backend/   API-ul FastAPI (goluri, check-in, statistici, chat cu AI)
+docs/      plan, idei, pitch
 ```
+
+## Cum rulezi proiectul
+- Aplicația: vezi [app/README.md](app/README.md)
+- Backend-ul: vezi [backend/README.md](backend/README.md)
 
 ## Demo
 _Link și screenshots._
 
 ## Cum lucrăm
-Vezi [CONTRIBUTING.md](CONTRIBUTING.md).
+Planul complet e în [docs/plan.md](docs/plan.md), iar regulile în [CONTRIBUTING.md](CONTRIBUTING.md).
+Task-urile sunt issue-uri pe board: https://github.com/users/OlariuRazvanAndrei/projects/1

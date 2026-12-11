@@ -1,0 +1,48 @@
+# Hermes Hackathon – instrucțiuni pentru agenții AI
+
+Proiectul echipei Hermes pentru un hackathon cu tema **Digital Wellbeing**.
+Aplicație Android cu o **mascotă AI** (un animăluț) care te ajută să-ți ții goluri
+(ex: „sală 20 de zile”): fiecare gol are tab-ul lui, mascota face un check-in zilnic
+și salvează progresul. Plus screen time pe Android.
+
+Planul complet: `docs/plan.md`. Task-urile: issue-urile din repo (prefix `[R1]`…`[R5]` = rolul).
+
+## Stack
+- `app/`: Flutter (Dart), doar Android
+- `backend/`: Python + FastAPI
+- Supabase: bază de date + login
+- AI: Gemini/Claude API, apelat DOAR din backend
+
+## Reguli de arhitectură (obligatorii)
+1. **Tot ce poate face AI-ul poate face și utilizatorul manual.** Orice acțiune a mascotei
+   (creare/editare/ștergere gol, check-in) are și un buton sau formular în aplicație.
+2. **AI-ul nu scrie direct în baza de date.** Apelează aceleași funcții ca endpoint-urile
+   `/goals` și `/checkin` (tool calling).
+3. **Logica de calcul stă în backend** (`/stats`: serie de zile, % din țintă, starea mascotei).
+   Aplicația doar afișează.
+4. **Fără chei API, parole sau URL-uri secrete în cod.** Totul din `.env`
+   (vezi `.env.example`). Aplicația Flutter nu conține nicio cheie de AI.
+5. Mascota e un **personaj original**, nu un personaj existent (fără Pokémon, Disney etc.).
+
+## Modelul de date (Supabase) – nu-l schimba fără acordul echipei
+- `goals`: id, user_id, title, target, unit, start_date, end_date
+- `checkins`: id, goal_id, date, done, note, ai_reply
+- `screen_time`: user_id, date, app, minutes
+
+Stările mascotei: `happy`, `sad`, `neutral`, `excited`, `sleepy`.
+
+## Git
+- Lucrezi pe `feature/<ce-faci>`, pornit din `dev`. PR spre `dev`. Niciodată direct pe `main`.
+- Commit-uri mici, format: `feat: ...`, `fix: ...`, `docs: ...`, `refactor: ...`, `chore: ...`
+- Înainte de commit: verifică să nu fie fișiere `.env`, chei sau fișiere de build.
+- Nu face `git push --force` și nu rescrie istoricul.
+
+## Cum lucrezi cu echipa
+- Rămâi în zona task-ului curent. Nu modifica fișierele altui rol fără să spui
+  (ex: dacă lucrezi pe `app/`, nu schimba `backend/` din proprie inițiativă).
+- Dacă o schimbare afectează pe altcineva (model de date, endpoint, nume de funcție),
+  oprește-te și spune clar ce trebuie anunțat echipei.
+- Preferă soluții simple care merg azi în locul celor elegante care merg mâine. E hackathon.
+- După fiecare schimbare, explică pe scurt **ce** ai făcut și **de ce**: autorul trebuie
+  să poată explica codul juriului.
+- Comentariile din cod și mesajele de commit: în engleză. Explicațiile pentru om: în română.

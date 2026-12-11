@@ -29,3 +29,30 @@ venv/
 # Diverse
 *.log
 coverage/
+
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+app/build/
+*.iml
+
+# Android
+**/android/.gradle/
+**/android/local.properties
+**/android/app/debug/
+**/android/app/release/
+**/android/key.properties
+*.jks
+*.keystore
+
+# iOS (nu folosim, dar Flutter generează fișierele)
+**/ios/Pods/
+**/ios/.symlinks/
+**/ios/Flutter/Flutter.framework
+
+# Instrucțiuni personale pentru Claude (nu se urcă)
+CLAUDE.local.md
