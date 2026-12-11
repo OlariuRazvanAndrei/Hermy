@@ -1,0 +1,153 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../models/chat_message.dart';
+import '../services/api_service.dart';
+
+/// Chat with the mascot. The real AI lives in the backend; here we just send the
+/// text through ApiService and show what comes back.
+class ChatScreen extends StatefulWidget {
+  const ChatScreen({super.key});
+
+  @override
+  State<ChatScreen> createState() => _ChatScreenState();
+}
+
+class _ChatScreenState extends State<ChatScreen> {
+  final TextEditingController _controller = TextEditingController();
+  List<ChatMessage> _messages = [];
+  bool _loading = true;
+  bool _sending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final history = await ApiService.instance.getChatHistory();
+      if (!mounted) return;
+      setState(() => _messages = List.of(history));
+    } catch (_) {
+      _showError('Nu am putut încărca mesajele.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  void _showError(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  Future<void> _send() async {
+    final text = _controller.text.trim();
+    if (text.isEmpty || _sending) return;
+    _controller.clear();
+    setState(() => _sending = true);
+    var sent = false;
+    try {
+      await ApiService.instance.sendChatMessage(text);
+      sent = true;
+      final history = await ApiService.instance.getChatHistory();
+      if (!mounted) return;
+      setState(() => _messages = List.of(history));
+    } catch (_) {
+      // Give the text back if it never left, unless the user typed something new.
+      if (mounted && !sent && _controller.text.isEmpty) _controller.text = text;
+      _showError(sent
+          ? 'Mesajul a plecat, dar nu am putut încărca răspunsul.'
+          : 'Mesajul nu a plecat. Mai încearcă.');
+    } finally {
+      // Always unlock the send button, even after a network error.
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Chat')),
+      body: Column(
+        children: [
+          Expanded(
+            child: _loading
+                ? const Center(child: CircularProgressIndicator())
+                : ListView.builder(
+                    padding: const EdgeInsets.all(12),
+                    itemCount: _messages.length,
+                    itemBuilder: (context, index) => _bubble(_messages[index]),
+                  ),
+          ),
+          if (_sending)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 8),
+              child: Text('Mascota scrie...'),
+            ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _controller,
+                      textInputAction: TextInputAction.send,
+                      onSubmitted: (_) => _send(),
+                      decoration: const InputDecoration(
+                        hintText: 'Scrie-i mascotei...',
+                        border: OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton.filled(
+                    onPressed: _sending ? null : _send,
+                    icon: const Icon(Icons.send),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _bubble(ChatMessage message) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Align(
+      alignment: message.fromUser ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        constraints: const BoxConstraints(maxWidth: 280),
+        decoration: BoxDecoration(
+          color: message.fromUser ? colors.primaryContainer : colors.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (!message.fromUser && message.mascotState != null) ...[
+              Text(message.mascotState!.emoji),
+              const SizedBox(width: 8),
+            ],
+            Flexible(child: Text(message.text)),
+          ],
+        ),
+      ),
+    );
+  }
+}

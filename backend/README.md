@@ -27,4 +27,4 @@ Documentația API apare automat la http://localhost:8000/docs
 ## Modelul de date (Supabase)
 - `goals`: id, user_id, title, type (activity | screen_limit), minutes, app, target, unit, start_date, end_date
 - `checkins`: id, goal_id, date, done, note, ai_reply
-- `screen_time`: user_id, date, app, minutes
+- `screen_time`: user_id, date, app, app_label (numele afișat, ex: `Instagram`; poate fi null), minutes
