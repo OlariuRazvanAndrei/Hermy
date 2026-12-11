@@ -12,7 +12,7 @@ rolul 5 le leagă, le testează și le prezintă.
 1. **Setup (prima oră):** scheletul Flutter în `app/` (structura din `app/AGENTS.md`),
    modelele `Goal` / `Checkin` / `ScreenTimeEntry`, `ApiService` cu date simulate
    și semnături stabile. Prioritate maximă: toată echipa așteaptă după asta.
-2. **Screen time (~35% din timp):** permisiunea „Usage access” (trimite userul în setări),
+2. **Screen time (~35% din timp) – acum e MVP, nu bonus:** e partea care leagă aplicația de temă. permisiunea „Usage access” (trimite userul în setări),
    timp per aplicație pe 24h/7 zile, ecran de statistici, trimitere la `/screen-time`.
    **Checkpoint la jumătatea hackathonului:** dacă nu merge, treci pe date simulate și mergi mai departe.
 3. **Integrare (~25%):** înlocuiești datele simulate din `ApiService` cu apeluri reale.
@@ -26,7 +26,8 @@ rolul 5 le leagă, le testează și le prezintă.
 - Scriptul de date de demo
 - Iconița aplicației, culori, nume final
 - `git pull` pe `dev` + rulare pe telefon, ca să prinzi devreme problemele de integrare
-- Statistici combinate screen time ↔ goluri (cel mai puternic argument pentru tema Digital Wellbeing)
+- Statistici combinate screen time ↔ goluri și „timpul recâștigat” (cel mai puternic argument pentru temă)
+- Fraza de pitch: „Celelalte aplicații vor timpul tău. A noastră vrea să ți-l dea înapoi.”
 
 ## Cum să mă ajuți
 - **Când găsim un bug în codul altui rol, nu-l repara direct.** Ajută-mă să scriu un issue clar

@@ -1,19 +1,42 @@
 # Planul pentru hackathon
 
+## Ideea (după alinierea cu tema)
+Tema: Digital Wellbeing, „să nu îți irosești viața într-un ecran”.
+**„Celelalte aplicații vor timpul tău. A noastră vrea să ți-l dea înapoi.”**
+Aplicația schimbă timpul de pe ecran pe viața reală: mascota reacționează la screen time,
+golurile sunt alternative la ecran, metrica principală e **timpul recâștigat**.
+
 ## MVP: ce trebuie să meargă la demo
 1. Login
-2. Adaugi un gol (text liber → AI-ul îl transformă în gol structurat)
-3. Tab per gol cu progres (bară, serie de zile)
-4. Check-in zilnic: notificare → chat cu mascota → progres salvat
-5. Mascota își schimbă starea după progres
-6. Screen time pe Android (dacă nu merge la jumătatea hackathonului → date simulate)
+2. **Screen time pe Android** (azi + ultimele 7 zile, top aplicații). Dacă nu merge la jumătatea hackathonului → date simulate
+3. **Ecran principal:** screen time-ul de azi + timpul recâștigat + mascota
+4. Goluri din viața reală, ca alternative la ecran (text liber cu AI sau formular manual), tab per gol cu progres
+5. Check-in zilnic scurt (sub un minut): notificare → chat cu mascota (sau buton manual) → progres salvat
+6. Mascota reacționează la screen time și la progres (obosită/tristă după mult ecran, fericită când ții golurile)
+
+**Două tipuri de goluri:**
+- `activity` (ex: „sală 2 ore zilnic”, „citit 20 de minute”): bifat la check-in
+- `screen_limit` (ex: „max 1h Instagram pe zi”, „fără TikTok după 22”): verificat **automat** din screen time
+
+**Două metrici, care nu se adună:**
+- **Timp recâștigat** = baseline screen time (media primelor zile) − screen time-ul de azi, minim 0. Măsurat de telefon.
+- **Timp investit în tine** = suma minutelor din golurile `activity` bifate. Declarat de user.
+
+Mascota le leagă în text: „Săptămâna asta ai luat înapoi 6 ore de la telefon și ai investit 8 ore în tine.”
+
+**Modelul de date** (sursa de adevăr: `AGENTS.md`):
+- `goals`: id, user_id, title, type (activity | screen_limit), minutes, app, target, unit, start_date, end_date
+- `checkins`: id, goal_id, date, done, note, ai_reply
+- `screen_time`: user_id, date, app, minutes
+
+Opțional: nudge-uri când treci de o limită pe aplicațiile alese (cer verificări în fundal pe Android, riscant).
 
 ## Principiu: tot ce face AI-ul poate face și utilizatorul
 - Golurile se pot adăuga, edita și șterge manual, nu doar prin chat.
 - Check-in-ul se poate face și cu un buton în tab-ul golului, nu doar prin conversația cu mascota.
 - AI-ul folosește aceleași endpoint-uri ca aplicația (`/goals`, `/checkin`), prin tool calling. Nu scrie direct în baza de date.
 
-Opțional, dacă rămâne timp: mascota evoluează (crește, primește accesorii), AI-ul folosește datele de screen time.
+Opțional, dacă rămâne timp: mascota evoluează (crește, primește accesorii), nudge-uri la limită.
 
 ## Roluri
 

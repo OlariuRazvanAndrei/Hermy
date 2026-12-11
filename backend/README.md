@@ -25,6 +25,6 @@ Documentația API apare automat la http://localhost:8000/docs
 | `/screen-time` | salvează datele de screen time de pe telefon |
 
 ## Modelul de date (Supabase)
-- `goals`: id, user_id, title, target, unit, start_date, end_date
+- `goals`: id, user_id, title, type (activity | screen_limit), minutes, app, target, unit, start_date, end_date
 - `checkins`: id, goal_id, date, done, note, ai_reply
 - `screen_time`: user_id, date, app, minutes

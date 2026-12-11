@@ -1,9 +1,11 @@
 # Hermes Hackathon – instrucțiuni pentru agenții AI
 
 Proiectul echipei Hermes pentru un hackathon cu tema **Digital Wellbeing**.
-Aplicație Android cu o **mascotă AI** (un animăluț) care te ajută să-ți ții goluri
-(ex: „sală 20 de zile”): fiecare gol are tab-ul lui, mascota face un check-in zilnic
-și salvează progresul. Plus screen time pe Android.
+Ideea: **schimbă timpul de pe ecran pe viața reală** („Celelalte aplicații vor timpul tău.
+A noastră vrea să ți-l dea înapoi.”). Aplicație Android cu o **mascotă AI** (un animăluț) care
+urmărește screen time-ul și reacționează la el, propune goluri din viața reală ca alternative
+la ecran și face un check-in zilnic scurt. Metrica principală: **timpul recâștigat**.
+Screen time-ul e parte din MVP, nu un bonus.
 
 Planul complet: `docs/plan.md`. Task-urile: issue-urile din repo (prefix `[R1]`…`[R5]` = rolul).
 
@@ -22,14 +24,23 @@ Planul complet: `docs/plan.md`. Task-urile: issue-urile din repo (prefix `[R1]`�
    Aplicația doar afișează.
 4. **Fără chei API, parole sau URL-uri secrete în cod.** Totul din `.env`
    (vezi `.env.example`). Aplicația Flutter nu conține nicio cheie de AI.
-5. Mascota e un **personaj original**, nu un personaj existent (fără Pokémon, Disney etc.).
+5. **Aplicația însăși se folosește puțin:** fără feed-uri, fără scroll infinit, check-in sub un minut.
+   Mascota îl trimite pe utilizator afară din aplicație („Gata, du-te la sală!”).
+6. Mascota e un **personaj original**, nu un personaj existent (fără Pokémon, Disney etc.).
 
 ## Modelul de date (Supabase) – nu-l schimba fără acordul echipei
-- `goals`: id, user_id, title, target, unit, start_date, end_date
+- `goals`: id, user_id, title, **type** (`activity` | `screen_limit`), **minutes** (durata activității sau limita), **app** (doar la `screen_limit`, ex: `com.instagram.android`), target, unit, start_date, end_date
 - `checkins`: id, goal_id, date, done, note, ai_reply
 - `screen_time`: user_id, date, app, minutes
 
 Stările mascotei: `happy`, `sad`, `neutral`, `excited`, `sleepy`.
+
+## Două tipuri de goluri și două metrici (nu le amesteca)
+- **`activity`** (ex: „sală 2 ore zilnic”): se bifează la check-in (chat sau buton). Declarat de user.
+- **`screen_limit`** (ex: „max 1h Instagram pe zi”): se verifică **automat** din screen time, fără bifat.
+- **Timp recâștigat** = baseline screen time (media primelor zile) − screen time-ul de azi, minim 0. Măsurat de telefon.
+- **Timp investit în tine** = suma minutelor din golurile `activity` bifate. Declarat.
+- Cele două metrici **nu se adună** niciodată. Mascota le poate menționa împreună în text.
 
 ## Git
 - Lucrezi pe `feature/<ce-faci>`, pornit din `dev`. PR spre `dev`. Niciodată direct pe `main`.

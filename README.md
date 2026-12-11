@@ -3,10 +3,15 @@
 **Tema:** Digital Wellbeing
 
 ## Ideea
-Aplicație de mobil (Android) cu o **mascotă AI**, un animăluț care te ajută să-ți ții obiectivele.
-Îți adaugi goluri (ex: „sală 20 de zile”), fiecare gol are tab-ul lui, iar o dată pe zi mascota te întreabă
-cum a mers și îți salvează progresul. Mascota e fericită când îți ții golurile și tristă când le ratezi.
-Aplicația urmărește și timpul petrecut pe telefon (screen time, doar pe Android).
+**„Celelalte aplicații vor timpul tău. A noastră vrea să ți-l dea înapoi.”**
+
+Aplicație Android care te ajută să schimbi timpul de pe ecran pe viața reală.
+O **mascotă AI** (un animăluț) urmărește cât stai pe telefon (screen time) și reacționează:
+e obosită și tristă după 3 ore de scroll, plină de energie când lași telefonul jos.
+Îți setezi goluri din viața reală, ca alternative la ecran (ex: „în loc de o oră de Instagram, 20 de minute de citit”),
+iar o dată pe zi mascota face un check-in scurt (sub un minut) și îți salvează progresul.
+Metrica principală e **timpul recâștigat**: câte ore ai luat înapoi de la telefon și ce ai făcut cu ele.
+Aplicația însăși e gândită să fie folosită puțin: fără feed-uri, fără scroll infinit.
 
 ## Echipa
 | Nume | GitHub | Rol |
