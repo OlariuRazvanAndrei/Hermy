@@ -42,9 +42,12 @@ lib/
   models/              Goal, Checkin, ScreenTimeEntry, MascotState, Stats, ChatMessage
                        = contractul cu backend-ul (cheile din toJson/fromJson)
   services/
-    api_service.dart   SINGURUL loc prin care ecranele iau/trimit date (acum mock)
-    demo_data.dart     datele pentru modul demo (14 zile)
-    screen_time_service.dart  citirea screen time-ului de pe telefon
+    api_service.dart             SINGURUL loc prin care ecranele iau/trimit date (acum mock)
+    demo_data.dart               datele pentru modul demo (14 zile)
+    screen_time_service.dart     citirea screen time-ului de pe telefon
+    nudge_rules.dart             reguli pure pentru nudge-uri (80% / 100%, ore de liniște)
+    notification_service.dart    wrapper generic flutter_local_notifications + alreadySent
+    nudge_background_service.dart  task periodic la 15 min (workmanager) + cache local goluri
   screens/             un fișier per ecran
   widgets/             MascotView, StatCard, DemoLabel, UsageAccessView
   assets/mascot/       imaginile mascotei (de înregistrat în pubspec.yaml când există)
@@ -67,8 +70,16 @@ lib/
 - Permisiunea **Usage access** nu are popup: utilizatorul e trimis în setări din ecranul Screen time („Deschide setările”). La revenire se reverifică singur.
 - **Android 15+:** dacă comutatorul e gri/blocat → Setări → Aplicații → hermes_app → ⋮ → **Allow restricted settings**, apoi din nou Usage access.
 - Citire cu `queryEvents` (nu `queryUsageStats`), pe ultimele 8 zile, pe ora României. Se exclud launcherul și System UI.
-- Sync la pornire, la revenirea în aplicație și la refresh (`ScreenTimeService.sync()` → `ApiService.uploadScreenTime`). Fără muncă în fundal.
+- Sync la pornire, la revenirea în aplicație și la refresh (`ScreenTimeService.sync()` → `ApiService.uploadScreenTime`). Evaluarea nudge-urilor rulează atât la fiecare `sync()` reușit, cât și periodic în fundal la 15 min (`workmanager`, în afara modului demo).
 - Primul upload real șterge datele simulate de screen time din mock.
+
+## Nudge-uri la limită (#31)
+- **Reguli (`nudge_rules.dart`):** doar goluri `screen_limit` cu `app` setat; prag „aproape” la `≥80%`, prag „depășit” la `≥100%`; max 1 nudge/gol/prag/zi (ora României, chei `goalId|prag|yyyy-MM-dd` persistate în `shared_preferences`); ore de liniște `23:00–08:00` (ora României); mesaje locale fără AI, cu alternativă din golurile `activity` nebifate azi (altfel „o plimbare”).
+- **Notificări (`notification_service.dart`):** canal Android `nudges` („Nudge-uri de la mascotă”), permisiune `POST_NOTIFICATIONS` pe Android 13+. `NotificationService.instance.show(title:, body:, id:, channelId:, channelName:)` e generic și refolosibil de R2 pentru notificarea zilnică (#6).
+- **Fundal (`nudge_background_service.dart`):** `workmanager` la 15 min (doar în afara modului demo), citește screen time-ul de azi și golurile salvate local în `shared_preferences` la fiecare `getGoals()`.
+- **Cum testezi pe telefon:**
+  1. **Demo rapid (imediat):** `flutter run --dart-define=DEMO=true` (sau orice build debug) → tab **Screen time** → **long press** pe cardul limitei (`Max 60 min Instagram`) → vibrație ușoară + notificare imediată (forțează pragul „aproape” pe 42/60 min și ignoră orele de liniște / `alreadySent`). Pe Android 13+, acceptă popup-ul de permisiune notificări la prima încercare.
+  2. **Automat pe date reale:** `flutter run` (fără `DEMO=true`), cu **Usage access** acordat și o limită setată → la deschidere, revenire în prim-plan sau refresh (sau la ~15 min din fundal) apare notificarea o singură dată per prag pe zi.
 
 ## Mod demo (`--dart-define=DEMO=true`)
 - Folosește doar `demo_data.dart`, nu citește telefonul și nu face upload (datele demo nu se pot șterge).
@@ -88,7 +99,7 @@ lib/
 | Lipsește NDK 28.2.13676358 | Android Studio → SDK Manager → SDK Tools → Show Package Details → bifezi doar versiunea asta |
 | „compile against Android SDK 37” | deja rezolvat în `android/app/build.gradle.kts` (compileSdk 37 + desugaring) |
 | „Unable to delete directory … build” | alt proces folosește `build/`: `cd android; .\gradlew --stop; cd ..` și/sau `flutter clean` |
-| Avertisment KGP pentru `usage_stats` | inofensiv, se ignoră |
+| Avertisment KGP pentru `usage_stats` / `workmanager_android` | inofensiv, se ignoră |
 | Telefonul nu apare | `adb connect IP:PORT` (portul se schimbă la fiecare activare Wireless debugging) |
 
 Aplicația nu conține chei API. Toate apelurile la AI trec prin backend.

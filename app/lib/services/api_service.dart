@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -11,6 +12,7 @@ import '../models/mascot_state.dart';
 import '../models/screen_time_entry.dart';
 import '../models/stats.dart';
 import 'demo_data.dart';
+import 'nudge_background_service.dart';
 import 'screen_time_service.dart' show romaniaDay, romaniaHour;
 
 /// All backend calls go through here. Screens never call HTTP directly.
@@ -106,7 +108,9 @@ class ApiService {
   Future<List<Goal>> getGoals() async {
     await _delay();
     _refreshDemoIfDayChanged();
-    return List.unmodifiable(_goals);
+    final goals = List<Goal>.unmodifiable(_goals);
+    unawaited(cacheGoalsForNudges(goals));
+    return goals;
   }
 
   Future<Goal> addGoal(Goal goal) async {
