@@ -58,3 +58,5 @@ release/
 # Instrucțiuni personale pentru Claude (nu se urcă)
 CLAUDE.local.md
 GEMINI.md
+
+app/test/screens/failures/
