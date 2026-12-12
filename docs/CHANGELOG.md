@@ -10,6 +10,10 @@ O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 - 15 teste pytest.
 - **De știut:** cele două endpoint-uri ⚠️ `GET /checkin` și `GET /screen-time` sunt implementate cum le propune contractul. `/chat` lipsește (R4): `ai_reply` e un text fix în `services/checkins.py`. `SUPABASE_KEY` e cheia `service_role`.
 
+## 2026-12-12 – Stil de cod comun (branch docs/code-style)
+- Secțiune nouă „Stil de cod” în `AGENTS.md`: denumiri, structura de foldere și reguli JSON pentru Dart/Flutter și Python/FastAPI.
+- **De știut:** toți agenții o citesc automat (prin `CLAUDE.md`). Backend-ul folosește exact câmpurile `snake_case` din `docs/api-contract.md`.
+
 ## 2026-12-12 – HttpApiService aliniat cu ApiService (branch feature/real-api, #19)
 - Adăugate getterele `isSimulated` (`false`) și `screenTimeIsSimulated` (`false`) în `HttpApiService`, identice ca semnătură cu `ApiService`.
 - Verificate toate cele 11 metode publice de instanță față de `ApiService` și `docs/api-contract.md` (semnături identice) + test unitar (35/35 trecute).
