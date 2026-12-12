@@ -1,7 +1,10 @@
+# Reference configuration for the Render service already created manually
+# in the dashboard (https://hermes-api-ijen.onrender.com). Do not apply as a Blueprint.
 services:
   - type: web
     name: hermes-api
     runtime: python
+    region: frankfurt
     plan: free
     rootDir: backend
     branch: dev
@@ -11,7 +14,7 @@ services:
     healthCheckPath: /health
     envVars:
       - key: PYTHON_VERSION
-        value: "3.12.11"
+        value: "3.12.8"
       - key: DEMO_USER_ID
         value: demo-user
       - key: SUPABASE_URL

@@ -56,15 +56,14 @@ Când aplicația trimite `Authorization: Bearer <token Supabase>`, backend-ul î
 Token invalid → 401 „Sesiunea a expirat”.
 
 ## Deploy (Render)
-Serviciul este configurat ca Render Blueprint în [`render.yaml`](../render.yaml) (rădăcina repo-ului, `rootDir: backend`, `branch: dev`, `autoDeploy: true`).
+Backend-ul este live la `https://hermes-api-ijen.onrender.com` (regiune **Frankfurt**, Python `3.12.8`, plan free, `rootDir: backend`, `branch: dev`, `autoDeploy: true`, health check `/health`).
 
-1. În dashboard-ul Render: **New → Blueprint** → selectezi repo-ul Hermes și apeși **Apply** (creează serviciul `hermes-api`).
-2. Completezi cheile (`SUPABASE_URL`, `SUPABASE_KEY`, `AI_API_KEY`) la pasul de creare sau ulterior din **Service → Environment**. Valorile sunt marcate `sync: false` în `render.yaml` și **nu se pun niciodată în repo**.
-3. După deploy, verifici `GET https://hermes-api.onrender.com/health` → `{"status": "ok"}`.
+> **Important:** Serviciul există deja, creat din dashboard. **NU aplica `render.yaml` ca Blueprint**, ar crea un al doilea serviciu. Fișierul [`render.yaml`](../render.yaml) din rădăcina repo-ului este păstrat doar ca referință.
 
-De știut pe planul free:
-- Serviciul adoarme după ~15 minute de inactivitate; prima cerere după pauză durează **30–60 s**. Înainte de demo, trezește-l cu un apel la `/health`.
-- Dacă `SUPABASE_URL` / `SUPABASE_KEY` lipsesc sau sunt lăsate goale, backend-ul pornește cu **baza în memorie** și toate datele se pierd la restart sau la adormire.
+- **Chei și variabile:** `SUPABASE_URL`, `SUPABASE_KEY` și `AI_API_KEY` se completează doar în dashboard-ul Render (**Service → Environment**), niciodată în repo.
+- **Verificare:** `GET https://hermes-api-ijen.onrender.com/health` → `{"status": "ok"}`.
+- **Planul free (cold start):** serviciul adoarme după ~15 minute de inactivitate; prima cerere după pauză durează **30–60 s**. Înainte de demo, trezește-l cu un apel la `/health`.
+- **Date în memorie:** cât timp `SUPABASE_URL` / `SUPABASE_KEY` lipsesc (sau sunt goale) din **Environment**, backend-ul folosește baza în memorie — **la fiecare redeploy, restart sau adormire datele se pierd**, până se pun cheile Supabase în Environment.
 
 ## Ce lipsește
 - `/chat` și `services/ai.py` (R4). AI-ul apelează funcțiile din `services/goals.py` și `services/checkins.py`, nu baza direct.
