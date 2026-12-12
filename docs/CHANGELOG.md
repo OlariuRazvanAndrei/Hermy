@@ -3,6 +3,11 @@
 O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 `## AAAA-LL-ZZ – titlu (PR #, issue #)` → ce s-a schimbat → **De știut** pentru ceilalți.
 
+## 2026-12-12 – Rezumat săptămânal al mascotei (branch feature/weekly-summary, #16)
+- `services/weekly.py`: timp recâștigat și investit pe ultimele 7 zile (separat), cel mai bun și cel mai slab gol. Aceleași reguli ca `/stats`.
+- Userul scrie „Rezumat săptămânal” în chat; AI-ul primește cifrele în context, iar fără AI răspunde un text fix.
+- **De știut:** nu e endpoint nou. R2 poate adăuga un buton care trimite „Rezumat săptămânal” în chat.
+
 ## 2026-12-12 – README cu rolurile echipei (PR #49) și R5-status pentru predare (branch docs/r5-status-handoff)
 - `README.md`: tabelul „Echipa” cu rolurile (corectate apoi în docs/team-roles: R1 Vlad, R2 Darius, R3 Alex, R4 Bogdan, R5 Răzvan), backend-ul pe Render, folderul `scripts/` și secțiunea „Demo” (backend live, modurile DEMO / API_URL, scenariul demo-ului).
 - `docs/roles/R5-status.md`: rescris ca document de predare: ce e gata, cum e configurată infrastructura (Render, Supabase, `DEMO_USER_ID=hermes-demo`, board), ce urmează.
