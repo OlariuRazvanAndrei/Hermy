@@ -11,13 +11,53 @@ O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 - **Redesign simplu:** `theme.dart` (paletă, fontul mascotei Bricolage Grotesque în `assets/fonts/`, butoane-pastilă, fără umbre), `MascotHabitat` (cerul = starea mascotei) în Chat, Login și Onboarding. Onboarding pagina 2: userul alege o zi („5h de scroll” / „o zi normală” / „goluri bifate”) și vede mascota reacționând; pagina 3: ora e cifra mare pe care o atingi.
 - **Design system zi + noapte** (`theme.dart`): tokens (`HermesTokens` cu variantă light/dark, `HermesSpace`, `HermesRadius`, `HermesMotion`), paletă crem / indigo / mentă / lavandă, `darkTheme` + alegerea temei salvată (`appearance_service.dart`). Chat, Login și Onboarding pe `HabitatScaffold` (cerul sus, foaia crem peste el). Login cu etichete vizibile (nu doar placeholder).
 - **Laborator de test** (`main_playground.dart`, `playground_screen.dart`): `flutter run -t lib/main_playground.dart` → stări/expresii mascotă, temă, login cu conturi de test (`FakeAccounts`), onboarding, chat, notificarea acum / peste 1 minut.
-- Teste: 73/73 (24 noi), `flutter analyze` 0 probleme.
+- Teste: 87/87 după merge cu `dev` (24 noi), `flutter analyze` 0 probleme.
 - **De știut:**
   - Toți: tema nouă (`buildHermesTheme()` + `darkTheme` în `main.dart`) schimbă aspectul și pe Acasă / Goluri / Screen time (fundal crem, carduri albe cu umbră lavandă discretă, titluri cu fontul mascotei, temă de noapte), fără să le ating codul. Dacă aveți culori fixe (ex. `Colors.black`), pe tema de noapte nu se mai văd: folosiți `HermesTokens.of(context)` sau `Theme.of(context).colorScheme`. `HermesColors.mossInk` / `.action` / `.mintPaper` nu mai există (înlocuite de tokens).
-  - R5: am adăugat în `notification_service.dart` (aditiv) `taps`, `launchPayload()`, `scheduleAt()`, `cancel()`; în `AndroidManifest.xml` `RECEIVE_BOOT_COMPLETED` + 2 receivere; `timezone` devine dependență directă. În `demo_mode_test.dart` mascota se caută după stare (`mascotIn(...)`), nu după emoji. La integrare: `HttpApiService(accessToken: () => AuthService.instance.accessToken)`. Conflict probabil cu `feature/integration` în `chat_screen.dart` (`build`): `_load`/`_deliver` nu le-am atins.
+  - R5: am adăugat în `notification_service.dart` (aditiv) `taps`, `launchPayload()`, `scheduleAt()`, `cancel()`; în `AndroidManifest.xml` `RECEIVE_BOOT_COMPLETED` + 2 receivere; `timezone` devine dependență directă. În `demo_mode_test.dart` mascota se caută după stare (`mascotIn(...)`), nu după emoji. În `api_service.dart` (`ApiService.forConfig`) am legat tokenul de login: `HttpApiService(..., accessToken: () => AuthService.instance.accessToken)`; fără login tokenul e `null`, deci nimic nu se schimbă. La merge cu `dev`, în `chat_screen.dart` am păstrat `_load`/`_deliver` și `LoadingView`/`ErrorView` (cu „Reîncearcă”) în noul layout.
   - R3: pentru login aplicația are nevoie de `SUPABASE_URL` + cheia **publishable/anon** (nu `service_role`) prin `--dart-define`; recomand „Confirm email” oprit.
   - R4: numele mascotei e în `kMascotName` (`config.dart`, provizoriu „Hermi”). Chat-ul trimite „Check-in acum” (notificare / long press) și butoanele rapide `Check-in`, `Da`, `Nu` ca mesaje text normale la `POST /chat`: AI-ul trebuie să înceapă check-in-ul la ele.
   - `SUPABASE_PUBLISHABLE_KEY` nu e secret de backend, dar tot nu intră în cod sau în repo.
+
+ feature/chat
+## 2026-12-12 – Chat cu mascota + AI (branch feature/chat, R4: #13, #14, #15, #26, #30)
+- `POST /chat` și `GET /chat` după contract. AI-ul (Gemini sau Claude, ales din `AI_PROVIDER`) creează, editează și șterge goluri și bifează check-in-uri prin aceleași funcții ca `/goals` și `/checkin`.
+- Mascota vede goluri, bifări, screen time și top aplicații de azi; ține minte ultimele 20 de mesaje; alege starea la fiecare răspuns.
+- `POST /chat/goal-draft`: text liber → gol nesalvat, pentru formularul „Adaugă gol”.
+- Fără cheie sau cu AI-ul căzut, `/chat` răspunde tot, cu mesajul de la `/stats`.
+- 15 teste noi (AI simulat, fără rețea).
+- **De știut:** tabel nou `chat_messages` → R3: rulați din nou `backend/supabase/schema.sql` în Supabase. Variabilă nouă `AI_PROVIDER` în `.env` și în Render. R1: endpoint nou `/chat/goal-draft`, fără metodă în `ApiService` încă. Personalitatea din `services/mascot.py` e ciornă, de aprobat de echipă.
+
+
+## 2026-12-12 – CI Backend cu GitHub Actions (branch ci/backend)
+- `.github/workflows/backend-ci.yml`: rulează `pip install -r requirements.txt` și `python -m pytest -q` în `backend/` pe `ubuntu-latest` (Python `3.12`, cache `pip`, concurrency per branch) la PR spre `dev`/`main` și push pe `dev`, filtrat pe `backend/**` și workflow.
+- Badge CI și notă despre rularea automată `pytest` în `backend/README.md`; actualizat punctul CI din `.claude/agents/reviewer.md` să acopere ambele workflow-uri (`Flutter CI` și `Backend CI`).
+- **De știut:** nu necesită secrete (`conftest.py` folosește `MemoryDb` și șterge `SUPABASE_URL`; 15/15 teste trecute local); verificați ca check-ul „Test” să fie verde înainte de merge pe PR-urile din `backend/`.
+
+## 2026-12-12 – APK-uri instalabile și pre-release v0.1-hackathon (branch chore/release-apk)
+- Construite două APK-uri release din `origin/dev`: `hermes-demo.apk` (49,1 MB, `DEMO=true`) și `hermes-live.apk` (49,2 MB, `API_URL=https://hermes-api-ijen.onrender.com`), publicate ca GitHub pre-release [`v0.1-hackathon`](https://github.com/OlariuRazvanAndrei/hermes-hackathon/releases/tag/v0.1-hackathon) („Hermes – build hackathon”).
+- Verificat `app/android/app/build.gradle.kts` (folosește deja `signingConfigs.getByName("debug")` pentru `release`, fără modificări necesare); adăugat `release/` în `.gitignore` ca APK-urile să nu ajungă în git.
+- Adăugată secțiunea „APK pentru instalare” în `app/README.md` (link Releases, diferența demo/live, pașii de instalare și permisiuni Android 13+).
+- **De știut:** APK-urile sunt semnate cu cheia debug (doar pentru hackathon) și împart același `applicationId` (`com.hermes.hermes_app`); la instalarea pe Android 13+ trebuie permis „Instalare din surse necunoscute” și „Allow restricted settings” înainte de Usage access.
+
+
+## 2026-12-12 – Smoke test pentru Supabase (#11)
+- `scripts/smoke_test.py --base-url <URL>`: verifică `/health`, dacă backend-ul e pe Supabase sau în memorie, și că `POST /screen-time` se citește înapoi. Nu șterge și nu modifică date.
+- **De știut:** rulați-l după orice schimbare de chei pe Render. „IN-MEMORY” = lipsesc `SUPABASE_URL` / `SUPABASE_KEY` în Environment; 500 la POST = tabelul `screen_time` nu e ca în `backend/supabase/schema.sql`.
+
+## 2026-12-12 – Script de seed date demo prin API (branch feature/seed-demo)
+- `scripts/seed_demo.py`: încarcă datele demo pe 14 zile din `demo_data.dart` (ora României, `Europe/Bucharest`) în orice backend Hermes exclusiv prin endpoint-urile din contract (`POST /goals`, `POST /checkin`, `POST /screen-time`, fără acces direct la Supabase), folosind doar biblioteca standard Python 3.
+- Opțiuni `--base-url` (implicit `https://hermes-api-ijen.onrender.com`) și `--reset` (`DELETE /goals/{id}`), timeout 60 s pe prima cerere (`GET /health`, mesaj „Se trezește serverul…”) și rezumat `GET /stats` la final.
+- `scripts/README.md`: instrucțiuni de rulare și nota despre pierderea datelor în memorie la redeploy/restart.
+- **De știut:** cât backend-ul de pe Render rulează cu baza în memorie, rulați `python scripts/seed_demo.py --reset` înainte de demo (testat local pe `localhost:8000`: mascotă `happy`, 2h recâștigate, Sală 62%, Citit 40%, Instagram 70%).
+
+## 2026-12-12 – Integrare app ↔ backend real (branch feature/integration, #19)
+- `config.dart`: adăugate `kApiUrl` (`--dart-define=API_URL=...`) și `kUseRealApi = kApiUrl.isNotEmpty && !kDemoMode` (`DEMO=true` are prioritate).
+- `api_service.dart` + `http_api_service.dart`: `ApiService.instance` deleagă la `HttpApiService` când `kUseRealApi` este `true`, păstrând toate semnăturile publice și `dataVersion` neschimbate; `isSimulated` / `screenTimeIsSimulated` sunt `false` pe backend real (dispare eticheta „Date demo”).
+- Cold start & erori: prima cerere (și după ~14 min de inactivitate) primește timeout de 60 s și expune `serverWakingUp` → `LoadingView` afișează „Se trezește serverul…”; cererile următoare au 20 s (`POST /chat` 60 s). Erorile HTTP/rețea devin `ApiException` cu mesaj în română + buton „Reîncearcă” (`ErrorView`) pe toate cele 4 ecrane (fără crash și fără SnackBar fals din tab-ul Chat pe Acasă).
+- Screen time & nudge-uri: `ScreenTimeService.sync()` trimite la `POST /screen-time` fără bucle de sync; `HttpApiService.getGoals()` actualizează cache-ul `cacheGoalsForNudges`, iar nudge-urile cad pe cache dacă serverul e offline.
+- Teste noi (`api_integration_test.dart` + `http_api_service_test.dart`): selecția mock/demo/real, toate endpoint-urile cu `MockClient`, cold start, cache nudge-uri și upload screen time (`flutter analyze --no-pub` 0 erori, `flutter test --no-pub` 63/63).
+- **De știut:** pentru rulare cu backend-ul live folosiți `flutter run --dart-define=API_URL=https://hermes-api-ijen.onrender.com` (numele flag-ului este `API_URL`, înlocuind vechiul `API_BASE_URL` nefolosit). Semnăturile `ApiService` și contractul din `docs/api-contract.md` sunt neschimbate.
 
 ## 2026-12-12 – `.env` citit și din `backend/` (branch feature/env-loading)
 - `backend/main.py` încarcă `backend/.env`, apoi `.env` din rădăcina repo-ului. Variabilele deja setate nu se suprascriu, deci `backend/.env` câștigă, iar pe Render contează doar **Environment** din dashboard.

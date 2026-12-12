@@ -28,11 +28,12 @@ Ghid pentru oricine lucrează în `app/`. Regulile generale sunt în `../AGENTS.
 ```bash
 cd app
 flutter pub get
-flutter run                          # normal
-flutter run --dart-define=DEMO=true  # mod demo (pentru prezentare)
+flutter run                                                              # mock în memorie
+flutter run --dart-define=API_URL=https://hermes-api-ijen.onrender.com   # backend real (Render)
+flutter run --dart-define=DEMO=true                                      # mod demo (pentru prezentare)
 # cu login (Supabase); fără ele aplicația merge fără conturi:
 flutter run --dart-define=SUPABASE_URL=https://<proiect>.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=<cheia publishable/anon>
-flutter run -t lib/main_playground.dart  # Laboratorul de test (vezi mai jos)
+flutter run -t lib/main_playground.dart                                  # Laboratorul de test (vezi mai jos)
 ```
 În terminal: `r` = hot reload (păstrează starea), **`R` = hot restart** (repornește de la zero), `q` = stop.
 Primul build durează câteva minute (Gradle). Rulează un singur `flutter run` odată.
@@ -42,13 +43,15 @@ Primul build durează câteva minute (Gradle). Rulează un singur `flutter run` 
 lib/
   main.dart            AppGate (login → onboarding → aplicație) + navigarea de jos: Acasă, Goluri, Chat, Screen time
   main_playground.dart Laboratorul de test (alt punct de intrare, nu intră în aplicația normală)
-  config.dart          kDemoMode (--dart-define=DEMO=true), API_BASE_URL, kMascotName, SUPABASE_*
+  config.dart          kDemoMode (--dart-define=DEMO=true), kApiUrl (--dart-define=API_URL=...), kUseRealApi,
+                       kMascotName, SUPABASE_*
   theme.dart           design tokens (HermesTokens zi/noapte, HermesSpace, HermesRadius, HermesMotion),
                        cerul per stare (skyFor), fontul mascotei, buildHermesTheme(brightness:)
   models/              Goal, Checkin, ScreenTimeEntry, MascotState, Stats, ChatMessage
                        = contractul cu backend-ul (cheile din toJson/fromJson)
   services/
-    api_service.dart             SINGURUL loc prin care ecranele iau/trimit date (acum mock)
+    api_service.dart             SINGURUL loc prin care ecranele iau/trimit date (mock / demo / delegare la HttpApiService)
+    http_api_service.dart        clientul HTTP real către FastAPI (cold start 60 s, erori în română, cache goluri)
     demo_data.dart               datele pentru modul demo (14 zile)
     screen_time_service.dart     citirea screen time-ului de pe telefon
     nudge_rules.dart             reguli pure pentru nudge-uri (80% / 100%, ore de liniște)
@@ -61,7 +64,7 @@ lib/
   screens/             un fișier per ecran (+ login_screen, onboarding_screen, playground_screen)
   widgets/             MascotView + MascotPainter (mascota desenată în cod), MascotHabitat (cer + deal),
                        HabitatScaffold (cerul sus + foaia crem peste el), StatCard, DemoLabel,
-                       UsageAccessView, ReminderSettingsSheet, TypingDots
+                       UsageAccessView, LoadingView, ErrorView, ReminderSettingsSheet, TypingDots
   assets/mascot/       gol: mascota e desenată în cod (vezi README-ul din folder)
 ```
 
@@ -73,10 +76,18 @@ lib/
 - Pentru orice acțiune a mascotei/AI există și buton sau formular manual.
 - Calculele (serie, procente, timp recâștigat, starea mascotei) se fac în backend (`/stats`). Mock-ul le imită doar până la integrare.
 
-## Backend: mock acum, real mai târziu
-- Acum `ApiService` e un **mock** (date simulate în memorie). Eticheta „Date demo” apare cât datele sunt simulate.
-- `HttpApiService` (branch `feature/real-api`) face apelurile reale. Contractul exact: `docs/api-contract.md`.
-- Adresa backend-ului pe telefon: `flutter run --dart-define=API_BASE_URL=http://<IP-laptop>:8000` (`10.0.2.2` merge doar pe emulator).
+## Backend real
+Ecranele apelează mereu `ApiService.instance` (semnături neschimbate); sursa de date se alege la pornire din `config.dart`:
+- **Backend real (Render):**
+  ```bash
+  flutter run --dart-define=API_URL=https://hermes-api-ijen.onrender.com
+  ```
+  Pentru backend local pe același Wi-Fi: `flutter run --dart-define=API_URL=http://<IP-laptop>:8000` (`10.0.2.2` merge doar pe emulator).
+- **Fără `API_URL`:** rămâne mock-ul în memorie (cu eticheta „Date demo”).
+- **Prioritate `DEMO=true`:** dacă dai ambele flag-uri (`DEMO=true` și `API_URL=...`), câștigă modul demo (zero apeluri HTTP, datele demo rămân intacte).
+- **Cold start (Render free):** după ~15 min de inactivitate serverul adoarme; prima cerere are timeout de **60 s** (celelalte 20 s; `POST /chat` 60 s) și ecranele afișează „Se trezește serverul…” în loc de eroare.
+- **Erori și offline:** orice eroare de rețea/server apare ca mesaj scurt în română cu buton „Reîncearcă” (`ErrorView`), fără crash. Nudge-urile salvează golurile local la fiecare `getGoals()` (inclusiv din backend) și folosesc cache-ul dacă serverul nu răspunde.
+- **Contract:** `docs/api-contract.md`. Cât `/chat` nu e încă implementat în backend (R4), tab-ul Chat afișează „Funcția nu e disponibilă încă pe server.” fără să afecteze celelalte ecrane.
 
 ## Screen time (cum funcționează)
 - Permisiunea **Usage access** nu are popup: utilizatorul e trimis în setări din ecranul Screen time („Deschide setările”). La revenire se reverifică singur.
@@ -110,7 +121,7 @@ lib/
 - **Cu ele:** ecran de login (cont nou / am cont, email + parolă). Dacă proiectul Supabase cere confirmarea emailului, userul e rugat să-l confirme; pentru hackathon e mai simplu să dezactivați „Confirm email” în Supabase → Authentication.
 - **Onboarding** (3 pagini, o singură dată pe telefon): mascota se prezintă, arată cum reacționează la screen time și întreabă ora notificării zilnice. Apoi userul nou ajunge pe tab-ul **Goluri**.
 - Ieșire din cont: Chat → iconița de setări din dreapta sus → „Ieși din cont”.
-- Pentru backend: `HttpApiService(accessToken: () => AuthService.instance.accessToken)` trimite `Authorization: Bearer <token>`.
+- Cu backend-ul real (`API_URL`) și login, fiecare cerere trimite `Authorization: Bearer <token>` (`AuthService.instance.accessToken`, legat în `ApiService.forConfig`).
 - Reset onboarding pe telefon: dezinstalezi aplicația sau ștergi datele ei (Setări → Aplicații → hermes_app → Stocare).
 
 ## Chat + notificarea zilnică (R2, #4, #6)
@@ -136,7 +147,26 @@ lib/
 - 14 zile: screen time de la ~5h/zi la ~3h azi; goluri Sală (bifat azi), Citit (serie 5 zile, nebifat azi – pentru check-in live), Max 60 min Instagram.
 - **Check-in ascuns:** long press pe mascota de pe Acasă → deschide Chat și pornește check-in-ul (doar în demo/debug).
 - Pentru reset: `R` (hot restart).
-- APK pentru telefonul de demo: `flutter build apk --dart-define=DEMO=true`
+- APK pentru telefonul de demo: `flutter build apk --release --dart-define=DEMO=true`
+
+## APK pentru instalare
+APK-urile pre-construite (pre-release `v0.1-hackathon`) se descarcă din [GitHub Releases](https://github.com/OlariuRazvanAndrei/hermes-hackathon/releases) (semnate cu cheia `debug`, doar pentru hackathon).
+
+- **`hermes-demo.apk`** (`DEMO=true`): mod demo offline cu date simulate pe 14 zile, fără screen time real și fără apeluri HTTP; include scurtăturile de prezentare (long press pe mascotă → check-in; long press pe limita Instagram → nudge).
+- **`hermes-live.apk`** (`API_URL=https://hermes-api-ijen.onrender.com`): conectat la backend-ul live de pe Render, citește și sincronizează screen time-ul real al telefonului (prima cerere după inactivitate poate dura 30–60 s).
+
+**Pași de instalare pe Android:**
+1. Descarcă APK-ul dorit din [Releases](https://github.com/OlariuRazvanAndrei/hermes-hackathon/releases) pe telefon și deschide-l.
+2. Dacă Android cere, permite **„Instalare din surse necunoscute”** (*Install unknown apps*) pentru browser sau aplicația de fișiere.
+3. *(Pentru `hermes-live.apk`)* În aplicație, mergi în tab-ul **Screen time** → **Deschide setările** și activează **Usage access** pentru `hermes_app`.
+4. **Android 13+:** dacă comutatorul **Usage access** e gri/blocat → **Setări → Aplicații → hermes_app → ⋮ → Allow restricted settings**, apoi revino la **Usage access**.
+5. Acceptă permisiunea de notificări pentru nudge-uri. Pentru trecerea între `demo` și `live`, dezinstalează mai întâi varianta instalată (au același `applicationId`).
+
+**Reconstruire locală** (din `app/`, rezultatele se copiază în `release/`, ignorat de git):
+```bash
+flutter build apk --release --dart-define=DEMO=true
+flutter build apk --release --dart-define=API_URL=https://hermes-api-ijen.onrender.com
+```
 
 ## CI
 - **Ce rulează:** `.github/workflows/flutter-ci.yml` instalează Flutter `3.50.3` (`stable`, cu cache) pe `ubuntu-latest` și rulează în `app/`: `flutter pub get` → `flutter analyze` → `flutter test`. Nu folosește secrete (testele rulează pe date mock/demo).

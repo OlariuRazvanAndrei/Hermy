@@ -38,6 +38,7 @@ coverage/
 .pub-cache/
 .pub/
 app/build/
+release/
 *.iml
 
 # Android

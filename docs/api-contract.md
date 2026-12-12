@@ -16,13 +16,15 @@ Dacă schimbi un câmp aici, anunță echipa: se schimbă și modelul din aplica
 | GET ⚠️ | `/checkin?goal_id=` | – | listă de `Checkin` |
 | POST | `/checkin` | `Checkin` | `Checkin` salvat, cu `ai_reply` |
 | GET | `/stats` | – | `Stats` |
-| GET ⚠️ | `/chat` | – | listă de `ChatMessage` |
+| GET | `/chat` | – | listă de `ChatMessage` |
 | POST | `/chat` | `{"text": "..."}` | `ChatReply` |
+| POST ⚠️ | `/chat/goal-draft` | `{"text": "..."}` | `Goal` nesalvat |
 | GET ⚠️ | `/screen-time?days=7` | – | listă de `ScreenTimeEntry` |
 | POST | `/screen-time` | listă de `ScreenTimeEntry` | 204, fără corp |
 
 ⚠️ = **propunere, de confirmat cu R3/R4.** Nu era în lista inițială de endpoint-uri, dar `ApiService` are metodele
 `getCheckins`, `getChatHistory` și `getScreenTime`, iar ecranele Chat și Screen time le folosesc pe ultimele două.
+`/chat/goal-draft` e nou (R4), pentru „text liber cu AI” din ecranul „Adaugă gol”; `ApiService` nu are încă metoda.
 
 ## Reguli generale
 - JSON, UTF-8, câmpuri în `snake_case`. Listele sunt liste simple `[...]`, **nu** `{"goals": [...]}`.
@@ -212,9 +214,12 @@ Răspuns (`ChatReply`):
 - `checkin_created`: `true` dacă mascota a salvat un check-in.
 - Golurile șterse nu au câmp. Aplicația reîncarcă datele după fiecare mesaj, deci nu e nevoie de unul.
 - Backend-ul salvează în istoric și mesajul utilizatorului, și răspunsul: aplicația cere `GET /chat` imediat după.
+- Mesaj gol sau peste 1000 de caractere → 400.
+- Fără AI (cheie lipsă, rețea, cotă depășită) răspunsul vine tot cu 200: textul și starea de la `/stats`.
+- `"Check-in acum"` (butonul ascuns) e un mesaj normal: mascota pornește check-in-ul zilnic.
 
-### `GET /chat` ⚠️
-Istoricul, **cele mai vechi primele**. `mascot_state` apare doar la mesajele mascotei.
+### `GET /chat`
+Ultimele 100 de mesaje, **cele mai vechi primele**. `mascot_state` apare doar la mesajele mascotei.
 ```json
 [
   {
@@ -230,7 +235,32 @@ Istoricul, **cele mai vechi primele**. `mascot_state` apare doar la mesajele mas
   }
 ]
 ```
-Istoricul nu are tabel în modelul de date actual: R3 și R4 trebuie să decidă unde îl țin.
+Istoricul stă în tabelul `chat_messages` (`backend/supabase/schema.sql`). Ultimele 20 de mesaje sunt memoria mascotei.
+
+### `POST /chat/goal-draft` ⚠️
+Text liber → gol completat de AI, **nesalvat**. Aplicația îl pune în formular, utilizatorul îl verifică
+și îl salvează cu `POST /goals` (regula 1: AI-ul doar completează formularul manual).
+
+Request:
+```json
+{ "text": "vreau la sală 20 de zile, câte o oră" }
+```
+Răspuns: un `Goal` fără `id` și `user_id`:
+```json
+{
+  "id": null,
+  "user_id": null,
+  "title": "Sală",
+  "type": "activity",
+  "minutes": 60,
+  "app": null,
+  "target": 20,
+  "unit": "zile",
+  "start_date": "2026-12-12",
+  "end_date": null
+}
+```
+AI indisponibil sau text de neînțeles → 400 cu `detail` (ex: „Nu am înțeles golul. Încearcă altfel sau completează-l de mână.”).
 
 ## `/screen-time`
 

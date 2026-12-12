@@ -29,6 +29,8 @@ class Db(Protocol):
     def upsert_checkin(self, row: Row) -> Row: ...
     def upsert_screen_time(self, rows: list[Row]) -> None: ...
     def list_screen_time(self, user_id: str, since: date | None = None) -> list[Row]: ...
+    def list_chat_messages(self, user_id: str, limit: int) -> list[Row]: ...
+    def insert_chat_messages(self, rows: list[Row]) -> None: ...
 
 
 class SupabaseDb:
@@ -81,6 +83,18 @@ class SupabaseDb:
             query = query.gte("date", since.isoformat())
         return query.execute().data
 
+    def list_chat_messages(self, user_id: str, limit: int) -> list[Row]:
+        """The last `limit` messages, oldest first."""
+        rows = (
+            self.client.table("chat_messages").select("*").eq("user_id", user_id)
+            .order("id", desc=True).limit(limit).execute().data
+        )
+        return list(reversed(rows))
+
+    def insert_chat_messages(self, rows: list[Row]) -> None:
+        if rows:
+            self.client.table("chat_messages").insert(rows).execute()
+
     def user_id_from_token(self, token: str) -> str | None:
         """Asks Supabase Auth who owns this login token. None if it is invalid."""
         try:
@@ -97,6 +111,7 @@ class MemoryDb:
         self.goals: dict[str, Row] = {}
         self.checkins: dict[tuple[str, str], Row] = {}  # (goal_id, date) -> row
         self.screen_time: dict[tuple[str, str, str], Row] = {}  # (user_id, date, app) -> row
+        self.chat_messages: list[Row] = []  # in insert order = oldest first
         self.next_id = 1
 
     def _new_id(self) -> str:
@@ -148,6 +163,12 @@ class MemoryDb:
             for r in self.screen_time.values()
             if r["user_id"] == user_id and (since is None or r["date"] >= since.isoformat())
         ]
+
+    def list_chat_messages(self, user_id: str, limit: int) -> list[Row]:
+        return [dict(m) for m in self.chat_messages if m["user_id"] == user_id][-limit:]
+
+    def insert_chat_messages(self, rows: list[Row]) -> None:
+        self.chat_messages.extend(dict(row) for row in rows)
 
 
 @lru_cache
