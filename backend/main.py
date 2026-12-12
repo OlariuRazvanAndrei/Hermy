@@ -4,8 +4,11 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-# Load ../.env (repo root) before anything reads os.getenv.
-load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+# Load env files before anything reads os.getenv. backend/.env wins because
+# load_dotenv never overrides a variable that is already set; Render sets real env vars, so both are optional.
+here = Path(__file__).resolve().parent
+load_dotenv(here / ".env")
+load_dotenv(here.parent / ".env")
 
 from fastapi import FastAPI, Request  # noqa: E402
 from fastapi.responses import JSONResponse  # noqa: E402
