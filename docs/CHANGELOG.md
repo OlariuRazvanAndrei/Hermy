@@ -3,6 +3,13 @@
 O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 `## AAAA-LL-ZZ – titlu (PR #, issue #)` → ce s-a schimbat → **De știut** pentru ceilalți.
 
+## 2026-12-12 – Polish vizual unitar pentru Acasă, Goluri și Screen time (branch feature/ui-polish)
+- **Acasă (`home_screen.dart`):** mutat pe `HabitatScaffold` (același sistem cu cer + foaie rotunjită ca în Chat/Login/Onboarding, păstrând long-press-ul ascuns pe Hermi), ierarhie clară pentru metrici — card hero „Timp recâștigat” (mentă, măsurat) separat vizual de „Timp investit în tine” (lavandă, declarat) și „Screen time azi” — și carduri de goluri cu bare de progres fără culori fixe (`Colors.green` eliminat).
+- **Goluri (`goals_screen.dart`):** carduri aliniate cu design tokens (`HermesTokens`, `HermesSpace`, `HermesRadius`), badge-uri compacte pentru tipul golului, buton „Bifează azi” cu feedback tactil + confetti scurt și discret (`confetti`) la bifarea golurilor `activity` (oprit când reduce motion e activ), plus `EmptyView` consecvent.
+- **Screen time (`screen_time_screen.dart`, `widgets/screen_time_chart.dart`):** înlocuită lista „Ultimele 7 zile” cu grafic cu bare `fl_chart` (`ScreenTimeWeekChart`) și linie punctată de baseline (`Media`), tooltip la atingere, carduri grupate pentru Limite și Top aplicații cu bare rotunjite.
+- **Tema, animații și stări (`theme.dart`, `widgets/hermes_motion.dart`, `widgets/empty_view.dart`, `loading_view.dart`, `error_view.dart`, `usage_access_view.dart`, `stat_card.dart`, `demo_label.dart`):** adăugate `flutter_animate`, `fl_chart` și `confetti`; intrări discrete (`HermesEntrance`) și apăsare subtilă (`HermesPressable`) cu durate/curbe din `HermesMotion` și respectarea `MediaQuery.disableAnimations`; conținut centrat responsiv (`HermesContentWidth`); teme complete pentru FAB, SnackBar, Divider, ProgressIndicator și tema de noapte.
+- **Teste și capturi:** `flutter analyze --no-pub` 0 probleme, `flutter test --no-pub` 109/109 (actualizate `screen_time_screen_test.dart`, `widget_test.dart`, `goldens_test.dart` cu 3 capturi suplimentare pe tema de noapte + `ui_polish_test.dart`); screenshot-uri înainte/după în `docs/screenshots/` (`*-before.png`, `*.png`, `*-dark.png`).
+- **De știut:** rulați `flutter pub get` în `app/` pentru cele 3 pachete noi (`flutter_animate`, `fl_chart`, `confetti`). Nu au fost modificate fișierele mascotei (`mascot_*`, `playground_*`), modelele, serviciile sau `ApiService`.
 ## 2026-12-12 – Rezumat săptămânal al mascotei (branch feature/weekly-summary, #16)
 - `services/weekly.py`: timp recâștigat și investit pe ultimele 7 zile (separat), cel mai bun și cel mai slab gol. Aceleași reguli ca `/stats`.
 - Userul scrie „Rezumat săptămânal” în chat; AI-ul primește cifrele în context, iar fără AI răspunde un text fix.

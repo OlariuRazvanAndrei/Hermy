@@ -64,7 +64,8 @@ lib/
   screens/             un fișier per ecran (+ login_screen, onboarding_screen, playground_screen)
   widgets/             MascotView + MascotPainter (mascota desenată în cod), MascotHabitat (cer + deal),
                        HabitatScaffold (cerul sus + foaia crem peste el), StatCard, DemoLabel,
-                       UsageAccessView, LoadingView, ErrorView, ReminderSettingsSheet, TypingDots
+                       UsageAccessView, LoadingView, ErrorView, EmptyView, HermesEntrance/HermesPressable/
+                       HermesContentWidth, ScreenTimeWeekChart, ReminderSettingsSheet, TypingDots
   assets/mascot/       gol: mascota e desenată în cod (vezi README-ul din folder)
 ```
 
@@ -109,7 +110,11 @@ Ecranele apelează mereu `ApiService.instance` (semnături neschimbate); sursa d
 - **Font:** mascota vorbește cu **Bricolage Grotesque** (`assets/fonts/`, licență OFL), userul și interfața cu fontul sistemului. În Chat mesajele mascotei nu au bulă, ale userului sunt pastile verzi. Culorile și fontul: `lib/theme.dart`.
 - **Două straturi** (`widgets/habitat_scaffold.dart`): pe Chat, Login și Onboarding cerul mascotei e sus, iar conținutul stă pe o „foaie” crem cu colțuri mari care urcă peste marginea cerului.
 - **Zi și noapte:** `buildHermesTheme()` și `buildHermesTheme(brightness: Brightness.dark)`. Alegerea: Chat → iconița de setări → „Ca telefonul / Zi / Noapte”. Noaptea cerurile sunt mai stinse.
-- **Design tokens** (`lib/theme.dart`): în ecrane nu se scriu culori hex. Culori: `HermesTokens.of(context).ink / mutedInk / action / accent / sheet / background / outline`; spațieri `HermesSpace.s/m/l`; colțuri `HermesRadius`; durate `HermesMotion`. Paleta: crem `#FBF7F0`, text indigo `#2A2F45`, acțiune mentă `#22806F`, accent lavandă `#B9A8E8`; noaptea fundal `#171A2C`, foaie `#23263B`, acțiune `#7FD8C3`.
+- **Design tokens** (`lib/theme.dart`): în ecrane nu se scriu culori hex. Culori: `HermesTokens.of(context).ink / mutedInk / action / accent / sheet / background / outline`; spațieri `HermesSpace.s/m/l`; colțuri `HermesRadius`; durate/curbe `HermesMotion`. Paleta: crem `#FBF7F0`, text indigo `#2A2F45`, acțiune mentă `#22806F`, accent lavandă `#B9A8E8`; noaptea fundal `#171A2C`, foaie `#23263B`, acțiune `#7FD8C3`.
+- **Pachete de UI (`pubspec.yaml`):**
+  - `flutter_animate`: intrări discrete (`fade` + `slide` scurt, `HermesEntrance` din `widgets/hermes_motion.dart`) pentru carduri și secțiuni, cu durate/curbe din `HermesMotion`; oprite automat când `MediaQuery.disableAnimations` este activ.
+  - `fl_chart`: graficul cu bare pe ultimele 7 zile (`ScreenTimeWeekChart`) din ecranul Screen time, cu linia punctată de baseline (`Media`) și tooltip la atingere.
+  - `confetti`: confetti scurt și discret la bifarea unui gol de tip `activity` în `GoalsScreen` (respectă `MediaQuery.disableAnimations`).
 - **Desenată în cod** (`widgets/mascot_painter.dart`), personaj original, fără imagini și fără pachete noi. 5 stări: `happy`, `sad`, `neutral`, `excited`, `sleepy`. Stările triste/obosite au culori mai șterse (#28).
 - **Pare vie** (`widgets/mascot_view.dart`): respiră, clipește, sare când i se schimbă starea; la **tap** chicotește și sare. `excited` țopăie și are steluțe, `sleepy` are „z”-uri, `sad` are o lacrimă.
 - **Reacționează la ce faci** (`MascotExpression`, doar în aplicație, nu vine din backend): în Chat se uită la tastatură cât scrii și „se gândește” cât așteaptă răspunsul; la login închide ochii cât scrii parola.
@@ -170,7 +175,7 @@ flutter build apk --release --dart-define=API_URL=https://hermes-api-ijen.onrend
 
 ## Teste de UI și screenshot-uri
 - **Teste widget pe ecrane (`test/screens/`):** `home_screen_test.dart`, `goals_screen_test.dart`, `chat_screen_test.dart` și `screen_time_screen_test.dart` rulează în modul demo cu o dată fixă (`2026-12-12 14:00`, ora României) prin `ApiService.create(demo: true, clock: ...)` și `ApiService.instanceOverride` (cu `onboarding_done: true` în setup).
-- **Golden tests (`test/screens/goldens_test.dart`):** marcate cu tag-ul `golden` (definit în `dart_test.yaml`) și sărite automat când variabila de mediu `CI` este setată (pentru a evita diferențele de randare Windows vs Linux în CI). Generează și verifică local 4 capturi PNG (`412×915 dp` @2x, temă luminoasă) în `app/test/goldens/`, cu copii în `docs/screenshots/` (`acasa.png`, `goluri.png`, `chat.png`, `screen-time.png`).
+- **Golden tests (`test/screens/goldens_test.dart`):** marcate cu tag-ul `golden` (definit în `dart_test.yaml`) și sărite automat când variabila de mediu `CI` este setată (pentru a evita diferențele de randare Windows vs Linux în CI). Generează și verifică local 7 capturi PNG (`412×915 dp` @2x: 4 pe tema de zi + 3 pe tema de noapte pentru Acasă, Goluri și Screen time) în `app/test/goldens/`, cu copii în `docs/screenshots/` (`acasa.png`, `goluri.png`, `chat.png`, `screen-time.png`, `*-dark.png`, plus `*-before.png` pentru comparație).
 - **Rulare și regenerare:**
   ```bash
   cd app
@@ -179,7 +184,7 @@ flutter build apk --release --dart-define=API_URL=https://hermes-api-ijen.onrend
   flutter test --no-pub --update-goldens test/screens/goldens_test.dart  # regenerează app/test/goldens/*.png
   ```
   După regenerare, copiază `app/test/goldens/*.png` în `docs/screenshots/`.
-- **Note și limitări:** fonturile `Roboto`, `MaterialIcons` (din cache-ul Flutter SDK) și `BricolageGrotesque` (`assets/fonts/`) sunt încărcate fără dependențe noi; în `flutter_test`, `TextStyle`-urile fără `fontFamily` explicit de pe `Chip`/`FilledButton`/`ActionChip` cad pe `Ahem` în `goluri.png` și `chat.png` (pe telefon folosesc fontul sistemului).
+- **Note și limitări:** fonturile `Roboto`, `MaterialIcons` (din cache-ul Flutter SDK) și `BricolageGrotesque` (`assets/fonts/`) sunt încărcate fără dependențe noi.
 
 ## CI
 - **Ce rulează:** `.github/workflows/flutter-ci.yml` instalează Flutter `3.50.3` (`stable`, cu cache) pe `ubuntu-latest` și rulează în `app/`: `flutter pub get` → `flutter analyze` → `flutter test`. Nu folosește secrete (testele rulează pe date mock/demo).
