@@ -64,12 +64,15 @@ class NotificationService {
       _initialized = true;
     } on MissingPluginException {
       // Non-Android / unit test environment without native channel.
+    } on Error {
+      // Platform plugin was not registered (e.g. unit/widget tests).
     }
   }
 
   /// Requests Android 13+ (API 33+) `POST_NOTIFICATIONS` runtime permission.
   /// Returns true if granted (or on Android < 13 where no prompt is needed).
   Future<bool> requestPermission() async {
+    if (onShowForTest != null) return true;
     if (!_isAndroid) return false;
     await init();
     try {
@@ -78,6 +81,8 @@ class NotificationService {
       final granted = await android?.requestNotificationsPermission();
       return granted ?? true;
     } on MissingPluginException {
+      return false;
+    } on Error {
       return false;
     }
   }
@@ -118,6 +123,8 @@ class NotificationService {
       );
     } on MissingPluginException {
       // Safe no-op in tests.
+    } on Error {
+      // Platform plugin was not registered (e.g. unit/widget tests).
     }
   }
 

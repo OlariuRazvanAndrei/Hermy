@@ -1,9 +1,14 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../config.dart';
+import '../models/goal.dart';
 import '../models/json_utils.dart';
 import '../models/screen_time_entry.dart';
 import '../models/stats.dart';
 import '../services/api_service.dart';
+import '../services/notification_service.dart';
+import '../services/nudge_rules.dart';
 import '../services/screen_time_service.dart';
 import '../widgets/demo_label.dart';
 import '../widgets/stat_card.dart';
@@ -18,7 +23,11 @@ class ScreenTimeScreen extends StatefulWidget {
   State<ScreenTimeScreen> createState() => _ScreenTimeScreenState();
 }
 
-typedef _ScreenData = ({Stats stats, List<ScreenTimeEntry> entries});
+typedef _ScreenData = ({
+  Stats stats,
+  List<ScreenTimeEntry> entries,
+  List<Goal> goals,
+});
 
 class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
   late Future<_ScreenData> _dataFuture;
@@ -50,11 +59,12 @@ class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
   }
 
   Future<_ScreenData> _fetch() async {
-    final (stats, entries) = await (
+    final (stats, entries, goals) = await (
       ApiService.instance.getStats(),
       ApiService.instance.getScreenTime(),
+      ApiService.instance.getGoals(),
     ).wait;
-    return (stats: stats, entries: entries);
+    return (stats: stats, entries: entries, goals: goals);
   }
 
   void _reload() {
@@ -181,7 +191,7 @@ class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
         ),
         _sectionTitle('Limite'),
         if (limits.isEmpty) const Text('Nu ai nicio limită setată.'),
-        ...limits.map(_limitRow),
+        ...limits.map((limit) => _limitRow(limit, data)),
         _sectionTitle('Top aplicații azi'),
         if (topApps.isEmpty) const Text('Încă nu sunt date pentru azi.'),
         ...topApps.map((e) => _barRow(
@@ -219,9 +229,9 @@ class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
         child: Text(text, style: Theme.of(context).textTheme.titleMedium),
       );
 
-  Widget _limitRow(GoalProgress limit) {
+  Widget _limitRow(GoalProgress limit, _ScreenData data) {
     final used = limit.todayMinutes;
-    return _barRow(
+    final row = _barRow(
       title: limit.title,
       value: used == null
           ? 'fără date azi'
@@ -231,6 +241,79 @@ class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
           ? Theme.of(context).colorScheme.error
           : null,
     );
+    if (!kHiddenToolsEnabled) return row;
+    // Hidden demo trigger: long press sends a mascot nudge right away.
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onLongPress: () => _triggerDemoNudge(limit, data),
+      child: row,
+    );
+  }
+
+  Future<void> _triggerDemoNudge(GoalProgress limit, _ScreenData data) async {
+    HapticFeedback.lightImpact();
+    final now = DateTime.now();
+    final today = romaniaDay(now);
+
+    Goal? matched;
+    for (final g in data.goals) {
+      if (g.id == limit.goalId && g.isScreenLimit) {
+        matched = g;
+        break;
+      }
+    }
+    if (matched == null) return;
+
+    final todayMinutesByApp = <String, int>{};
+    final appLabels = <String, String>{};
+    for (final e in data.entries) {
+      if (dayOnly(e.date) != today) continue;
+      todayMinutesByApp[e.app] = (todayMinutesByApp[e.app] ?? 0) + e.minutes;
+      if (e.appLabel != null && e.appLabel!.trim().isNotEmpty) {
+        appLabels[e.app] = e.appLabel!;
+      }
+    }
+
+    final doneActivityGoalIds = data.stats.goals
+        .where((g) => g.type == GoalType.activity && g.doneToday)
+        .map((g) => g.goalId)
+        .toSet();
+
+    final evaluated = evaluateNudges(
+      goals: [
+        matched,
+        ...data.goals.where((g) => g.isActivity),
+      ],
+      todayMinutesByApp: todayMinutesByApp,
+      alreadySent: const {},
+      now: now,
+      appLabels: appLabels,
+      doneActivityGoalIds: doneActivityGoalIds,
+      ignoreQuietHours: true,
+      ignoreAlreadySent: true,
+    );
+
+    final Nudge nudge;
+    if (evaluated.isNotEmpty) {
+      nudge = evaluated.first;
+    } else {
+      // Demo data (e.g. Instagram 42/60 min) is below 80%: force the "near"
+      // threshold so there is always a real mascot notification to show.
+      final used = limit.todayMinutes ??
+          (matched.app == null ? 0 : (todayMinutesByApp[matched.app!] ?? 0));
+      nudge = buildNudge(
+        goal: matched,
+        threshold: NudgeThreshold.near,
+        usedMinutes: used,
+        now: now,
+        appLabels: appLabels,
+        allGoals: data.goals,
+        doneActivityGoalIds: doneActivityGoalIds,
+      );
+    }
+
+    await NotificationService.instance.requestPermission();
+    await NotificationService.instance.showNudge(nudge);
   }
 
   Widget _barRow({

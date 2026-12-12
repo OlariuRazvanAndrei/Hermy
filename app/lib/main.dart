@@ -4,8 +4,11 @@ import 'screens/chat_screen.dart';
 import 'screens/goals_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/screen_time_screen.dart';
+import 'services/notification_service.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  NotificationService.instance.init();
   runApp(const HermesApp());
 }
 

@@ -5,8 +5,11 @@ import 'package:flutter/services.dart';
 import 'package:usage_stats/usage_stats.dart';
 
 import '../config.dart';
+import '../models/json_utils.dart';
 import '../models/screen_time_entry.dart';
 import 'api_service.dart';
+import 'notification_service.dart';
+import 'nudge_rules.dart';
 
 /// State of the Android "Usage access" permission.
 /// [unsupported]: not running on Android (tests, desktop), nothing to ask for.
@@ -31,6 +34,10 @@ class ScreenTimeService {
   /// Only tests change this.
   @visibleForTesting
   bool demo = kDemoMode;
+
+  /// Clock used when evaluating nudges on sync. Overridden in tests.
+  @visibleForTesting
+  DateTime Function() clock = DateTime.now;
 
   Future<UsageAccess> checkAccess() async {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
@@ -84,7 +91,72 @@ class ScreenTimeService {
     // Uploaded even when empty, so simulated data never passes as measured.
     await ApiService.instance.uploadScreenTime(entries);
     _hasUploaded = true;
+    await _checkNudgesAfterSync(entries);
     return access;
+  }
+
+  /// Evaluates today's synced screen time against `screen_limit` goals and
+  /// sends any new nudges. Failures are logged and never break screen time sync.
+  Future<void> _checkNudgesAfterSync(List<ScreenTimeEntry> entries) async {
+    try {
+      await checkNudgesForEntries(entries, now: clock());
+    } catch (e) {
+      debugPrint('Nudge check failed: $e');
+    }
+  }
+
+  /// Runs [evaluateNudges] for today's entries and sends any unsent nudges.
+  @visibleForTesting
+  Future<List<Nudge>> checkNudgesForEntries(
+    List<ScreenTimeEntry> entries, {
+    DateTime? now,
+    ApiService? api,
+  }) async {
+    final instant = now ?? clock();
+    final today = romaniaDay(instant);
+    final todayMinutesByApp = <String, int>{};
+    final appLabels = <String, String>{};
+    for (final entry in entries) {
+      if (dayOnly(entry.date) != today) continue;
+      todayMinutesByApp[entry.app] =
+          (todayMinutesByApp[entry.app] ?? 0) + entry.minutes;
+      if (entry.appLabel != null && entry.appLabel!.trim().isNotEmpty) {
+        appLabels[entry.app] = entry.appLabel!;
+      }
+    }
+    if (todayMinutesByApp.isEmpty) return const [];
+
+    final apiService = api ?? ApiService.instance;
+    final (goals, checkins, alreadySent) = await (
+      apiService.getGoals(),
+      apiService.getCheckins(),
+      NotificationService.instance.loadAlreadySent(),
+    ).wait;
+
+    final doneActivityGoalIds = checkins
+        .where((c) => c.done && dayOnly(c.date) == today)
+        .map((c) => c.goalId)
+        .toSet();
+
+    final nudges = evaluateNudges(
+      goals: goals,
+      todayMinutesByApp: todayMinutesByApp,
+      alreadySent: alreadySent,
+      now: instant,
+      appLabels: appLabels,
+      doneActivityGoalIds: doneActivityGoalIds,
+    );
+    if (nudges.isEmpty) return const [];
+
+    await NotificationService.instance.requestPermission();
+    for (final nudge in nudges) {
+      await NotificationService.instance.showNudge(nudge);
+    }
+    await NotificationService.instance.markSent(
+      nudges.map((n) => n.sentKey),
+      now: instant,
+    );
+    return nudges;
   }
 
   Future<void> _resolveLabel(String app) async {
