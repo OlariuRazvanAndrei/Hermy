@@ -3,6 +3,12 @@
 O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 `## AAAA-LL-ZZ – titlu (PR #, issue #)` → ce s-a schimbat → **De știut** pentru ceilalți.
 
+## 2026-12-12 – Scenariu demo v2, cadre video backup și curățare CHANGELOG (branch docs/demo-script-v2)
+- `docs/demo-script.md`: eliminată nota DRAFT; scenariul de maxim 3 minute rescris după aplicația actuală (deschidere cu cifrele ANCOM / OMS 2022 / Eurobarometru, onboarding cu Hermi, Acasă cu metrici separate, Goluri, long press pe limita Instagram = nudge, Chat cu check-in live / `Check-in acum`, Screen time), plus secțiunile „Pregătire cu 30 min înainte” și „Plan B” (video de backup + APK demo).
+- `docs/video-backup.md`: lista de cadre actualizată după același flux (onboarding cu Hermi, Acasă, Goluri, nudge pe limita Instagram, Chat check-in, Screen time).
+- `docs/CHANGELOG.md`: ștearsă linia rătăcită ` feature/chat` și actualizat titlul intrării „Chat cu mascota + AI” cu `PR #52`.
+- **De știut:** în `DEMO=true` aplicația sare automat peste login și onboarding; long press-ul pentru nudge este pe rândul `Max 60 min Instagram` din tab-ul **Screen time** (secțiunea **Limite**), activ în `DEMO=true` sau build debug.
+
 ## 2026-12-12 – README cu rolurile echipei (PR #49) și R5-status pentru predare (branch docs/r5-status-handoff)
 - `README.md`: tabelul „Echipa” cu rolurile (corectate apoi în docs/team-roles: R1 Vlad, R2 Darius, R3 Alex, R4 Bogdan, R5 Răzvan), backend-ul pe Render, folderul `scripts/` și secțiunea „Demo” (backend live, modurile DEMO / API_URL, scenariul demo-ului).
 - `docs/roles/R5-status.md`: rescris ca document de predare: ce e gata, cum e configurată infrastructura (Render, Supabase, `DEMO_USER_ID=hermes-demo`, board), ce urmează.
@@ -35,8 +41,7 @@ O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
   - R4: numele mascotei e în `kMascotName` (`config.dart`, provizoriu „Hermi”). Chat-ul trimite „Check-in acum” (notificare / long press) și butoanele rapide `Check-in`, `Da`, `Nu` ca mesaje text normale la `POST /chat`: AI-ul trebuie să înceapă check-in-ul la ele.
   - `SUPABASE_PUBLISHABLE_KEY` nu e secret de backend, dar tot nu intră în cod sau în repo.
 
- feature/chat
-## 2026-12-12 – Chat cu mascota + AI (branch feature/chat, R4: #13, #14, #15, #26, #30)
+## 2026-12-12 – Chat cu mascota + AI (PR #52, R4: #13, #14, #15, #26, #30)
 - `POST /chat` și `GET /chat` după contract. AI-ul (Gemini sau Claude, ales din `AI_PROVIDER`) creează, editează și șterge goluri și bifează check-in-uri prin aceleași funcții ca `/goals` și `/checkin`.
 - Mascota vede goluri, bifări, screen time și top aplicații de azi; ține minte ultimele 20 de mesaje; alege starea la fiecare răspuns.
 - `POST /chat/goal-draft`: text liber → gol nesalvat, pentru formularul „Adaugă gol”.
