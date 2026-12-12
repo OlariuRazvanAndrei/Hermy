@@ -42,3 +42,32 @@ python scripts/smoke_test.py --base-url https://hermes-api-ijen.onrender.com
 - `IN-MEMORY` → lipsesc `SUPABASE_URL` / `SUPABASE_KEY` în Render → Environment.
 - 500 la POST → tabelul `screen_time` nu e ca în `backend/supabase/schema.sql`.
 - Tabel gol → nu scrie nimic; cu `--allow-test-row` adaugă un rând de 0 minute azi pentru `hermes.smoke_test`.
+
+## `build_release.ps1`
+
+Script PowerShell (Windows) care construiește ambele APK-uri release Android din `app/` (`flutter clean` → `flutter pub get` → două build-uri release) și le copiază în `dist/` (în rădăcina repo-ului) cu data în nume. Se oprește imediat cu mesaj clar în română dacă un pas eșuează (`$ErrorActionPreference = 'Stop'` și verificarea codului de ieșire după fiecare comandă `flutter`).
+
+### Rulare
+Din rădăcina repo-ului, în PowerShell:
+```powershell
+.\scripts\build_release.ps1
+```
+
+Dacă Windows blochează rularea scripturilor locale (ExecutionPolicy):
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\build_release.ps1
+```
+
+Opțional, pentru alt URL de backend la build-ul live:
+```powershell
+.\scripts\build_release.ps1 -ApiUrl https://hermes-api-ijen.onrender.com
+```
+
+### Ce iese
+În `dist/` (la final scriptul afișează căile complete și dimensiunile în MB):
+- `dist/hermes-demo-AAAA-LL-ZZ.apk` (`--dart-define=DEMO=true`) – mod demo offline cu date simulate pe 14 zile și scurtăturile de prezentare.
+- `dist/hermes-live-AAAA-LL-ZZ.apk` (`--dart-define=API_URL=https://hermes-api-ijen.onrender.com`) – conectat la backend-ul live de pe Render.
+
+### Reguli și livrare către juriu
+- **APK-urile nu se comit în git** (`dist/` este deja în `.gitignore`).
+- **Pentru juriu:** urcă APK-urile din `dist/` pe **Google Drive** cu **link public** („Oricine are linkul – Cititor”) și generează un **cod QR** pentru link (de pus în prezentare, ca juriul să poată instala rapid aplicația pe Android).

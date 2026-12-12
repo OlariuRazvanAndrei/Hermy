@@ -78,7 +78,7 @@ Codul fără documentație nu e „gata”. Colegii (și agenții lor) trebuie s
   - `app/README.md` / `backend/README.md`: cum se instalează, rulează și folosește partea respectivă; structura; probleme cunoscute
   - `docs/api-contract.md`: orice schimbare de endpoint sau de JSON (și anunți echipa)
   - `AGENTS.md`: reguli și decizii noi de echipă, modelul de date
-  - `docs/CHANGELOG.md`: **o intrare scurtă pentru fiecare PR**: ce s-a schimbat și ce trebuie să știe ceilalți
+  - `docs/changelog/AAAA-LL-ZZ-<branch>.md`: **un fișier nou pentru fiecare PR** (vezi `docs/changelog/README.md`); nu edita `docs/CHANGELOG.md` direct.
 - **Ce documentezi:** ce face, cum se folosește (comanda exactă), ce trebuie configurat, ce a rămas nefăcut, capcanele găsite pe drum.
 - **Ce NU:** nu explica fiecare linie de cod și nu crea fișiere noi de documentație dacă există deja locul potrivit.
 - **Scurt și concret:** comenzi exacte, căi exacte, fără text de umplutură.
