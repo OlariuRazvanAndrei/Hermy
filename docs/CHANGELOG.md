@@ -3,6 +3,11 @@
 O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 `## AAAA-LL-ZZ – titlu (PR #, issue #)` → ce s-a schimbat → **De știut** pentru ceilalți.
 
+## 2026-12-12 – README cu rolurile echipei (PR #49) și R5-status pentru predare (branch docs/r5-status-handoff)
+- `README.md`: tabelul „Echipa” cu rolurile (R1 Darius, R2 Vlad, R3 Alex, R4 Bogdan, R5 Răzvan), backend-ul pe Render, folderul `scripts/` și secțiunea „Demo” (backend live, modurile DEMO / API_URL, scenariul demo-ului).
+- `docs/roles/R5-status.md`: rescris ca document de predare: ce e gata, cum e configurată infrastructura (Render, Supabase, `DEMO_USER_ID=hermes-demo`, board), ce urmează.
+- **De știut:** pe Render datele sunt pe user-ul `hermes-demo`, separat de `demo-user` (testele locale ale lui Alex). La pitch se folosește `--dart-define=DEMO=true`.
+
 ## 2026-12-12 – Teste de UI pe ecrane și screenshot-uri golden (branch test/screens)
 - `app/test/screens/`: 9 teste widget (câte un fișier pentru Acasă, Goluri, Chat, Screen time + helper comun) în modul demo cu ceas fix (`2026-12-12 14:00` ora României), adaptate la noul UI cu mascotă desenată, chat redesenat și onboarding (`onboarding_done: true` în setup).
 - `app/test/screens/goldens_test.dart` + `app/test/goldens/*.png` + `docs/screenshots/{acasa,goluri,chat,screen-time}.png`: 4 golden tests (`412×915 dp` @2x, temă luminoasă) marcate cu tag-ul `golden` și sărite automat când `CI` este setat (diferențe de randare Windows vs Linux); încarcă `Roboto`, `MaterialIcons` și `BricolageGrotesque` fără dependențe noi.
