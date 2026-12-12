@@ -3,7 +3,7 @@
 FastAPI uses them to validate requests (wrong type -> 422) and to serialize responses.
 """
 
-from datetime import date
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
@@ -67,3 +67,25 @@ class Stats(ApiModel):
     reclaimed_minutes: int  # measured by the phone
     invested_minutes: int  # declared via check-ins; never added to reclaimed_minutes
     goals: list[GoalProgress]
+
+
+class ChatRequest(ApiModel):
+    text: str
+
+
+class ChatReply(ApiModel):
+    reply: str
+    mascot_state: MascotState
+    changed_goals: list[Goal]  # created or edited by the mascot in this message
+    checkin_created: bool
+
+
+class ChatMessage(ApiModel):
+    from_user: bool
+    text: str
+    sent_at: datetime
+    mascot_state: MascotState | None = None  # only on the mascot's messages
+
+
+class GoalDraftRequest(ApiModel):
+    text: str

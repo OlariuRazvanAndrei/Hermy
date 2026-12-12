@@ -3,6 +3,15 @@
 O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 `## AAAA-LL-ZZ – titlu (PR #, issue #)` → ce s-a schimbat → **De știut** pentru ceilalți.
 
+## 2026-12-12 – Chat cu mascota + AI (branch feature/chat, R4: #13, #14, #15, #26, #30)
+- `POST /chat` și `GET /chat` după contract. AI-ul (Gemini sau Claude, ales din `AI_PROVIDER`) creează, editează și șterge goluri și bifează check-in-uri prin aceleași funcții ca `/goals` și `/checkin`.
+- Mascota vede goluri, bifări, screen time și top aplicații de azi; ține minte ultimele 20 de mesaje; alege starea la fiecare răspuns.
+- `POST /chat/goal-draft`: text liber → gol nesalvat, pentru formularul „Adaugă gol”.
+- Fără cheie sau cu AI-ul căzut, `/chat` răspunde tot, cu mesajul de la `/stats`.
+- 15 teste noi (AI simulat, fără rețea).
+- **De știut:** tabel nou `chat_messages` → R3: rulați din nou `backend/supabase/schema.sql` în Supabase. Variabilă nouă `AI_PROVIDER` în `.env` și în Render. R1: endpoint nou `/chat/goal-draft`, fără metodă în `ApiService` încă. Personalitatea din `services/mascot.py` e ciornă, de aprobat de echipă.
+
+
 ## 2026-12-12 – Smoke test pentru Supabase (#11)
 - `scripts/smoke_test.py --base-url <URL>`: verifică `/health`, dacă backend-ul e pe Supabase sau în memorie, și că `POST /screen-time` se citește înapoi. Nu șterge și nu modifică date.
 - **De știut:** rulați-l după orice schimbare de chei pe Render. „IN-MEMORY” = lipsesc `SUPABASE_URL` / `SUPABASE_KEY` în Environment; 500 la POST = tabelul `screen_time` nu e ca în `backend/supabase/schema.sql`.
