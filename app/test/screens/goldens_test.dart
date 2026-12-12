@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/main.dart';
+import 'package:hermes_app/services/appearance_service.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'screen_test_helpers.dart';
@@ -17,8 +18,13 @@ void main() {
     await loadAppFonts();
   });
 
-  Future<void> pumpApp(WidgetTester tester, {String? tabLabel}) async {
+  Future<void> pumpApp(
+    WidgetTester tester, {
+    String? tabLabel,
+    ThemeMode themeMode = ThemeMode.light,
+  }) async {
     useDemoEnvironment();
+    AppearanceService.instance.mode.value = themeMode;
     setPhoneViewport(tester, devicePixelRatio: 2.0);
     // Keep the animated mascot at a deterministic resting frame (eyes open).
     tester.platformDispatcher.accessibilityFeaturesTestValue =
@@ -79,6 +85,42 @@ void main() {
         await expectLater(
           find.byType(HermesApp),
           matchesGoldenFile('../goldens/screen-time.png'),
+        );
+      });
+    },
+  );
+
+  group(
+    'Golden screenshots (demo mode, 412x915 dark theme)',
+    skip: _isRunningInCi
+        ? 'Skipped in CI (Windows vs Linux font rendering differences)'
+        : false,
+    () {
+      testWidgets('Acasă (noapte)', tags: 'golden', (tester) async {
+        await pumpApp(tester, themeMode: ThemeMode.dark);
+        await expectLater(
+          find.byType(HermesApp),
+          matchesGoldenFile('../goldens/acasa-dark.png'),
+        );
+      });
+
+      testWidgets('Goluri (noapte)', tags: 'golden', (tester) async {
+        await pumpApp(tester, tabLabel: 'Goluri', themeMode: ThemeMode.dark);
+        await expectLater(
+          find.byType(HermesApp),
+          matchesGoldenFile('../goldens/goluri-dark.png'),
+        );
+      });
+
+      testWidgets('Screen time (noapte)', tags: 'golden', (tester) async {
+        await pumpApp(
+          tester,
+          tabLabel: 'Screen time',
+          themeMode: ThemeMode.dark,
+        );
+        await expectLater(
+          find.byType(HermesApp),
+          matchesGoldenFile('../goldens/screen-time-dark.png'),
         );
       });
     },
