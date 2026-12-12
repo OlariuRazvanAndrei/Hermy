@@ -3,6 +3,10 @@
 O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 `## AAAA-LL-ZZ – titlu (PR #, issue #)` → ce s-a schimbat → **De știut** pentru ceilalți.
 
+## 2026-12-12 – Smoke test pentru Supabase (#11)
+- `scripts/smoke_test.py --base-url <URL>`: verifică `/health`, dacă backend-ul e pe Supabase sau în memorie, și că `POST /screen-time` se citește înapoi. Nu șterge și nu modifică date.
+- **De știut:** rulați-l după orice schimbare de chei pe Render. „IN-MEMORY” = lipsesc `SUPABASE_URL` / `SUPABASE_KEY` în Environment; 500 la POST = tabelul `screen_time` nu e ca în `backend/supabase/schema.sql`.
+
 ## 2026-12-12 – `.env` citit și din `backend/` (branch feature/env-loading)
 - `backend/main.py` încarcă `backend/.env`, apoi `.env` din rădăcina repo-ului. Variabilele deja setate nu se suprascriu, deci `backend/.env` câștigă, iar pe Render contează doar **Environment** din dashboard.
 - **De știut:** `.env` poate sta în oricare din cele două locuri; nimic de schimbat pe Render.
