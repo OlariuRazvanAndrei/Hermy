@@ -3,6 +3,11 @@
 O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 `## AAAA-LL-ZZ – titlu (PR #, issue #)` → ce s-a schimbat → **De știut** pentru ceilalți.
 
+## 2026-12-12 – Scenariu demo v2, cadre video backup și curățare CHANGELOG (branch docs/demo-script-v2)
+- `docs/demo-script.md`: eliminată nota DRAFT; scenariul de maxim 3 minute rescris după aplicația actuală (deschidere cu cifrele ANCOM / OMS 2022 / Eurobarometru, onboarding cu Hermi, Acasă cu metrici separate, Goluri, long press pe limita Instagram = nudge, Chat cu check-in live / `Check-in acum`, Screen time), plus secțiunile „Pregătire cu 30 min înainte” și „Plan B” (video de backup + APK demo).
+- `docs/video-backup.md`: lista de cadre actualizată după același flux (onboarding cu Hermi, Acasă, Goluri, nudge pe limita Instagram, Chat check-in, Screen time).
+- `docs/CHANGELOG.md`: ștearsă linia rătăcită ` feature/chat` și actualizat titlul intrării „Chat cu mascota + AI” cu `PR #52`.
+- **De știut:** în `DEMO=true` aplicația sare automat peste login și onboarding; long press-ul pentru nudge este pe rândul `Max 60 min Instagram` din tab-ul **Screen time** (secțiunea **Limite**), activ în `DEMO=true` sau build debug.
 ## 2026-12-12 – Polish vizual unitar pentru Acasă, Goluri și Screen time (branch feature/ui-polish)
 - **Acasă (`home_screen.dart`):** mutat pe `HabitatScaffold` (același sistem cu cer + foaie rotunjită ca în Chat/Login/Onboarding, păstrând long-press-ul ascuns pe Hermi), ierarhie clară pentru metrici — card hero „Timp recâștigat” (mentă, măsurat) separat vizual de „Timp investit în tine” (lavandă, declarat) și „Screen time azi” — și carduri de goluri cu bare de progres fără culori fixe (`Colors.green` eliminat).
 - **Goluri (`goals_screen.dart`):** carduri aliniate cu design tokens (`HermesTokens`, `HermesSpace`, `HermesRadius`), badge-uri compacte pentru tipul golului, buton „Bifează azi” cu feedback tactil + confetti scurt și discret (`confetti`) la bifarea golurilor `activity` (oprit când reduce motion e activ), plus `EmptyView` consecvent.
