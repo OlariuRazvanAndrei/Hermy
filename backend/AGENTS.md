@@ -2,10 +2,13 @@
 
 ## Structură
 ```
-main.py          aplicația FastAPI, include routerele
-routers/         goals.py, checkins.py, stats.py, chat.py, screen_time.py
-services/        db.py (Supabase), ai.py (apeluri la modelul AI + tool calling), stats.py
-models.py        modele Pydantic (identice cu tabelele)
+main.py          aplicația FastAPI, include routerele, erori → 400/404
+routers/         goals.py, checkins.py, stats.py, screen_time.py (+ chat.py, R4)
+services/        goals.py, checkins.py, screen_time.py, stats.py (logica),
+                 db.py (Supabase sau în memorie), auth.py, dates.py, errors.py (+ ai.py, R4)
+models.py        modele Pydantic (identice cu tabelele și cu docs/api-contract.md)
+supabase/schema.sql  tabelele
+tests/           pytest (`python -m pytest -q`)
 requirements.txt
 ```
 
@@ -19,7 +22,9 @@ requirements.txt
 - Răspunsurile de la `/chat` includ și starea mascotei
   (`happy` | `sad` | `neutral` | `excited` | `sleepy`).
 - Orice endpoint nou sau schimbat trebuie anunțat echipei de frontend.
-- Erorile întorc mesaje clare (HTTPException cu `detail`), nu stack trace-uri.
+- Erorile întorc mesaje clare în română (`{"detail": ...}`), nu stack trace-uri. În `services/` ridici
+  `NotFoundError` / `InvalidInputError` (`services/errors.py`), nu `HTTPException`, ca AI-ul să le poată prinde.
+- Doar `services/db.py` vorbește cu baza. `user_id` vine mereu din `current_user_id`, niciodată din corpul cererii.
 
 ## Comenzi
-- `pip install -r requirements.txt` · `uvicorn main:app --reload` · documentație la `/docs`
+- `pip install -r requirements.txt` · `uvicorn main:app --reload` · documentație la `/docs` · `python -m pytest -q`
