@@ -3,6 +3,10 @@
 O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 `## AAAA-LL-ZZ – titlu (PR #, issue #)` → ce s-a schimbat → **De știut** pentru ceilalți.
 
+## 2026-12-12 – Documentație tehnică pentru jurizare și README actualizat (branch docs/technical-overview)
+- `docs/architecture.md`: prezentare tehnică pentru juriu bazată pe codul real — diagrame Mermaid (arhitectura Flutter → FastAPI/Render → Supabase + Gemini/Claude și secvența `/chat` cu tool calling), fluxurile de date (screen time, check-in manual vs chat, `/chat`), formulele exacte pentru baseline (6 zile anterioare) și metricile separate (timp recâștigat vs timp investit), comparația modurilor `mock` / `DEMO` / `API_URL`, deciziile tehnice (`queryEvents` vs `queryUsageStats`, nudge-uri locale fără AI + WorkManager, fallback `/chat` fără AI, client `httpx` fără SDK), securitate & confidențialitate (RLS, zero secrete în app, permisiuni minime) și testare/CI cu cifre verificate efectiv (`35` teste `pytest` în `backend/`, `112` teste Flutter în `app/`: `105` unit/widget/integrare + `7` golden).
+- `README.md`: rezumat clar în 3 rânduri sus, badge-uri CI (`Flutter CI` și `Backend CI`), linkuri directe spre `docs/architecture.md`, `docs/api-contract.md` și `docs/demo-script.md`, secțiune „Cum rulezi” pas cu pas (backend local + aplicație în cele 3 moduri `mock` / `DEMO` / `API_URL`) și tabelul echipei păstrat neschimbat.
+- **De știut:** la rularea locală `flutter test --no-pub`, cele `105` teste non-golden trec (`105/105`), iar 3 din cele `7` golden tests cu mascota (`acasa`, `chat`, `acasa-dark`) așteaptă încă regenerarea de după PR #62 (notat explicit în `docs/architecture.md`).
 > De la 2026-12-12 seara, intrările noi stau în `docs/changelog/` (un fișier per PR). Mai jos e istoricul de până atunci.
 
 ## 2026-12-12 – Script PowerShell pentru build release APK (branch chore/release-script)
