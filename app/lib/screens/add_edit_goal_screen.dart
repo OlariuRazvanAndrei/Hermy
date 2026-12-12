@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
+import '../config.dart';
 import '../models/goal.dart';
 import '../services/api_service.dart';
 import '../theme.dart';
@@ -41,6 +42,7 @@ class AddEditGoalScreen extends StatefulWidget {
 
 class _AddEditGoalScreenState extends State<AddEditGoalScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _aiController = TextEditingController();
   late final TextEditingController _titleController;
   late final TextEditingController _minutesController;
   late final TextEditingController _targetController;
@@ -51,6 +53,8 @@ class _AddEditGoalScreenState extends State<AddEditGoalScreen> {
   late DateTime _startDate;
   DateTime? _endDate;
   bool _isBusy = false;
+  bool _isDrafting = false;
+  String? _aiError;
   String? _error;
 
   /// A goal without an id is an AI draft (`POST /chat/goal-draft`): it only
@@ -77,6 +81,7 @@ class _AddEditGoalScreenState extends State<AddEditGoalScreen> {
 
   @override
   void dispose() {
+    _aiController.dispose();
     _titleController.dispose();
     _minutesController.dispose();
     _targetController.dispose();
@@ -139,6 +144,48 @@ class _AddEditGoalScreenState extends State<AddEditGoalScreen> {
     }
   }
 
+  /// Sends the free text to the AI and puts the answer in the form fields.
+  /// Nothing is saved: the user still checks the fields and taps save.
+  Future<void> _fillWithAi() async {
+    final text = _aiController.text.trim();
+    if (text.isEmpty || _isDrafting) return;
+    setState(() {
+      _isDrafting = true;
+      _aiError = null;
+    });
+    try {
+      final draft = await ApiService.instance.createGoalDraft(text);
+      if (!mounted) return;
+      setState(() {
+        _applyDraft(draft);
+        _isDrafting = false;
+      });
+    } on ApiException catch (error) {
+      _showAiError(error.message);
+    } catch (_) {
+      _showAiError('Nu am putut vorbi cu AI-ul. Completează golul de mână.');
+    }
+  }
+
+  void _showAiError(String message) {
+    if (!mounted) return;
+    setState(() {
+      _isDrafting = false;
+      _aiError = message;
+    });
+  }
+
+  void _applyDraft(Goal draft) {
+    _titleController.text = draft.title;
+    _minutesController.text = '${draft.minutes}';
+    _targetController.text = '${draft.target}';
+    _unitController.text = draft.unit;
+    _appController.text = draft.app ?? '';
+    _type = draft.type;
+    _startDate = _dateOnly(draft.startDate);
+    _endDate = draft.endDate;
+  }
+
   Future<void> _pickStartDate() async {
     final picked = await _pickDate(_startDate, helpText: 'Data de start');
     if (picked == null) return;
@@ -170,6 +217,39 @@ class _AddEditGoalScreenState extends State<AddEditGoalScreen> {
     helpText: helpText,
   );
 
+  Widget _aiSection() {
+    final tokens = HermesTokens.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          controller: _aiController,
+          enabled: !_isDrafting && !_isBusy,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(
+            labelText: 'Spune-i lui $kMascotName ce vrei',
+            hintText: 'ex: vreau la sală 20 de zile',
+          ),
+        ),
+        const SizedBox(height: HermesSpace.s),
+        OutlinedButton(
+          onPressed: _isDrafting || _isBusy ? null : _fillWithAi,
+          child: Text(_isDrafting ? 'Se gândește...' : 'Completează cu AI'),
+        ),
+        if (_aiError != null)
+          Padding(
+            padding: const EdgeInsets.only(top: HermesSpace.s),
+            child: Text(_aiError!, style: TextStyle(color: tokens.danger)),
+          ),
+        const SizedBox(height: HermesSpace.xs),
+        Text(
+          'Verifici câmpurile de mai jos înainte să salvezi, sau le completezi singur.',
+          style: TextStyle(color: tokens.mutedInk),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = HermesTokens.of(context);
@@ -195,6 +275,10 @@ class _AddEditGoalScreenState extends State<AddEditGoalScreen> {
           child: ListView(
             padding: const EdgeInsets.all(HermesSpace.m),
             children: [
+              if (widget.goal == null) ...[
+                _aiSection(),
+                const SizedBox(height: HermesSpace.l),
+              ],
               _typeSelector(),
               const SizedBox(height: HermesSpace.s),
               Text(

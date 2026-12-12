@@ -142,6 +142,14 @@ class HttpApiService {
   Future<List<ChatMessage>> getChatHistory() =>
       _send('GET', ['chat'], parse: (json) => _list(json, ChatMessage.fromJson));
 
+  /// Free text -> an unsaved goal filled in by the AI. Nothing is written:
+  /// the user checks it in the form and saves it with [addGoal].
+  Future<Goal> createGoalDraft(String text) =>
+      _send('POST', ['chat', 'goal-draft'],
+          body: {'text': text},
+          slow: true,
+          parse: (json) => _object(json, Goal.fromJson));
+
   Future<ChatReply> sendChatMessage(String text) async {
     final reply = await _send('POST', ['chat'],
         body: {'text': text},
