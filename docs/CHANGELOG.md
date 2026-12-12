@@ -3,6 +3,10 @@
 O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 `## AAAA-LL-ZZ – titlu (PR #, issue #)` → ce s-a schimbat → **De știut** pentru ceilalți.
 
+## 2026-12-12 – Pregătire Q&A pentru juriu (branch docs/pitch-qa)
+- `docs/pitch-qa.md`: ghid Q&A în română bazat pe codul și documentația actuală (`README.md`, `docs/api-contract.md`, `docs/demo-script.md`, `backend/services/`, `app/lib/services/screen_time_service.dart`): 14 întrebări probabile de la juriu (grupate pe produs și impact, tehnic, confidențialitate și siguranță, business și viitor, echipă), secțiunea „Slăbiciuni pe care le recunoaștem” cu răspunsuri oneste și secțiunea „Ce am face cu încă o lună” (marcată explicit ca plan).
+- **De știut:** documentație de pregătire pentru pitch; nu s-au modificat codul, contractul API sau cifrele din demo.
+
 ## 2026-12-12 – Mascota nouă: hamsterul (PR #62, R2: #5, #28)
 - Mascota desenată în cod a fost înlocuită cu un hamster original cu un lăstar (generat cu Gemini): 15 imagini WebP aliniate în `app/lib/assets/mascot/` (5 stări + clipit + reacțiile `tapped` / `thinking` / `listening` / `shy` / `talking`), ~400 KB, înregistrate în `pubspec.yaml`.
 - `mascot_view.dart` alege imaginea și face toată mișcarea în cod (respirat, clipit, săritură, umbră, steluțe, „z”-uri, gura care se mișcă la mesaj nou). Șters `mascot_painter.dart`; `MascotExpression` stă acum în `mascot_view.dart` (+ valoarea nouă `talking`).
