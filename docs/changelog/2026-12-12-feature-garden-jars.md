@@ -1,0 +1,19 @@
+## 2026-12-12 – Antet tipografic Screen time, borcane de sticlă 7 zile și ploaie de frunze la bifare (branch feature/garden-jars)
+- **Antet tipografic pe ecranul Screen time (`app/lib/screens/screen_time_screen.dart`):**
+  - Înlocuite cele două carduri albe `StatCard` („Total azi” și „Timp recâștigat”) cu un antet tipografic direct pe fundalul crem/petrol, fără chenare și fără card: cifra mare de azi (`Bricolage Grotesque`, `tokens.ink`) urmată de „pe ecran azi” și propoziția caldă „Față de media ta de 5h, ai recâștigat **2h**” (cu timpul recâștigat evidențiat în Caramel AA `tokens.accentStrong`).
+  - Cele două metrici (screen time azi și timp recâștigat) rămân strict separate și nu se adună niciodată.
+- **Grafic 7 zile cu borcane cilindrice de sticlă (`app/lib/widgets/screen_time_chart.dart`):**
+  - Fiecare plantă crește acum în interiorul unui borcan cilindric din sticlă cu dom rotunjit, reflexie verticală speculară, contur fin și bază din lemn/caramel (desenat 100% în `CustomPainter`, fără imagini externe).
+  - Toate cele 7 borcane au aceeași înălțime egală cu baseline-ul (`baselineMinutes`, ex. 5h), iar planta crește proporțional cu timpul recâștigat (`baseline − screen time`, minim 0), cu o linie fină punctată și marcaje pe pereții sticlei chiar la vârful plantei.
+  - **Azi** e evidențiat cu bază Caramel și sticlă mai luminoasă; zilele fără date apar ca borcane goale pe bază punctată.
+  - Eliminată eticheta „Media 5h” din colțul din dreapta-sus al graficului și adăugată linia explicativă dedesubt: „Borcanul plin = media ta de 5h”.
+  - Păstrate animația staggered de creștere (~600 ms, acum condusă prin `CustomPainter(repaint:)` fără rebuild-uri de widget), tooltip-ul la atingere și sărirea animației sub `MediaQuery.disableAnimations`.
+- **Ploaie de frunze în Overlay la bifarea unui gol (`app/lib/widgets/leaf_burst.dart`, `app/lib/widgets/goal_tick.dart`, `app/lib/theme.dart`):**
+  - Adăugat `LeafBurstOverlay` (10 frunze botanice în Salvie, Nisip și Caramel desenate în cod cu `Path` pre-alocat, fără pachete noi), care țâșnesc din centrul bifei, se rotesc ușor și cad cu `easeOut` + gravitație simplă (~800 ms, `HermesMotion.leafBurst`) într-un `Overlay` cu `IgnorePointer` + `RepaintBoundary` și zero `setState` pe ecran.
+  - Integrat în `GoalCheckinControl` (Goluri) și `GoalTickBadge` (Acasă) prin `addPostFrameCallback` și gardat cu `TickerMode.valuesOf(context).enabled` (ca tab-urile offstage din `IndexedStack` să nu declanșeze efecte fantomă), **fără nicio modificare în `goals_screen.dart`**.
+  - Păstrate umplerea cercului și `HapticFeedback.lightImpact()`; sub `MediaQuery.disableAnimations`, ploaia de frunze nu pornește și rămâne doar tranziția scurtă de opacitate (150 ms).
+- **Teste, goldens, capturi și documentație (`app/test/`, `docs/screenshots/`, `app/README.md`):**
+  - Actualizate `screen_time_screen_test.dart` și `ui_polish_test.dart` pentru antetul tipografic (fără `StatCard`), proporția borcanelor raportată la baseline, absența etichetei „Media 5h”, prezența „Borcanul plin = media ta de 5h” și ciclul de viață al `LeafBurstOverlay` (normal vs `disableAnimations`).
+  - Regenerate golden-urile și salvate capturi noi `docs/screenshots/screen-time.png` și `docs/screenshots/screen-time-dark.png`.
+- **De știut:**
+  - `goals_screen.dart`, fișierele mascotei (`mascot_view.dart`, `mascot_habitat.dart`, `mascot_state.dart`, `playground_screen.dart`, `main_playground.dart`, `assets/mascot/`), serviciile, modelele și `pubspec.yaml` au rămas complet neatinse.

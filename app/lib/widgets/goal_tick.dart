@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
 import 'hermes_motion.dart';
+import 'leaf_burst.dart';
 
 /// Custom organic goal tick circle used on HomeScreen rows.
 ///
@@ -42,6 +43,10 @@ class GoalTickBadgeState extends State<GoalTickBadge>
       HermesMotion.tickFill + HermesMotion.leafSprout;
   static final double _fillSplit =
       HermesMotion.tickFill.inMilliseconds / _totalDuration.inMilliseconds;
+
+  final GlobalKey _tickKey = GlobalKey();
+  OverlayEntry? _burstEntry;
+  int _burstGeneration = 0;
 
   late final AnimationController _controller = AnimationController(
     vsync: this,
@@ -100,6 +105,7 @@ class GoalTickBadgeState extends State<GoalTickBadge>
 
     final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     if (reduceMotion) {
+      _cancelLeafBurst();
       _controller.value = isFilled ? 1.0 : 0.0;
       if (isFilled) {
         _reducedFadeController.forward(from: 0.0);
@@ -109,7 +115,11 @@ class GoalTickBadgeState extends State<GoalTickBadge>
     } else if (isFilled) {
       _reducedFadeController.value = 1.0;
       _controller.forward(from: 0.0);
+      if (widget.onTap != null) {
+        _scheduleLeafBurst();
+      }
     } else {
+      _cancelLeafBurst();
       _reducedFadeController.value = 1.0;
       _controller.animateBack(
         0.0,
@@ -119,8 +129,41 @@ class GoalTickBadgeState extends State<GoalTickBadge>
     }
   }
 
+  void _scheduleLeafBurst() {
+    _cancelLeafBurst();
+    final generation = _burstGeneration;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          generation != _burstGeneration ||
+          !widget.done ||
+          widget.exceeded ||
+          !TickerMode.valuesOf(context).enabled) {
+        return;
+      }
+      _burstEntry = showLeafBurstOverlay(
+        context: context,
+        originKey: _tickKey,
+        onRemoved: () {
+          if (_burstGeneration == generation) {
+            _burstEntry = null;
+          }
+        },
+      );
+    });
+  }
+
+  void _cancelLeafBurst() {
+    _burstGeneration++;
+    final entry = _burstEntry;
+    _burstEntry = null;
+    if (entry != null && entry.mounted) {
+      entry.remove();
+    }
+  }
+
   @override
   void dispose() {
+    _cancelLeafBurst();
     _controller.dispose();
     _reducedFadeController.dispose();
     super.dispose();
@@ -139,6 +182,7 @@ class GoalTickBadgeState extends State<GoalTickBadge>
                 : 'Nebifat azi';
 
     final circle = SizedBox.square(
+      key: _tickKey,
       dimension: widget.size,
       child: AnimatedBuilder(
         animation: Listenable.merge([_controller, _reducedFadeController]),
@@ -234,6 +278,10 @@ class GoalCheckinControlState extends State<GoalCheckinControl>
   static final double _fillSplit =
       HermesMotion.tickFill.inMilliseconds / _totalDuration.inMilliseconds;
 
+  final GlobalKey _tickKey = GlobalKey();
+  OverlayEntry? _burstEntry;
+  int _burstGeneration = 0;
+
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: _totalDuration,
@@ -288,6 +336,7 @@ class GoalCheckinControlState extends State<GoalCheckinControl>
     if (oldWidget.done == widget.done) return;
     final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     if (reduceMotion) {
+      _cancelLeafBurst();
       _controller.value = widget.done ? 1.0 : 0.0;
       if (widget.done) {
         _reducedFadeController.forward(from: 0.0);
@@ -297,7 +346,9 @@ class GoalCheckinControlState extends State<GoalCheckinControl>
     } else if (widget.done) {
       _reducedFadeController.value = 1.0;
       _controller.forward(from: 0.0);
+      _scheduleLeafBurst();
     } else {
+      _cancelLeafBurst();
       _reducedFadeController.value = 1.0;
       _controller.animateBack(
         0.0,
@@ -307,8 +358,40 @@ class GoalCheckinControlState extends State<GoalCheckinControl>
     }
   }
 
+  void _scheduleLeafBurst() {
+    _cancelLeafBurst();
+    final generation = _burstGeneration;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          generation != _burstGeneration ||
+          !widget.done ||
+          !TickerMode.valuesOf(context).enabled) {
+        return;
+      }
+      _burstEntry = showLeafBurstOverlay(
+        context: context,
+        originKey: _tickKey,
+        onRemoved: () {
+          if (_burstGeneration == generation) {
+            _burstEntry = null;
+          }
+        },
+      );
+    });
+  }
+
+  void _cancelLeafBurst() {
+    _burstGeneration++;
+    final entry = _burstEntry;
+    _burstEntry = null;
+    if (entry != null && entry.mounted) {
+      entry.remove();
+    }
+  }
+
   @override
   void dispose() {
+    _cancelLeafBurst();
     _controller.dispose();
     _reducedFadeController.dispose();
     super.dispose();
@@ -368,6 +451,7 @@ class GoalCheckinControlState extends State<GoalCheckinControl>
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       SizedBox.square(
+                        key: _tickKey,
                         dimension: 28,
                         child: AnimatedBuilder(
                           animation: _controller,
