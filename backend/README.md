@@ -71,6 +71,7 @@ Backend-ul este live la `https://hermes-api-ijen.onrender.com` (regiune **Frankf
 - **Verificare:** `GET https://hermes-api-ijen.onrender.com/health` → `{"status": "ok"}`.
 - **Verificare Supabase (#11):** `python scripts/smoke_test.py --base-url https://hermes-api-ijen.onrender.com` (detalii în `scripts/README.md`).
 - **Planul free (cold start):** serviciul adoarme după ~15 minute de inactivitate; prima cerere după pauză durează **30–60 s**. Înainte de demo, trezește-l cu un apel la `/health`.
+- **Keep-alive (GitHub Actions):** `.github/workflows/keep-alive.yml` apelează `/health` la fiecare 10 minute (și manual prin `workflow_dispatch`, fără secrete) ca să țină serviciul treaz. Se poate dezactiva din tab-ul **Actions** după hackathon.
 - **Date în memorie:** cât timp `SUPABASE_URL` / `SUPABASE_KEY` lipsesc (sau sunt goale) din **Environment**, backend-ul folosește baza în memorie — **la fiecare redeploy, restart sau adormire datele se pierd**, până se pun cheile Supabase în Environment.
 
 ## AI-ul (chat-ul cu mascota)

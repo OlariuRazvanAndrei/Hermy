@@ -3,6 +3,10 @@
 O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 `## AAAA-LL-ZZ – titlu (PR #, issue #)` → ce s-a schimbat → **De știut** pentru ceilalți.
 
+## 2026-12-12 – Keep-alive pentru backend-ul Render (branch ci/keep-alive)
+- `.github/workflows/keep-alive.yml`: cron la fiecare 10 minute (`*/10 * * * *`) + `workflow_dispatch` (fără secrete), un singur job care apelează `curl -fsS --max-time 90 https://hermes-api-ijen.onrender.com/health` pentru a evita cold start-ul de pe planul free Render.
+- Notă despre workflow adăugată în `backend/README.md` (secțiunea „Deploy (Render)”).
+- **De știut:** se poate dezactiva din tab-ul **Actions** după hackathon; cron-ul GitHub Actions rulează automat doar după merge pe branch-ul default al repo-ului (între timp poate fi testat cu „Run workflow”).
 ## 2026-12-12 – Scenariu demo v2, cadre video backup și curățare CHANGELOG (branch docs/demo-script-v2)
 - `docs/demo-script.md`: eliminată nota DRAFT; scenariul de maxim 3 minute rescris după aplicația actuală (deschidere cu cifrele ANCOM / OMS 2022 / Eurobarometru, onboarding cu Hermi, Acasă cu metrici separate, Goluri, long press pe limita Instagram = nudge, Chat cu check-in live / `Check-in acum`, Screen time), plus secțiunile „Pregătire cu 30 min înainte” și „Plan B” (video de backup + APK demo).
 - `docs/video-backup.md`: lista de cadre actualizată după același flux (onboarding cu Hermi, Acasă, Goluri, nudge pe limita Instagram, Chat check-in, Screen time).

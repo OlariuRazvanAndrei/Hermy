@@ -1,0 +1,18 @@
+# Keeps the Render free-tier backend awake by pinging /health every 10 minutes.
+# Can be disabled from the Actions tab after the hackathon.
+name: Keep Backend Alive
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    name: Ping /health
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+
+    steps:
+      - name: Ping backend health endpoint
+        run: curl -fsS --max-time 90 https://hermes-api-ijen.onrender.com/health
