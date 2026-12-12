@@ -28,8 +28,9 @@ Ghid pentru oricine lucrează în `app/`. Regulile generale sunt în `../AGENTS.
 ```bash
 cd app
 flutter pub get
-flutter run                          # normal
-flutter run --dart-define=DEMO=true  # mod demo (pentru prezentare)
+flutter run                                                              # mock în memorie
+flutter run --dart-define=API_URL=https://hermes-api-ijen.onrender.com   # backend real (Render)
+flutter run --dart-define=DEMO=true                                      # mod demo (pentru prezentare)
 ```
 În terminal: `r` = hot reload (păstrează starea), **`R` = hot restart** (repornește de la zero), `q` = stop.
 Primul build durează câteva minute (Gradle). Rulează un singur `flutter run` odată.
@@ -38,18 +39,19 @@ Primul build durează câteva minute (Gradle). Rulează un singur `flutter run` 
 ```
 lib/
   main.dart            navigarea de jos: Acasă, Goluri, Chat, Screen time
-  config.dart          kDemoMode (--dart-define=DEMO=true), API_BASE_URL
+  config.dart          kDemoMode (--dart-define=DEMO=true), kApiUrl (--dart-define=API_URL=...), kUseRealApi
   models/              Goal, Checkin, ScreenTimeEntry, MascotState, Stats, ChatMessage
                        = contractul cu backend-ul (cheile din toJson/fromJson)
   services/
-    api_service.dart             SINGURUL loc prin care ecranele iau/trimit date (acum mock)
+    api_service.dart             SINGURUL loc prin care ecranele iau/trimit date (mock / demo / delegare la HttpApiService)
+    http_api_service.dart        clientul HTTP real către FastAPI (cold start 60 s, erori în română, cache goluri)
     demo_data.dart               datele pentru modul demo (14 zile)
     screen_time_service.dart     citirea screen time-ului de pe telefon
     nudge_rules.dart             reguli pure pentru nudge-uri (80% / 100%, ore de liniște)
     notification_service.dart    wrapper generic flutter_local_notifications + alreadySent
     nudge_background_service.dart  task periodic la 15 min (workmanager) + cache local goluri
   screens/             un fișier per ecran
-  widgets/             MascotView, StatCard, DemoLabel, UsageAccessView
+  widgets/             MascotView, StatCard, DemoLabel, UsageAccessView, LoadingView, ErrorView
   assets/mascot/       imaginile mascotei (de înregistrat în pubspec.yaml când există)
 ```
 
@@ -61,10 +63,18 @@ lib/
 - Pentru orice acțiune a mascotei/AI există și buton sau formular manual.
 - Calculele (serie, procente, timp recâștigat, starea mascotei) se fac în backend (`/stats`). Mock-ul le imită doar până la integrare.
 
-## Backend: mock acum, real mai târziu
-- Acum `ApiService` e un **mock** (date simulate în memorie). Eticheta „Date demo” apare cât datele sunt simulate.
-- `HttpApiService` (branch `feature/real-api`) face apelurile reale. Contractul exact: `docs/api-contract.md`.
-- Adresa backend-ului pe telefon: `flutter run --dart-define=API_BASE_URL=http://<IP-laptop>:8000` (`10.0.2.2` merge doar pe emulator).
+## Backend real
+Ecranele apelează mereu `ApiService.instance` (semnături neschimbate); sursa de date se alege la pornire din `config.dart`:
+- **Backend real (Render):**
+  ```bash
+  flutter run --dart-define=API_URL=https://hermes-api-ijen.onrender.com
+  ```
+  Pentru backend local pe același Wi-Fi: `flutter run --dart-define=API_URL=http://<IP-laptop>:8000` (`10.0.2.2` merge doar pe emulator).
+- **Fără `API_URL`:** rămâne mock-ul în memorie (cu eticheta „Date demo”).
+- **Prioritate `DEMO=true`:** dacă dai ambele flag-uri (`DEMO=true` și `API_URL=...`), câștigă modul demo (zero apeluri HTTP, datele demo rămân intacte).
+- **Cold start (Render free):** după ~15 min de inactivitate serverul adoarme; prima cerere are timeout de **60 s** (celelalte 20 s; `POST /chat` 60 s) și ecranele afișează „Se trezește serverul…” în loc de eroare.
+- **Erori și offline:** orice eroare de rețea/server apare ca mesaj scurt în română cu buton „Reîncearcă” (`ErrorView`), fără crash. Nudge-urile salvează golurile local la fiecare `getGoals()` (inclusiv din backend) și folosesc cache-ul dacă serverul nu răspunde.
+- **Contract:** `docs/api-contract.md`. Cât `/chat` nu e încă implementat în backend (R4), tab-ul Chat afișează „Funcția nu e disponibilă încă pe server.” fără să afecteze celelalte ecrane.
 
 ## Screen time (cum funcționează)
 - Permisiunea **Usage access** nu are popup: utilizatorul e trimis în setări din ecranul Screen time („Deschide setările”). La revenire se reverifică singur.

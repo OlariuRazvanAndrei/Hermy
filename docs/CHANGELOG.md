@@ -3,6 +3,14 @@
 O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 `## AAAA-LL-ZZ – titlu (PR #, issue #)` → ce s-a schimbat → **De știut** pentru ceilalți.
 
+## 2026-12-12 – Integrare app ↔ backend real (branch feature/integration, #19)
+- `config.dart`: adăugate `kApiUrl` (`--dart-define=API_URL=...`) și `kUseRealApi = kApiUrl.isNotEmpty && !kDemoMode` (`DEMO=true` are prioritate).
+- `api_service.dart` + `http_api_service.dart`: `ApiService.instance` deleagă la `HttpApiService` când `kUseRealApi` este `true`, păstrând toate semnăturile publice și `dataVersion` neschimbate; `isSimulated` / `screenTimeIsSimulated` sunt `false` pe backend real (dispare eticheta „Date demo”).
+- Cold start & erori: prima cerere (și după ~14 min de inactivitate) primește timeout de 60 s și expune `serverWakingUp` → `LoadingView` afișează „Se trezește serverul…”; cererile următoare au 20 s (`POST /chat` 60 s). Erorile HTTP/rețea devin `ApiException` cu mesaj în română + buton „Reîncearcă” (`ErrorView`) pe toate cele 4 ecrane (fără crash și fără SnackBar fals din tab-ul Chat pe Acasă).
+- Screen time & nudge-uri: `ScreenTimeService.sync()` trimite la `POST /screen-time` fără bucle de sync; `HttpApiService.getGoals()` actualizează cache-ul `cacheGoalsForNudges`, iar nudge-urile cad pe cache dacă serverul e offline.
+- Teste noi (`api_integration_test.dart` + `http_api_service_test.dart`): selecția mock/demo/real, toate endpoint-urile cu `MockClient`, cold start, cache nudge-uri și upload screen time (`flutter analyze --no-pub` 0 erori, `flutter test --no-pub` 63/63).
+- **De știut:** pentru rulare cu backend-ul live folosiți `flutter run --dart-define=API_URL=https://hermes-api-ijen.onrender.com` (numele flag-ului este `API_URL`, înlocuind vechiul `API_BASE_URL` nefolosit). Semnăturile `ApiService` și contractul din `docs/api-contract.md` sunt neschimbate.
+
 ## 2026-12-12 – Deploy backend pe Render (branch feature/deploy, #12)
 - Backend-ul este live pe Render la `https://hermes-api-ijen.onrender.com` (creat manual din dashboard: regiune Frankfurt, Python `3.12.8`, plan free, `rootDir: backend`, `branch: dev`, `healthCheckPath: /health`).
 - `render.yaml` în rădăcina repo-ului păstrat ca referință (`region: frankfurt`, `PYTHON_VERSION: 3.12.8`, `DEMO_USER_ID=demo-user`, secrete cu `sync: false`).
