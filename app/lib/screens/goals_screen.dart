@@ -1,23 +1,26 @@
-import 'dart:math';
-
-import 'package:confetti/confetti.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../config.dart';
 import '../models/checkin.dart';
 import '../models/goal.dart';
+import '../models/stats.dart';
 import '../services/api_service.dart';
 import '../services/screen_time_service.dart' show romaniaDay;
 import '../theme.dart';
 import '../widgets/empty_view.dart';
 import '../widgets/error_view.dart';
+import '../widgets/goal_tick.dart';
 import '../widgets/hermes_motion.dart';
 import '../widgets/loading_view.dart';
+import '../widgets/nature_decor.dart';
 
-/// The goals list. The add/edit form and the richer check-in flow belong to
-/// another role; this screen only shows the data and the manual check-in button,
-/// so that rule 1 (anything the AI does, the user can do by hand) is visible.
+/// The goals list. The add/edit form belongs to another role; this screen
+/// shows the active goals and lets the user manually tick activity goals with
+/// immediate optimistic feedback (rule 1: anything the AI does, the user can do
+/// by hand).
 class GoalsScreen extends StatefulWidget {
   const GoalsScreen({super.key});
 
@@ -26,32 +29,99 @@ class GoalsScreen extends StatefulWidget {
 }
 
 class _GoalsScreenState extends State<GoalsScreen> {
-  late Future<List<Goal>> _goalsFuture;
-  late final ConfettiController _confetti = ConfettiController(
-    duration: const Duration(milliseconds: 700),
-  );
-  final Set<String> _submittingIds = {};
+  List<Goal>? _goals;
+  Object? _error;
+  bool _loading = true;
+
+  /// One [ValueNotifier] per goal ID so tapping "Bifează azi" rebuilds ONLY
+  /// that goal's card, never the whole screen.
+  final Map<String, ValueNotifier<bool>> _doneNotifiers = {};
+  final Set<String> _inFlightGoalIds = {};
+  int _inFlightOptimistic = 0;
 
   @override
   void initState() {
     super.initState();
-    _goalsFuture = ApiService.instance.getGoals();
+    _load(showSpinner: true);
     // Kept alive in the IndexedStack: the mascot may add or edit goals in chat.
-    ApiService.instance.dataVersion.addListener(_reload);
+    ApiService.instance.dataVersion.addListener(_onExternalDataChange);
   }
 
   @override
   void dispose() {
-    ApiService.instance.dataVersion.removeListener(_reload);
-    _confetti.dispose();
+    ApiService.instance.dataVersion.removeListener(_onExternalDataChange);
+    for (final notifier in _doneNotifiers.values) {
+      notifier.dispose();
+    }
     super.dispose();
   }
 
-  void _reload() {
-    // Block body on purpose: setState must not get a Future back.
-    setState(() {
-      _goalsFuture = ApiService.instance.getGoals();
-    });
+  void _onExternalDataChange() {
+    // Skip full reload while our own optimistic check-in is running so the
+    // screen stays completely still and only the ticked card animates.
+    if (_inFlightOptimistic > 0) return;
+    _load(showSpinner: false);
+  }
+
+  Future<void> _load({required bool showSpinner}) async {
+    if (showSpinner && !_loading) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
+    try {
+      final goalsFuture = ApiService.instance.getGoals();
+      // Best-effort stats fetch to show which goals are already ticked today.
+      final statsFuture = ApiService.instance
+          .getStats()
+          .then<Stats?>((s) => s)
+          .catchError((_) => null);
+      final goals = await goalsFuture;
+      final stats = await statsFuture;
+      if (!mounted) return;
+
+      final doneById = <String, bool>{
+        if (stats != null)
+          for (final g in stats.goals) g.goalId: g.doneToday,
+      };
+
+      final activeIds = <String>{};
+      for (final goal in goals) {
+        final id = goal.id;
+        if (id == null) continue;
+        activeIds.add(id);
+        final done = doneById[id] ?? false;
+        final existing = _doneNotifiers[id];
+        if (existing == null) {
+          _doneNotifiers[id] = ValueNotifier<bool>(done);
+        } else if (!_inFlightGoalIds.contains(id) && existing.value != done) {
+          existing.value = done;
+        }
+      }
+      final staleIds =
+          _doneNotifiers.keys.where((id) => !activeIds.contains(id)).toList();
+      for (final id in staleIds) {
+        _doneNotifiers.remove(id)?.dispose();
+      }
+
+      setState(() {
+        _goals = goals;
+        _error = null;
+        _loading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = error;
+        _loading = false;
+      });
+    }
+  }
+
+  ValueNotifier<bool> _notifierFor(Goal goal) {
+    final key = goal.id ?? goal.title;
+    return _doneNotifiers.putIfAbsent(key, () => ValueNotifier<bool>(false));
   }
 
   void _onAddGoal() {
@@ -62,10 +132,20 @@ class _GoalsScreenState extends State<GoalsScreen> {
 
   Future<void> _checkinToday(Goal goal) async {
     final id = goal.id;
-    if (id == null || _submittingIds.contains(id)) return;
+    if (id == null || _inFlightGoalIds.contains(id)) return;
+    final notifier = _notifierFor(goal);
+    if (notifier.value) return;
+
     final messenger = ScaffoldMessenger.of(context);
-    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    setState(() => _submittingIds.add(id));
+    final previousDone = notifier.value;
+
+    // Optimistic update: tick only this goal's notifier immediately without
+    // triggering setState on GoalsScreen.
+    _inFlightGoalIds.add(id);
+    _inFlightOptimistic++;
+    notifier.value = true;
+    HapticFeedback.lightImpact();
+
     try {
       final saved = await ApiService.instance.addCheckin(Checkin(
         goalId: id,
@@ -73,20 +153,22 @@ class _GoalsScreenState extends State<GoalsScreen> {
         done: true,
       ));
       if (!mounted) return;
-      if (goal.isActivity) {
-        HapticFeedback.lightImpact();
-        if (!reduceMotion) _confetti.play();
-      }
-      messenger.showSnackBar(SnackBar(content: Text(saved.aiReply ?? 'Bifat.')));
-    } catch (_) {
-      if (!mounted) return;
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Nu am putut salva check-in-ul. Mai încearcă.'),
-        ),
+        SnackBar(content: Text(saved.aiReply ?? 'Bifat pentru azi.')),
       );
+    } catch (_) {
+      // Revert only this card to its previous state if the API call fails.
+      if (mounted) {
+        notifier.value = previousDone;
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text('Nu am putut salva check-in-ul. Mai încearcă.'),
+          ),
+        );
+      }
     } finally {
-      if (mounted) setState(() => _submittingIds.remove(id));
+      _inFlightGoalIds.remove(id);
+      _inFlightOptimistic = (_inFlightOptimistic - 1).clamp(0, 999);
     }
   }
 
@@ -94,109 +176,118 @@ class _GoalsScreenState extends State<GoalsScreen> {
   Widget build(BuildContext context) {
     final tokens = HermesTokens.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Goluri')),
       floatingActionButton: HermesPressable(
         child: FloatingActionButton.extended(
           onPressed: _onAddGoal,
-          icon: const Icon(Icons.add),
+          icon: const PhosphorIcon(
+            PhosphorIconsDuotone.plusCircle,
+            size: 20,
+            duotoneSecondaryOpacity: 0.25,
+          ),
           label: const Text('Gol nou'),
         ),
       ),
-      body: Stack(
+      body: Column(
         children: [
-          FutureBuilder<List<Goal>>(
-            future: _goalsFuture,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState != ConnectionState.done) {
-                return const LoadingView();
-              }
-              if (snapshot.hasError) {
-                return ErrorView(error: snapshot.error, onRetry: _reload);
-              }
-              final goals = snapshot.data!;
-              if (goals.isEmpty) {
-                return EmptyView(
-                  icon: Icons.flag_outlined,
-                  title: 'Niciun gol încă',
-                  message:
-                      'Alege o activitate din viața reală sau o limită pentru o aplicație. '
-                      'Poți să-i spui și lui $kMascotName în Chat.',
-                  actionLabel: 'Gol nou',
-                  onAction: _onAddGoal,
-                );
-              }
-              return RefreshIndicator(
-                color: tokens.action,
-                onRefresh: () async => _reload(),
-                child: HermesContentWidth(
-                  child: ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(
-                      HermesSpace.m,
-                      HermesSpace.s,
-                      HermesSpace.m,
-                      96,
-                    ),
-                    itemCount: goals.length,
-                    itemBuilder: (context, index) => Padding(
-                      padding: const EdgeInsets.only(
-                        bottom: HermesSpace.s + HermesSpace.xs,
-                      ),
-                      child: HermesEntrance(
-                        index: index,
-                        child: _goalCard(context, goals[index]),
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            },
+          const NaturePageHeader(
+            title: 'Goluri',
+            subtitle: 'Pași mici din viața reală, în ritmul tău',
           ),
-          // Short, discreet confetti burst when an activity goal is ticked.
-          IgnorePointer(
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: ConfettiWidget(
-                confettiController: _confetti,
-                blastDirection: pi / 2,
-                blastDirectionality: BlastDirectionality.directional,
-                maxBlastForce: 14,
-                minBlastForce: 5,
-                emissionFrequency: 0.08,
-                numberOfParticles: 12,
-                gravity: 0.35,
-                shouldLoop: false,
-                colors: [
-                  tokens.action,
-                  tokens.accent,
-                  HermesColors.sun,
-                  HermesColors.meadow,
-                ],
-              ),
-            ),
-          ),
+          Expanded(child: _body(tokens)),
         ],
       ),
     );
   }
 
-  Widget _goalCard(BuildContext context, Goal goal) {
+  Widget _body(HermesTokens tokens) {
+    if (_loading && _goals == null) {
+      return const LoadingView();
+    }
+    if (_error != null && _goals == null) {
+      return ErrorView(
+        error: _error,
+        onRetry: () => _load(showSpinner: true),
+      );
+    }
+    final goals = _goals ?? const [];
+    if (goals.isEmpty) {
+      return EmptyView(
+        icon: PhosphorIconsDuotone.plant,
+        title: 'Niciun gol încă',
+        message:
+            'Alege o activitate care îți prinde bine sau o limită blândă pentru o aplicație. '
+            'Poți să-i spui și lui $kMascotName în Chat.',
+        actionLabel: 'Gol nou',
+        onAction: _onAddGoal,
+      );
+    }
+    return RefreshIndicator(
+      color: tokens.accentStrong,
+      onRefresh: () => _load(showSpinner: false),
+      child: HermesContentWidth(
+        // Single calm entrance for the screen's goal list (not per card).
+        child: HermesEntrance(
+          child: ListView.builder(
+            padding: const EdgeInsets.fromLTRB(
+              HermesSpace.m,
+              HermesSpace.s,
+              HermesSpace.m,
+              104,
+            ),
+            itemCount: goals.length,
+            itemBuilder: (context, index) {
+              final goal = goals[index];
+              return Padding(
+                padding: const EdgeInsets.only(bottom: HermesSpace.m - 2),
+                child: _GoalCard(
+                  key: ValueKey(goal.id ?? goal.title),
+                  goal: goal,
+                  doneListenable: _notifierFor(goal),
+                  onCheckin: () => _checkinToday(goal),
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Isolated goal card that listens only to its own [doneListenable].
+class _GoalCard extends StatelessWidget {
+  const _GoalCard({
+    super.key,
+    required this.goal,
+    required this.doneListenable,
+    required this.onCheckin,
+  });
+
+  final Goal goal;
+  final ValueListenable<bool> doneListenable;
+  final VoidCallback onCheckin;
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final tokens = HermesTokens.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final isSubmitting = goal.id != null && _submittingIds.contains(goal.id);
+
     final details = goal.isScreenLimit
         ? 'Limită ${prettyMinutes(goal.minutes)} pe zi · ${goal.app}'
         : '${prettyMinutes(goal.minutes)} pe sesiune · ${goal.target} ${goal.unit}';
 
-    final badgeBg = goal.isActivity
-        ? tokens.action.withValues(alpha: isDark ? 0.22 : 0.12)
-        : tokens.accent.withValues(alpha: isDark ? 0.24 : 0.32);
-    final badgeFg = goal.isActivity ? tokens.action : tokens.ink;
+    final isActivity = goal.isActivity;
+    final badgeBg = isActivity
+        ? tokens.sand.withValues(alpha: isDark ? 0.18 : 0.45)
+        : tokens.action.withValues(alpha: isDark ? 0.16 : 0.09);
+    final iconFg = isActivity ? tokens.accentStrong : tokens.ink;
 
     return Card(
       margin: EdgeInsets.zero,
+      color: isActivity ? tokens.surface : tokens.secondarySurface,
       child: Padding(
-        padding: const EdgeInsets.all(HermesSpace.m),
+        padding: const EdgeInsets.all(HermesSpace.m + 2),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -204,28 +295,31 @@ class _GoalsScreenState extends State<GoalsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  width: 38,
-                  height: 38,
+                  width: 42,
+                  height: 42,
                   decoration: BoxDecoration(
                     color: badgeBg,
-                    borderRadius: BorderRadius.circular(11),
+                    borderRadius: BorderRadius.circular(HermesRadius.badge),
                   ),
-                  child: Icon(
-                    goal.isActivity
-                        ? Icons.self_improvement
-                        : Icons.hourglass_bottom_rounded,
-                    size: 20,
-                    color: badgeFg,
+                  child: Center(
+                    child: PhosphorIcon(
+                      isActivity
+                          ? PhosphorIconsDuotone.plant
+                          : PhosphorIconsDuotone.hourglassMedium,
+                      size: 22,
+                      color: iconFg,
+                      duotoneSecondaryOpacity: 0.25,
+                    ),
                   ),
                 ),
-                const SizedBox(width: HermesSpace.s + HermesSpace.xs),
+                const SizedBox(width: HermesSpace.m - 2),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         goal.title,
-                        style: headline(size: 18).copyWith(color: tokens.ink),
+                        style: headline(size: 19).copyWith(color: tokens.ink),
                       ),
                       const SizedBox(height: HermesSpace.xs),
                       Text(
@@ -250,7 +344,7 @@ class _GoalsScreenState extends State<GoalsScreen> {
                   child: Text(
                     goal.type.label,
                     style: theme.textTheme.labelSmall?.copyWith(
-                      color: badgeFg,
+                      color: tokens.ink,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -260,49 +354,24 @@ class _GoalsScreenState extends State<GoalsScreen> {
             const SizedBox(height: HermesSpace.m),
             const Divider(),
             const SizedBox(height: HermesSpace.s + HermesSpace.xs),
-            if (goal.isActivity)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: HermesPressable(
-                  enabled: !isSubmitting,
-                  child: FilledButton.tonalIcon(
-                    onPressed: isSubmitting ? null : () => _checkinToday(goal),
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 44),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: HermesSpace.m + 2,
-                        vertical: HermesSpace.s + 2,
-                      ),
-                      backgroundColor:
-                          tokens.action.withValues(alpha: isDark ? 0.22 : 0.13),
-                      foregroundColor: tokens.action,
-                      shape: const StadiumBorder(),
-                      textStyle: theme.textTheme.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    icon: isSubmitting
-                        ? SizedBox.square(
-                            dimension: 16,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: tokens.action,
-                            ),
-                          )
-                        : const Icon(Icons.check, size: 18),
-                    label: const Text('Bifează azi'),
-                  ),
+            if (isActivity)
+              ValueListenableBuilder<bool>(
+                valueListenable: doneListenable,
+                builder: (context, done, _) => GoalCheckinControl(
+                  done: done,
+                  onTap: onCheckin,
                 ),
               )
             else
               Row(
                 children: [
-                  Icon(
-                    Icons.auto_awesome_outlined,
-                    size: 16,
+                  PhosphorIcon(
+                    PhosphorIconsDuotone.sparkle,
+                    size: 17,
                     color: tokens.mutedInk,
+                    duotoneSecondaryOpacity: 0.25,
                   ),
-                  const SizedBox(width: HermesSpace.s - 2),
+                  const SizedBox(width: HermesSpace.s),
                   Expanded(
                     child: Text(
                       'Se verifică automat din screen time.',

@@ -63,10 +63,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   void _next() {
     if (_page < _pageCount - 1) {
-      _pages.nextPage(
-        duration: HermesMotion.page,
-        curve: Curves.easeOutCubic,
-      );
+      final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+      if (reduceMotion) {
+        _pages.jumpToPage(_page + 1);
+      } else {
+        _pages.nextPage(
+          duration: HermesMotion.page,
+          curve: HermesMotion.easeOut,
+        );
+      }
     } else {
       _finish();
     }
@@ -195,7 +200,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           // The time itself is the control: tap it to change it.
           InkWell(
             onTap: muted ? null : _pickTime,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: HermesSpace.xs),
               child: Text(
@@ -203,10 +208,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 semanticsLabel:
                     'Ora notificării: ${_reminder.timeLabel}. Atinge ca s-o schimbi.',
                 style: headline(size: 64).copyWith(
-                  color: muted ? tokens.mutedInk.withValues(alpha: 0.5) : tokens.action,
+                  color: muted
+                      ? tokens.mutedInk.withValues(alpha: 0.5)
+                      : tokens.accentStrong,
                   decoration: TextDecoration.underline,
                   decorationStyle: TextDecorationStyle.dotted,
-                  decorationColor: tokens.action.withValues(alpha: 0.5),
+                  decorationColor: tokens.accentStrong.withValues(alpha: 0.5),
                 ),
               ),
             ),
@@ -225,18 +232,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   Widget _dots() {
     final tokens = HermesTokens.of(context);
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     return Semantics(
       label: 'Pagina ${_page + 1} din $_pageCount',
       child: Row(
         children: [
           for (var i = 0; i < _pageCount; i++)
             AnimatedContainer(
-              duration: HermesMotion.quick,
+              duration: reduceMotion ? Duration.zero : HermesMotion.quick,
+              curve: HermesMotion.easeOut,
               margin: const EdgeInsets.only(right: 6),
               width: i == _page ? 22 : 8,
               height: 8,
               decoration: BoxDecoration(
-                color: i == _page ? tokens.action : tokens.accent,
+                color: i == _page ? tokens.accentStrong : tokens.sand,
                 borderRadius: BorderRadius.circular(4),
               ),
             ),

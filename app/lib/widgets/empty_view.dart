@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../theme.dart';
+import 'nature_decor.dart';
 
-/// Consistent empty state in Hermes's voice: explains what is missing and
-/// offers one clear next step when applicable.
+/// Consistent empty state in Hermes's voice: a calm organic illustration,
+/// warm Romanian copy, and one clear next step when applicable.
 class EmptyView extends StatelessWidget {
   const EmptyView({
     super.key,
@@ -15,7 +17,7 @@ class EmptyView extends StatelessWidget {
     this.compact = false,
   });
 
-  final IconData icon;
+  final PhosphorDuotoneIconData icon;
   final String title;
   final String? message;
   final String? actionLabel;
@@ -32,20 +34,13 @@ class EmptyView extends StatelessWidget {
     if (compact) {
       return Card(
         margin: EdgeInsets.zero,
+        color: tokens.secondarySurface,
         child: Padding(
           padding: const EdgeInsets.all(HermesSpace.m),
           child: Row(
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: tokens.accent.withValues(alpha: 0.22),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, size: 20, color: tokens.ink),
-              ),
-              const SizedBox(width: HermesSpace.s + HermesSpace.xs),
+              NatureEmptyIllustration(icon: icon, compact: true),
+              const SizedBox(width: HermesSpace.m - 2),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -58,7 +53,7 @@ class EmptyView extends StatelessWidget {
                       ),
                     ),
                     if (message != null) ...[
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 3),
                       Text(
                         message!,
                         style: textTheme.bodySmall?.copyWith(
@@ -83,20 +78,12 @@ class EmptyView extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 68,
-                height: 68,
-                decoration: BoxDecoration(
-                  color: tokens.accent.withValues(alpha: 0.22),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, size: 30, color: tokens.action),
-              ),
-              const SizedBox(height: HermesSpace.m),
+              NatureEmptyIllustration(icon: icon),
+              const SizedBox(height: HermesSpace.m + 4),
               Text(
                 title,
                 textAlign: TextAlign.center,
-                style: headline(size: 22).copyWith(color: tokens.ink),
+                style: headline(size: 24).copyWith(color: tokens.ink),
               ),
               if (message != null) ...[
                 const SizedBox(height: HermesSpace.s),
@@ -110,7 +97,11 @@ class EmptyView extends StatelessWidget {
                 const SizedBox(height: HermesSpace.l),
                 FilledButton.icon(
                   onPressed: onAction,
-                  icon: const Icon(Icons.add, size: 18),
+                  icon: const PhosphorIcon(
+                    PhosphorIconsDuotone.plusCircle,
+                    size: 18,
+                    duotoneSecondaryOpacity: 0.25,
+                  ),
                   label: Text(actionLabel!),
                 ),
               ],

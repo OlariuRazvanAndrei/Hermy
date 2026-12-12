@@ -35,7 +35,8 @@ void main() {
 
         expect(find.text('Activitate'), findsNWidgets(2));
         expect(find.text('Limită de ecran'), findsOneWidget);
-        expect(find.text('Bifează azi'), findsNWidgets(2));
+        expect(find.text('Bifat azi'), findsOneWidget);
+        expect(find.text('Bifează azi'), findsOneWidget);
         expect(find.text('Gol nou'), findsOneWidget);
       },
     );

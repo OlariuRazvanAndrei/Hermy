@@ -1,23 +1,31 @@
-import 'package:confetti/confetti.dart';
+import 'dart:convert';
+
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/main.dart';
+import 'package:hermes_app/screens/chat_screen.dart';
 import 'package:hermes_app/screens/goals_screen.dart';
 import 'package:hermes_app/screens/home_screen.dart';
 import 'package:hermes_app/screens/screen_time_screen.dart';
+import 'package:hermes_app/services/api_service.dart';
 import 'package:hermes_app/services/appearance_service.dart';
 import 'package:hermes_app/theme.dart';
 import 'package:hermes_app/widgets/empty_view.dart';
+import 'package:hermes_app/widgets/goal_tick.dart';
 import 'package:hermes_app/widgets/hermes_motion.dart';
+import 'package:hermes_app/widgets/loading_view.dart';
 import 'package:hermes_app/widgets/screen_time_chart.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import 'screen_test_helpers.dart';
 
 void main() {
-  group('UI polish, motion, confetti, empty states & dark theme', () {
+  group('Nature theme, sage tick animation, optimistic check-in & dark mode', () {
     testWidgets(
-      'GoalsScreen mounts ConfettiWidget and plays it on activity check-in when animations are enabled',
+      'GoalsScreen ticks optimistically right away, animates sage circle + leaf, and never flashes LoadingView',
       (tester) async {
         useDemoEnvironment();
         setPhoneViewport(tester);
@@ -30,35 +38,48 @@ void main() {
         );
         await pumpUntilLoaded(tester);
 
-        final confettiWidget =
-            tester.widget<ConfettiWidget>(find.byType(ConfettiWidget));
-        expect(
-          confettiWidget.confettiController.state,
-          ConfettiControllerState.stopped,
-        );
-
         final cititCard = find.ancestor(
           of: find.text('Citit'),
           matching: find.byType(Card),
         );
+        final tickControl = find.descendant(
+          of: cititCard,
+          matching: find.byType(GoalCheckinControl),
+        );
+        final state = tester.state<GoalCheckinControlState>(tickControl);
+        expect(state.animationValue, 0.0);
+
         await tester.tap(
           find.descendant(of: cititCard, matching: find.text('Bifează azi')),
         );
-        await tester.pump(const Duration(milliseconds: 350));
-
-        expect(
-          confettiWidget.confettiController.state,
-          ConfettiControllerState.playing,
-        );
-        // Let the short burst, reload delay, and snackbar timer finish cleanly.
-        await pumpUntilLoaded(tester);
-        await tester.pump(const Duration(seconds: 5));
+        // Optimistic update happens on the very next frame — before the 250 ms
+        // simulated API call completes.
         await tester.pump();
+        expect(
+          find.descendant(of: cititCard, matching: find.text('Bifat azi')),
+          findsOneWidget,
+        );
+        expect(state.isAnimating, isTrue);
+        expect(find.byType(LoadingView), findsNothing);
+
+        // Advance mid-animation (sage fill -> leaf sprout).
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(state.isAnimating, isTrue);
+        expect(find.byType(LoadingView), findsNothing);
+
+        // Finish animation and API call cleanly.
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(state.animationValue, 1.0);
+        expect(
+          find.textContaining('20 de minute pentru tine azi'),
+          findsOneWidget,
+        );
+        await tester.pump(const Duration(seconds: 5));
       },
     );
 
     testWidgets(
-      'GoalsScreen suppresses confetti and HermesEntrance skips animations when disableAnimations is true',
+      'GoalsScreen skips sage tick animation immediately when disableAnimations is true',
       (tester) async {
         useDemoEnvironment();
         setPhoneViewport(tester);
@@ -76,22 +97,118 @@ void main() {
         );
         await pumpUntilLoaded(tester);
 
-        final confettiWidget =
-            tester.widget<ConfettiWidget>(find.byType(ConfettiWidget));
         final cititCard = find.ancestor(
           of: find.text('Citit'),
           matching: find.byType(Card),
         );
+        final tickControl = find.descendant(
+          of: cititCard,
+          matching: find.byType(GoalCheckinControl),
+        );
+        final state = tester.state<GoalCheckinControlState>(tickControl);
+
         await tester.tap(
           find.descendant(of: cititCard, matching: find.text('Bifează azi')),
         );
-        await tester.pump(const Duration(milliseconds: 350));
+        await tester.pump();
 
+        expect(state.isAnimating, isFalse);
+        expect(state.animationValue, 1.0);
         expect(
-          confettiWidget.confettiController.state,
-          ConfettiControllerState.stopped,
+          find.descendant(of: cititCard, matching: find.text('Bifat azi')),
+          findsOneWidget,
         );
+        await pumpUntilLoaded(tester);
         await tester.pump(const Duration(seconds: 5));
+      },
+    );
+
+    testWidgets(
+      'GoalsScreen reverts optimistic tick and shows SnackBar if API check-in fails',
+      (tester) async {
+        setPhoneViewport(tester);
+        final mockClient = MockClient((request) async {
+          if (request.method == 'GET' && request.url.path.endsWith('/goals')) {
+            return http.Response(
+              jsonEncode([
+                {
+                  'id': 'g-1',
+                  'user_id': 'u-1',
+                  'title': 'Citit',
+                  'type': 'activity',
+                  'minutes': 20,
+                  'target': 25,
+                  'unit': 'zile',
+                  'start_date': '2026-12-01',
+                  'end_date': '2026-12-31',
+                },
+              ]),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          }
+          if (request.method == 'GET' && request.url.path.endsWith('/stats')) {
+            return http.Response(
+              jsonEncode({
+                'mascot_state': 'happy',
+                'mascot_message': 'Bună!',
+                'reclaimed_minutes': 60,
+                'invested_minutes': 0,
+                'baseline_minutes': 240,
+                'screen_time_today_minutes': 180,
+                'streak_days': 2,
+                'goals': [
+                  {
+                    'goal_id': 'g-1',
+                    'title': 'Citit',
+                    'type': 'activity',
+                    'done_today': false,
+                    'percent': 20,
+                    'streak_days': 2,
+                  },
+                ],
+              }),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          }
+          if (request.method == 'POST' && request.url.path.endsWith('/checkin')) {
+            return http.Response(
+              jsonEncode({'detail': 'Eroare de server'}),
+              500,
+              headers: {'content-type': 'application/json'},
+            );
+          }
+          return http.Response('Not found', 404);
+        });
+
+        final previousOverride = ApiService.instanceOverride;
+        ApiService.instanceOverride = ApiService.forConfig(
+          demo: false,
+          apiUrl: 'https://test.local',
+          client: mockClient,
+        );
+        addTearDown(() => ApiService.instanceOverride = previousOverride);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: buildHermesTheme(),
+            home: const GoalsScreen(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Bifează azi'), findsOneWidget);
+        await tester.tap(find.text('Bifează azi'));
+        // Let the failed HTTP response complete and revert state.
+        await tester.pumpAndSettle();
+
+        expect(find.text('Bifează azi'), findsOneWidget);
+        expect(find.text('Bifat azi'), findsNothing);
+        expect(
+          find.text('Nu am putut salva check-in-ul. Mai încearcă.'),
+          findsOneWidget,
+        );
       },
     );
 
@@ -104,7 +221,6 @@ void main() {
             child: MaterialApp(
               home: Scaffold(
                 body: HermesEntrance(
-                  index: 3,
                   child: Text('Card static'),
                 ),
               ),
@@ -123,7 +239,7 @@ void main() {
           theme: buildHermesTheme(),
           home: Scaffold(
             body: EmptyView(
-              icon: Icons.flag_outlined,
+              icon: PhosphorIconsDuotone.plant,
               title: 'Niciun gol încă',
               message: 'Adaugă primul tău gol.',
               actionLabel: 'Gol nou',
@@ -164,7 +280,7 @@ void main() {
     );
 
     testWidgets(
-      'Home, Goals and ScreenTime render cleanly in dark theme without exceptions',
+      'Home, Goals, Chat and ScreenTime render cleanly in dark theme without exceptions',
       (tester) async {
         useDemoEnvironment();
         setPhoneViewport(tester);
@@ -177,17 +293,21 @@ void main() {
         expect(find.byType(HomeScreen), findsOneWidget);
         expect(tester.takeException(), isNull);
 
-        for (final label in const ['Goluri', 'Screen time']) {
+        for (final entry in const [
+          ('Goluri', GoalsScreen),
+          ('Chat', ChatScreen),
+          ('Screen time', ScreenTimeScreen),
+        ]) {
           await tester.tap(
             find.descendant(
               of: find.byType(NavigationBar),
-              matching: find.text(label),
+              matching: find.text(entry.$1),
             ),
           );
           await pumpUntilLoaded(tester);
           expect(tester.takeException(), isNull);
+          expect(find.byType(entry.$2), findsOneWidget);
         }
-        expect(find.byType(ScreenTimeScreen), findsOneWidget);
       },
     );
   });

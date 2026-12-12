@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../theme.dart';
 import 'hermes_motion.dart';
@@ -17,6 +18,7 @@ class UsageAccessView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = HermesTokens.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final textTheme = Theme.of(context).textTheme;
     return SingleChildScrollView(
       padding: const EdgeInsets.all(HermesSpace.l),
@@ -26,13 +28,20 @@ class UsageAccessView extends StatelessWidget {
           children: [
             Center(
               child: Container(
-                width: 64,
-                height: 64,
+                width: 68,
+                height: 68,
                 decoration: BoxDecoration(
-                  color: tokens.action.withValues(alpha: 0.14),
+                  color: tokens.sand.withValues(alpha: isDark ? 0.20 : 0.55),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(Icons.lock_open, size: 30, color: tokens.action),
+                child: Center(
+                  child: PhosphorIcon(
+                    PhosphorIconsDuotone.lockOpen,
+                    size: 32,
+                    color: tokens.accentStrong,
+                    duotoneSecondaryOpacity: 0.25,
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: HermesSpace.m),
@@ -48,24 +57,27 @@ class UsageAccessView extends StatelessWidget {
                 children: [
                   _infoTile(
                     context,
-                    icon: Icons.check,
-                    tint: tokens.action,
+                    icon: PhosphorIconsDuotone.checkCircle,
+                    tint: tokens.successInk,
+                    bg: tokens.success.withValues(alpha: isDark ? 0.22 : 0.20),
                     title: 'Ce citim',
                     subtitle: 'Ce aplicații folosești și câte minute pe zi.',
                   ),
                   const Divider(indent: 64),
                   _infoTile(
                     context,
-                    icon: Icons.block,
-                    tint: tokens.accent,
+                    icon: PhosphorIconsDuotone.prohibit,
+                    tint: tokens.accentStrong,
+                    bg: tokens.sand.withValues(alpha: isDark ? 0.20 : 0.48),
                     title: 'Ce NU citim',
                     subtitle: 'Mesajele tale și conținutul din aplicații.',
                   ),
                   const Divider(indent: 64),
                   _infoTile(
                     context,
-                    icon: Icons.cloud_upload_outlined,
-                    tint: tokens.mutedInk,
+                    icon: PhosphorIconsDuotone.cloudArrowUp,
+                    tint: tokens.ink,
+                    bg: tokens.action.withValues(alpha: isDark ? 0.16 : 0.10),
                     title: 'Unde ajung datele',
                     subtitle: 'Pe serverul nostru, ca să-ți calculăm limitele și '
                         'timpul recâștigat.',
@@ -96,8 +108,9 @@ class UsageAccessView extends StatelessWidget {
 
   Widget _infoTile(
     BuildContext context, {
-    required IconData icon,
+    required PhosphorDuotoneIconData icon,
     required Color tint,
+    required Color bg,
     required String title,
     required String subtitle,
   }) {
@@ -106,16 +119,23 @@ class UsageAccessView extends StatelessWidget {
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(
         horizontal: HermesSpace.m,
-        vertical: HermesSpace.xs,
+        vertical: HermesSpace.xs + 2,
       ),
       leading: Container(
-        width: 36,
-        height: 36,
+        width: 38,
+        height: 38,
         decoration: BoxDecoration(
-          color: tint.withValues(alpha: 0.16),
-          borderRadius: BorderRadius.circular(10),
+          color: bg,
+          borderRadius: BorderRadius.circular(12),
         ),
-        child: Icon(icon, size: 18, color: tint),
+        child: Center(
+          child: PhosphorIcon(
+            icon,
+            size: 20,
+            color: tint,
+            duotoneSecondaryOpacity: 0.25,
+          ),
+        ),
       ),
       title: Text(
         title,

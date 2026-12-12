@@ -18,6 +18,7 @@ class LoadingView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = HermesTokens.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final textTheme = Theme.of(context).textTheme;
     return Center(
       child: Padding(
@@ -32,12 +33,12 @@ class LoadingView extends StatelessWidget {
                 height: 56,
                 padding: const EdgeInsets.all(HermesSpace.m),
                 decoration: BoxDecoration(
-                  color: tokens.action.withValues(alpha: 0.12),
+                  color: tokens.sand.withValues(alpha: isDark ? 0.20 : 0.50),
                   shape: BoxShape.circle,
                 ),
                 child: CircularProgressIndicator(
                   strokeWidth: 3,
-                  color: tokens.action,
+                  color: tokens.accentStrong,
                 ),
               ),
               if (waking) ...[

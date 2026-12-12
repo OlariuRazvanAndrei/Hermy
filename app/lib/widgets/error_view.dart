@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../services/api_service.dart';
 import '../theme.dart';
@@ -20,7 +21,6 @@ class ErrorView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = HermesTokens.of(context);
-    final colors = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     return Center(
       child: ConstrainedBox(
@@ -31,23 +31,26 @@ class ErrorView extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 64,
-                height: 64,
+                width: 68,
+                height: 68,
                 decoration: BoxDecoration(
-                  color: colors.error.withValues(alpha: 0.12),
+                  color: tokens.danger.withValues(alpha: 0.14),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  Icons.cloud_off_outlined,
-                  size: 30,
-                  color: colors.error,
+                child: Center(
+                  child: PhosphorIcon(
+                    PhosphorIconsDuotone.cloudSlash,
+                    size: 32,
+                    color: tokens.danger,
+                    duotoneSecondaryOpacity: 0.25,
+                  ),
                 ),
               ),
               const SizedBox(height: HermesSpace.m),
               Text(
                 'Nu am putut încărca datele',
                 textAlign: TextAlign.center,
-                style: headline(size: 20).copyWith(color: tokens.ink),
+                style: headline(size: 21).copyWith(color: tokens.ink),
               ),
               const SizedBox(height: HermesSpace.s),
               Text(
@@ -58,7 +61,11 @@ class ErrorView extends StatelessWidget {
               const SizedBox(height: HermesSpace.l),
               FilledButton.icon(
                 onPressed: onRetry,
-                icon: const Icon(Icons.refresh, size: 18),
+                icon: const PhosphorIcon(
+                  PhosphorIconsDuotone.arrowsClockwise,
+                  size: 18,
+                  duotoneSecondaryOpacity: 0.25,
+                ),
                 label: const Text('Reîncearcă'),
               ),
             ],

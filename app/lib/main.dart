@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import 'config.dart';
 import 'models/goal.dart';
@@ -185,18 +186,53 @@ class _RootNavigationState extends State<RootNavigation> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = HermesTokens.of(context);
     return Scaffold(
       body: IndexedStack(index: _index, children: _screens),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Acasă'),
-          NavigationDestination(icon: Icon(Icons.flag_outlined), label: 'Goluri'),
-          NavigationDestination(icon: Icon(Icons.chat_bubble_outline), label: 'Chat'),
-          NavigationDestination(
-              icon: Icon(Icons.phone_android_outlined), label: 'Screen time'),
-        ],
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(color: tokens.outline.withValues(alpha: 0.6)),
+          ),
+        ),
+        child: NavigationBar(
+          selectedIndex: _index,
+          onDestinationSelected: (i) => setState(() => _index = i),
+          destinations: const [
+            NavigationDestination(
+              icon: PhosphorIcon(
+                PhosphorIconsDuotone.house,
+                size: 24,
+                duotoneSecondaryOpacity: 0.25,
+              ),
+              label: 'Acasă',
+            ),
+            NavigationDestination(
+              icon: PhosphorIcon(
+                PhosphorIconsDuotone.target,
+                size: 24,
+                duotoneSecondaryOpacity: 0.25,
+              ),
+              label: 'Goluri',
+            ),
+            NavigationDestination(
+              icon: PhosphorIcon(
+                PhosphorIconsDuotone.chatCircleDots,
+                size: 24,
+                duotoneSecondaryOpacity: 0.25,
+              ),
+              label: 'Chat',
+            ),
+            NavigationDestination(
+              icon: PhosphorIcon(
+                PhosphorIconsDuotone.hourglassMedium,
+                size: 24,
+                duotoneSecondaryOpacity: 0.25,
+              ),
+              label: 'Screen time',
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -38,7 +38,7 @@ class ScreenTimeWeekChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final tokens = HermesTokens.of(context);
-    final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
     final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
     final totals = <DateTime, int>{};
@@ -65,6 +65,11 @@ class ScreenTimeWeekChart extends StatelessWidget {
     final hasOverBaseline = baselineMinutes > 0 &&
         values.any((v) => v != null && v > baselineMinutes);
 
+    final todayColor = isDark ? tokens.accent : tokens.accentStrong;
+    final pastColor =
+        isDark ? tokens.sand.withValues(alpha: 0.42) : tokens.sand;
+    final overColor = tokens.danger;
+
     final semanticsSummary = baselineMinutes > 0
         ? 'Grafic screen time pe ultimele 7 zile, cu media de referință '
             '${prettyMinutes(baselineMinutes)}.'
@@ -76,10 +81,10 @@ class ScreenTimeWeekChart extends StatelessWidget {
         margin: EdgeInsets.zero,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
+            HermesSpace.m + 2,
+            HermesSpace.m + 2,
+            HermesSpace.m + 2,
             HermesSpace.m,
-            HermesSpace.m,
-            HermesSpace.m,
-            HermesSpace.s + HermesSpace.xs,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -89,19 +94,15 @@ class ScreenTimeWeekChart extends StatelessWidget {
                 runSpacing: HermesSpace.xs,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  _legendDot(context, tokens.action, 'Azi'),
-                  _legendDot(context, tokens.accent, 'Zile trecute'),
+                  _legendDot(context, todayColor, 'Azi'),
+                  _legendDot(context, pastColor, 'Zile trecute'),
                   if (hasOverBaseline)
-                    _legendDot(
-                      context,
-                      colors.error.withValues(alpha: 0.78),
-                      'Peste medie',
-                    ),
+                    _legendDot(context, overColor, 'Peste medie'),
                 ],
               ),
               const SizedBox(height: HermesSpace.m),
               SizedBox(
-                height: 204,
+                height: 206,
                 child: BarChart(
                   BarChartData(
                     minY: 0,
@@ -191,7 +192,7 @@ class ScreenTimeWeekChart extends StatelessWidget {
                               child: Text(
                                 label,
                                 style: theme.textTheme.labelSmall?.copyWith(
-                                  color: isToday ? tokens.action : tokens.mutedInk,
+                                  color: isToday ? todayColor : tokens.mutedInk,
                                   fontWeight: isToday
                                       ? FontWeight.w700
                                       : FontWeight.w500,
@@ -206,7 +207,7 @@ class ScreenTimeWeekChart extends StatelessWidget {
                       enabled: true,
                       touchTooltipData: BarTouchTooltipData(
                         getTooltipColor: (_) => tokens.ink,
-                        tooltipBorderRadius: BorderRadius.circular(12),
+                        tooltipBorderRadius: BorderRadius.circular(14),
                         tooltipPadding: const EdgeInsets.symmetric(
                           horizontal: 10,
                           vertical: 6,
@@ -224,7 +225,7 @@ class ScreenTimeWeekChart extends StatelessWidget {
                             '$dayLabel\n$valueLabel',
                             (theme.textTheme.labelSmall ?? const TextStyle())
                                 .copyWith(
-                              color: tokens.sheet,
+                              color: tokens.background,
                               fontWeight: FontWeight.w600,
                             ),
                           );
@@ -238,8 +239,12 @@ class ScreenTimeWeekChart extends StatelessWidget {
                           minutes: values[i],
                           maxY: maxY,
                           isToday: i == days.length - 1,
-                          tokens: tokens,
-                          colors: colors,
+                          todayColor: todayColor,
+                          pastColor: pastColor,
+                          overColor: overColor,
+                          trackColor: tokens.sand.withValues(
+                            alpha: isDark ? 0.14 : 0.24,
+                          ),
                         ),
                     ],
                   ),
@@ -269,8 +274,10 @@ class ScreenTimeWeekChart extends StatelessWidget {
     required int? minutes,
     required double maxY,
     required bool isToday,
-    required HermesTokens tokens,
-    required ColorScheme colors,
+    required Color todayColor,
+    required Color pastColor,
+    required Color overColor,
+    required Color trackColor,
   }) {
     final hasValue = minutes != null;
     final isOverBaseline =
@@ -278,23 +285,23 @@ class ScreenTimeWeekChart extends StatelessWidget {
     final barColor = !hasValue
         ? Colors.transparent
         : isOverBaseline
-            ? colors.error.withValues(alpha: 0.78)
+            ? overColor
             : isToday
-                ? tokens.action
-                : tokens.accent;
+                ? todayColor
+                : pastColor;
 
     return BarChartGroupData(
       x: x,
       barRods: [
         BarChartRodData(
           toY: hasValue ? minutes.toDouble() : 0,
-          width: 18,
+          width: 20,
           color: barColor,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
           backDrawRodData: BackgroundBarChartRodData(
             show: true,
             toY: maxY,
-            color: tokens.outline.withValues(alpha: 0.22),
+            color: trackColor,
           ),
         ),
       ],
@@ -307,11 +314,11 @@ class ScreenTimeWeekChart extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 8,
-          height: 8,
+          width: 9,
+          height: 9,
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
-        const SizedBox(width: 5),
+        const SizedBox(width: 6),
         Text(
           label,
           style: Theme.of(context).textTheme.labelSmall?.copyWith(

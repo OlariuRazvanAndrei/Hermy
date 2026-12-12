@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../config.dart';
 import '../services/appearance_service.dart';
@@ -63,13 +64,19 @@ class _ReminderSettingsSheetState extends State<ReminderSettingsSheet> {
         child: Center(child: CircularProgressIndicator()),
       );
     }
+    final tokens = HermesTokens.of(context);
     final auth = AuthService.instance;
     return SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           SwitchListTile(
-            secondary: const Icon(Icons.notifications_active_outlined),
+            secondary: PhosphorIcon(
+              PhosphorIconsDuotone.bellRinging,
+              size: 22,
+              color: tokens.ink,
+              duotoneSecondaryOpacity: 0.25,
+            ),
             title: const Text('Notificare zilnică'),
             subtitle: Text('$kMascotName te cheamă la check-in'),
             value: settings.enabled,
@@ -77,10 +84,20 @@ class _ReminderSettingsSheetState extends State<ReminderSettingsSheet> {
           ),
           ListTile(
             enabled: settings.enabled,
-            leading: const Icon(Icons.schedule),
+            leading: PhosphorIcon(
+              PhosphorIconsDuotone.clock,
+              size: 22,
+              color: settings.enabled ? tokens.ink : tokens.mutedInk,
+              duotoneSecondaryOpacity: 0.25,
+            ),
             title: const Text('Ora'),
-            trailing: Text(settings.timeLabel,
-                style: Theme.of(context).textTheme.titleMedium),
+            trailing: Text(
+              settings.timeLabel,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: tokens.accentStrong,
+                    fontWeight: FontWeight.w700,
+                  ),
+            ),
             onTap: () => _pickTime(settings),
           ),
           Padding(
@@ -103,19 +120,29 @@ class _ReminderSettingsSheetState extends State<ReminderSettingsSheet> {
           // Demo: show the evening notification right now (debug/demo only).
           if (kHiddenToolsEnabled)
             ListTile(
-              leading: const Icon(Icons.science_outlined),
+              leading: PhosphorIcon(
+                PhosphorIconsDuotone.flask,
+                size: 22,
+                color: tokens.accentStrong,
+                duotoneSecondaryOpacity: 0.25,
+              ),
               title: const Text('Trimite notificarea acum'),
               subtitle: const Text('Doar în demo / debug'),
               onTap: DailyCheckinService.instance.showNow,
             ),
           if (auth.isSignedIn)
             ListTile(
-              leading: const Icon(Icons.logout),
+              leading: PhosphorIcon(
+                PhosphorIconsDuotone.signOut,
+                size: 22,
+                color: tokens.danger,
+                duotoneSecondaryOpacity: 0.25,
+              ),
               title: const Text('Ieși din cont'),
               subtitle: auth.email == null ? null : Text(auth.email!),
               onTap: _signOut,
             ),
-          const SizedBox(height: 8),
+          const SizedBox(height: HermesSpace.s),
         ],
       ),
     );

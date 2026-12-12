@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../config.dart';
 import '../models/chat_message.dart';
@@ -8,6 +9,7 @@ import '../services/api_service.dart';
 import '../theme.dart';
 import '../widgets/error_view.dart';
 import '../widgets/habitat_scaffold.dart';
+import '../widgets/hermes_motion.dart';
 import '../widgets/loading_view.dart';
 import '../widgets/mascot_view.dart';
 import '../widgets/reminder_settings_sheet.dart';
@@ -151,6 +153,7 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     final brightness = Theme.of(context).brightness;
+    final tokens = HermesTokens.of(context);
     return Scaffold(
       body: HabitatScaffold(
         state: _mascotState,
@@ -163,7 +166,11 @@ class _ChatScreenState extends State<ChatScreen> {
           tooltip: 'Notificarea zilnică și setări',
           color: onSkyFor(_mascotState, brightness: brightness),
           onPressed: () => ReminderSettingsSheet.show(context),
-          icon: const Icon(Icons.tune),
+          icon: const PhosphorIcon(
+            PhosphorIconsDuotone.slidersHorizontal,
+            size: 22,
+            duotoneSecondaryOpacity: 0.25,
+          ),
         ),
         child: Column(
           children: [
@@ -173,7 +180,11 @@ class _ChatScreenState extends State<ChatScreen> {
               top: false,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(
-                    HermesSpace.m, 0, HermesSpace.s + HermesSpace.xs, HermesSpace.m),
+                  HermesSpace.m,
+                  0,
+                  HermesSpace.s + HermesSpace.xs,
+                  HermesSpace.m,
+                ),
                 child: Row(
                   children: [
                     Expanded(
@@ -189,10 +200,22 @@ class _ChatScreenState extends State<ChatScreen> {
                       ),
                     ),
                     const SizedBox(width: HermesSpace.s),
-                    IconButton.filled(
-                      tooltip: 'Trimite',
-                      onPressed: _sending ? null : _send,
-                      icon: const Icon(Icons.arrow_upward),
+                    HermesPressable(
+                      enabled: !_sending,
+                      child: IconButton.filled(
+                        tooltip: 'Trimite',
+                        style: IconButton.styleFrom(
+                          backgroundColor: tokens.accentStrong,
+                          foregroundColor: tokens.onAccent,
+                          minimumSize: const Size.square(48),
+                        ),
+                        onPressed: _sending ? null : _send,
+                        icon: const PhosphorIcon(
+                          PhosphorIconsDuotone.paperPlaneTilt,
+                          size: 20,
+                          duotoneSecondaryOpacity: 0.25,
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -210,7 +233,7 @@ class _ChatScreenState extends State<ChatScreen> {
     if (loadError != null) return ErrorView(error: loadError, onRetry: _load);
     if (_messages.isEmpty && !_sending) {
       return Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(HermesSpace.l),
         child: Text(
           'Salut! Apasă pe Check-in și facem bilanțul zilei în mai puțin de un minut.',
           style: mascotVoice(),
@@ -221,7 +244,7 @@ class _ChatScreenState extends State<ChatScreen> {
     // like in any chat app.
     return ListView.builder(
       reverse: true,
-      padding: const EdgeInsets.fromLTRB(20, 12, 16, 12),
+      padding: const EdgeInsets.fromLTRB(20, 14, 16, 14),
       itemCount: _messages.length + (_sending ? 1 : 0),
       itemBuilder: (context, index) {
         if (_sending && index == 0) {
@@ -240,32 +263,35 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   /// The mascot speaks in its own typeface, without a bubble; the user's
-  /// messages are green pills on the right. Who talks is clear at a glance.
+  /// messages are warm Petrol (day) / Caramel (night) pills on the right.
   Widget _message(ChatMessage message) {
+    final tokens = HermesTokens.of(context);
     if (!message.fromUser) {
       return Padding(
-        padding: const EdgeInsets.only(top: 8, bottom: 8, right: 40),
-        child: Text(message.text, style: mascotVoice()),
+        padding: const EdgeInsets.only(top: 10, bottom: 10, right: 40),
+        child: Text(
+          message.text,
+          style: mascotVoice().copyWith(color: tokens.ink),
+        ),
       );
     }
-    final tokens = HermesTokens.of(context);
     return Align(
       alignment: Alignment.centerRight,
       child: Container(
         margin: const EdgeInsets.only(top: 6, bottom: 6, left: 56),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
         decoration: BoxDecoration(
           color: tokens.action,
           borderRadius: const BorderRadius.only(
-            topLeft: Radius.circular(20),
-            topRight: Radius.circular(20),
-            bottomLeft: Radius.circular(20),
+            topLeft: Radius.circular(22),
+            topRight: Radius.circular(22),
+            bottomLeft: Radius.circular(22),
             bottomRight: Radius.circular(6),
           ),
         ),
         child: Text(
           message.text,
-          style: TextStyle(color: tokens.onAction, fontSize: 16),
+          style: TextStyle(color: tokens.onAction, fontSize: 16, height: 1.35),
         ),
       ),
     );
@@ -274,20 +300,29 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget _quickReplyRow() {
     final tokens = HermesTokens.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(HermesSpace.m, 0, HermesSpace.m, HermesSpace.s),
+      padding: const EdgeInsets.fromLTRB(
+        HermesSpace.m,
+        0,
+        HermesSpace.m,
+        HermesSpace.s,
+      ),
       child: Row(
         children: [
           for (final reply in _quickReplies) ...[
-            ActionChip(
-              label: Text(reply),
-              side: BorderSide(color: tokens.action),
-              labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: tokens.action,
-                    fontWeight: FontWeight.w600,
-                  ),
-              onPressed: _sending
-                  ? null
-                  : () => _deliver(reply, restoreOnFail: false),
+            HermesPressable(
+              enabled: !_sending,
+              child: ActionChip(
+                label: Text(reply),
+                backgroundColor: tokens.secondarySurface,
+                side: BorderSide(color: tokens.outline),
+                labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: tokens.ink,
+                      fontWeight: FontWeight.w600,
+                    ),
+                onPressed: _sending
+                    ? null
+                    : () => _deliver(reply, restoreOnFail: false),
+              ),
             ),
             const SizedBox(width: HermesSpace.s),
           ],
