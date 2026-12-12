@@ -3,6 +3,13 @@
 O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 `## AAAA-LL-ZZ – titlu (PR #, issue #)` → ce s-a schimbat → **De știut** pentru ceilalți.
 
+## 2026-12-12 – Scheletul backend-ului (branch claude/project-thread-bxm9j0, R3)
+- FastAPI în `backend/`: `/goals` (CRUD), `/checkin` (GET + POST cu upsert pe zi), `/stats`, `/screen-time` (GET + POST cu upsert), `/health`. Exact după `docs/api-contract.md`.
+- `/stats` portează regulile din mock-ul `ApiService` (serii, procente, baseline 6 zile, stările mascotei), deci aplicația vede aceleași cifre.
+- `backend/supabase/schema.sql`: tabelele `goals`, `checkins`, `screen_time`. Fără `.env` backend-ul merge cu bază în memorie.
+- 15 teste pytest.
+- **De știut:** cele două endpoint-uri ⚠️ `GET /checkin` și `GET /screen-time` sunt implementate cum le propune contractul. `/chat` lipsește (R4): `ai_reply` e un text fix în `services/checkins.py`. `SUPABASE_KEY` e cheia `service_role`.
+
 ## 2026-12-12 – HttpApiService aliniat cu ApiService (branch feature/real-api, #19)
 - Adăugate getterele `isSimulated` (`false`) și `screenTimeIsSimulated` (`false`) în `HttpApiService`, identice ca semnătură cu `ApiService`.
 - Verificate toate cele 11 metode publice de instanță față de `ApiService` și `docs/api-contract.md` (semnături identice) + test unitar (35/35 trecute).
