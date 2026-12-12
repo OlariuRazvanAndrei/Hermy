@@ -47,9 +47,14 @@ void main() {
         expect(find.text('42 din 60 min'), findsOneWidget);
 
         // 7-day CustomPainter glass-jar chart for reclaimed time (anchored at 2026-12-12, Saturday)
+        // Sits directly on the warm background without a Card box around it.
         expect(find.text('Timp recâștigat, ultimele 7 zile'), findsOneWidget);
         expect(find.byType(ScreenTimeWeekChart), findsOneWidget);
         final chart = find.byType(ScreenTimeWeekChart);
+        expect(
+          find.descendant(of: chart, matching: find.byType(Card)),
+          findsNothing,
+        );
         expect(
           find.descendant(of: chart, matching: find.text('Media 5h')),
           findsNothing,
@@ -57,14 +62,18 @@ void main() {
         expect(
           find.descendant(
             of: chart,
-            matching: find.text('Borcanul plin = media ta de 5h'),
+            matching: find.text(
+              'Înălțimea borcanului = timpul recâștigat în ziua aceea',
+            ),
           ),
           findsOneWidget,
         );
         final chartState = tester.state<ScreenTimeWeekChartState>(chart);
-        // Every jar is scaled to the 5h (300 min) baseline: 30m -> 0.10, 2h -> 0.40.
-        expect(chartState.dayRatios.first, closeTo(0.10, 0.001));
-        expect(chartState.dayRatios.last, closeTo(0.40, 0.001));
+        // Y axis goes up to the best day rounded to whole hours (2h):
+        // 30m -> 0.25, 2h -> 1.0; each jar is as tall as its plant.
+        expect(ScreenTimeWeekChartState.axisMaxMinutesFor(120), 120);
+        expect(chartState.dayRatios.first, closeTo(0.25, 0.001));
+        expect(chartState.dayRatios.last, closeTo(1.0, 0.001));
         expect(find.descendant(of: chart, matching: find.text('Du')), findsOneWidget);
         expect(find.descendant(of: chart, matching: find.text('Lu')), findsOneWidget);
         expect(find.descendant(of: chart, matching: find.text('Vi')), findsOneWidget);
@@ -77,7 +86,7 @@ void main() {
         await tester.tap(find.descendant(of: chart, matching: find.text('Vi')));
         await tester.pumpAndSettle();
         expect(
-          find.text('Screen time: 3h 10m · Recâștigat: 1h 50m'),
+          find.textContaining('Screen time: 3h 10m · Recâștigat: 1h 50m'),
           findsOneWidget,
         );
 
@@ -85,7 +94,7 @@ void main() {
         await tester.tap(find.descendant(of: chart, matching: find.text('2h')));
         await tester.pumpAndSettle();
         expect(
-          find.text('Screen time: 3h · Recâștigat: 2h'),
+          find.textContaining('Screen time: 3h · Recâștigat: 2h'),
           findsOneWidget,
         );
 
