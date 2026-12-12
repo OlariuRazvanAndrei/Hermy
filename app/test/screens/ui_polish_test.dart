@@ -17,6 +17,7 @@ import 'package:hermes_app/widgets/empty_view.dart';
 import 'package:hermes_app/widgets/goal_tick.dart';
 import 'package:hermes_app/widgets/hermes_motion.dart';
 import 'package:hermes_app/widgets/hermes_refresh.dart';
+import 'package:hermes_app/widgets/leaf_burst.dart';
 import 'package:hermes_app/widgets/loading_view.dart';
 import 'package:hermes_app/widgets/mascot_habitat.dart';
 import 'package:hermes_app/widgets/mascot_view.dart';
@@ -84,14 +85,22 @@ void main() {
         expect(state.isAnimating, isTrue);
         expect(find.byType(LoadingView), findsNothing);
 
-        // Advance mid-animation (sage fill -> leaf sprout).
+        // Advance mid-animation (sage fill + overlay leaf rain mounted).
         await tester.pump(const Duration(milliseconds: 300));
         expect(state.isAnimating, isTrue);
+        expect(find.byType(LeafBurstOverlay), findsOneWidget);
+        expect(LeafBurstOverlay.leafCount, inInclusiveRange(8, 12));
         expect(find.byType(LoadingView), findsNothing);
 
-        // Finish animation and API call cleanly.
-        await tester.pump(const Duration(milliseconds: 500));
+        // Mid-flight of the 800 ms leaf rain: circle finished filling, leaves still falling.
+        await tester.pump(const Duration(milliseconds: 400));
         expect(state.animationValue, 1.0);
+        expect(find.byType(LeafBurstOverlay), findsOneWidget);
+
+        // After 800 ms total for the burst: overlay removes itself cleanly.
+        await tester.pump(const Duration(milliseconds: 450));
+        await tester.pump();
+        expect(find.byType(LeafBurstOverlay), findsNothing);
         expect(
           find.textContaining('20 de minute pentru tine azi'),
           findsOneWidget,
@@ -145,8 +154,9 @@ void main() {
           findsOneWidget,
         );
 
-        // Mid-fade (~75 ms): opacity is smoothly rising without completing yet.
+        // Mid-fade (~75 ms): opacity is smoothly rising without leaf burst.
         await tester.pump(const Duration(milliseconds: 75));
+        expect(find.byType(LeafBurstOverlay), findsNothing);
         expect(state.isReducedFadeAnimating, isTrue);
         expect(state.reducedOpacity, greaterThan(0.55));
         expect(state.reducedOpacity, lessThan(1.0));
@@ -205,14 +215,16 @@ void main() {
         expect(state.isAnimating, isTrue);
         expect(find.byType(LoadingView), findsNothing);
 
-        // Mid-animation (~300 ms, after API delay): still animating, no LoadingView flash.
+        // Mid-animation (~300 ms, after API delay): tick and overlay leaf rain active, no LoadingView flash.
         await tester.pump(const Duration(milliseconds: 300));
         expect(state.isAnimating, isTrue);
+        expect(find.byType(LeafBurstOverlay), findsOneWidget);
         expect(find.byType(LoadingView), findsNothing);
 
-        // Settle animation + stats reload.
+        // Settle animation + stats reload; overlay cleans up after ~800 ms.
         await pumpUntilLoaded(tester);
         expect(state.animationValue, 1.0);
+        expect(find.byType(LeafBurstOverlay), findsNothing);
         expect(mascotIn(MascotState.excited), findsOneWidget);
         expect(find.text('44% din țintă · serie 6 zile'), findsOneWidget);
         await tester.pump(const Duration(seconds: 5));
@@ -254,6 +266,7 @@ void main() {
         expect(state.reducedOpacity, lessThan(1.0));
 
         await tester.pump(const Duration(milliseconds: 160));
+        expect(find.byType(LeafBurstOverlay), findsNothing);
         expect(state.isReducedFadeAnimating, isFalse);
         expect(state.reducedOpacity, 1.0);
 
@@ -507,6 +520,17 @@ void main() {
         expect(find.text('0m'), findsOneWidget);
         expect(find.text('2h'), findsOneWidget);
         expect(find.text('—'), findsNWidgets(5));
+        expect(find.text('Media 5h'), findsNothing);
+        expect(find.text('Borcanul plin = media ta de 5h'), findsOneWidget);
+        expect(chartState.dayRatios, [
+          null,
+          null,
+          null,
+          null,
+          0.0,
+          null,
+          0.4,
+        ]);
 
         // Tap missing-data day -> tooltip says no recorded data.
         await tester.tap(find.text('Lu'));

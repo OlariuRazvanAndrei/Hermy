@@ -12,7 +12,7 @@ import 'screen_test_helpers.dart';
 void main() {
   group('ScreenTimeScreen (demo mode)', () {
     testWidgets(
-      'displays demo badge, totals, Instagram 42/60 limit, 7-day plant chart with tooltip and top apps',
+      'displays demo badge, typographic summary, Instagram 42/60 limit, 7-day glass jar chart with tooltip and top apps',
       (tester) async {
         useDemoEnvironment();
         setPhoneViewport(tester);
@@ -28,18 +28,16 @@ void main() {
         expect(find.byType(DemoLabel), findsOneWidget);
         expect(find.text('Date demo'), findsOneWidget);
 
-        // Totals remain in the top summary cards.
-        final totalCard = find.widgetWithText(StatCard, 'Total azi');
-        expect(totalCard, findsOneWidget);
+        // Typographic header directly on the warm background (no StatCard boxes).
+        expect(find.byType(StatCard), findsNothing);
+        expect(find.text('Total azi'), findsNothing);
+        expect(find.text('3h'), findsOneWidget);
+        expect(find.text('pe ecran azi'), findsOneWidget);
         expect(
-          find.descendant(of: totalCard, matching: find.text('3h')),
-          findsOneWidget,
-        );
-
-        final reclaimedCard = find.widgetWithText(StatCard, 'Timp recâștigat');
-        expect(reclaimedCard, findsOneWidget);
-        expect(
-          find.descendant(of: reclaimedCard, matching: find.text('2h')),
+          find.textContaining(
+            'Față de media ta de 5h, ai recâștigat 2h',
+            findRichText: true,
+          ),
           findsOneWidget,
         );
 
@@ -48,11 +46,25 @@ void main() {
         expect(find.text('Max 60 min Instagram'), findsOneWidget);
         expect(find.text('42 din 60 min'), findsOneWidget);
 
-        // 7-day CustomPainter plant chart for reclaimed time (anchored at 2026-12-12, Saturday)
+        // 7-day CustomPainter glass-jar chart for reclaimed time (anchored at 2026-12-12, Saturday)
         expect(find.text('Timp recâștigat, ultimele 7 zile'), findsOneWidget);
         expect(find.byType(ScreenTimeWeekChart), findsOneWidget);
         final chart = find.byType(ScreenTimeWeekChart);
-        expect(find.descendant(of: chart, matching: find.text('Media 5h')), findsOneWidget);
+        expect(
+          find.descendant(of: chart, matching: find.text('Media 5h')),
+          findsNothing,
+        );
+        expect(
+          find.descendant(
+            of: chart,
+            matching: find.text('Borcanul plin = media ta de 5h'),
+          ),
+          findsOneWidget,
+        );
+        final chartState = tester.state<ScreenTimeWeekChartState>(chart);
+        // Every jar is scaled to the 5h (300 min) baseline: 30m -> 0.10, 2h -> 0.40.
+        expect(chartState.dayRatios.first, closeTo(0.10, 0.001));
+        expect(chartState.dayRatios.last, closeTo(0.40, 0.001));
         expect(find.descendant(of: chart, matching: find.text('Du')), findsOneWidget);
         expect(find.descendant(of: chart, matching: find.text('Lu')), findsOneWidget);
         expect(find.descendant(of: chart, matching: find.text('Vi')), findsOneWidget);

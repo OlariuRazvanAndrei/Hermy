@@ -246,6 +246,9 @@ class HermesMotion {
   /// Tiny leaf sprout emerging after the tick fills (~400 ms ease-out).
   static const leafSprout = Duration(milliseconds: 400);
 
+  /// Celebratory overlay leaf rain when ticking a goal (~800 ms).
+  static const leafBurst = Duration(milliseconds: 800);
+
   /// Minimal opacity-only feedback for goal check-ins when reduced motion is on.
   static const reducedTickFade = Duration(milliseconds: 150);
 

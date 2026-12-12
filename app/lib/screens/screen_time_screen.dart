@@ -20,7 +20,6 @@ import '../widgets/hermes_refresh.dart';
 import '../widgets/loading_view.dart';
 import '../widgets/nature_decor.dart';
 import '../widgets/screen_time_chart.dart';
-import '../widgets/stat_card.dart';
 import '../widgets/usage_access_view.dart';
 
 /// Screen time: today and the time reclaimed, 7-day trend with baseline,
@@ -222,7 +221,7 @@ class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
                   ),
                 ),
               ),
-            _summaryRow(stats),
+            _summaryHeader(stats),
             _sectionTitle('Limite'),
             limits.isEmpty
                 ? const EmptyView(
@@ -297,47 +296,85 @@ class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
     );
   }
 
-  Widget _summaryRow(Stats stats) {
-    final totalCard = StatCard(
-      label: 'Total azi',
-      value: prettyMinutes(stats.screenTimeTodayMinutes),
-      hint: 'azi, până acum',
-      icon: PhosphorIconsDuotone.deviceMobile,
-      emphasis: StatCardEmphasis.standard,
+  /// Typographic summary directly on the warm background (no card or border).
+  /// Today's screen time and reclaimed time are kept strictly separate.
+  Widget _summaryHeader(Stats stats) {
+    final theme = Theme.of(context);
+    final tokens = HermesTokens.of(context);
+    final todayText = prettyMinutes(stats.screenTimeTodayMinutes);
+    final hasBaseline = stats.baselineMinutes > 0;
+    final baselineText = prettyMinutes(stats.baselineMinutes);
+    final reclaimedText = prettyMinutes(stats.reclaimedMinutes);
+
+    final bodyStyle = theme.textTheme.bodyLarge?.copyWith(
+      color: tokens.mutedInk,
+      height: 1.4,
     );
-    final reclaimedCard = StatCard(
-      label: 'Timp recâștigat',
-      value: prettyMinutes(stats.reclaimedMinutes),
-      hint: stats.baselineMinutes == 0
-          ? 'încă strângem primele zile'
-          : 'față de media de ${prettyMinutes(stats.baselineMinutes)}',
-      icon: PhosphorIconsDuotone.sunHorizon,
-      emphasis: StatCardEmphasis.positive,
+    final reclaimedStyle = headline(size: 19).copyWith(
+      color: tokens.accentStrong,
+      height: 1.3,
     );
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (constraints.maxWidth < 300) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    final Widget sentence;
+    if (!hasBaseline) {
+      sentence = Text(
+        'Încă strângem primele zile ca să calculăm media ta.',
+        style: bodyStyle,
+      );
+    } else if (stats.reclaimedMinutes > 0) {
+      sentence = Text.rich(
+        TextSpan(
+          style: bodyStyle,
+          children: [
+            TextSpan(text: 'Față de media ta de $baselineText, ai recâștigat '),
+            TextSpan(text: reclaimedText, style: reclaimedStyle),
+          ],
+        ),
+      );
+    } else {
+      sentence = Text(
+        'Față de media ta de $baselineText, nu ai recâștigat timp azi.',
+        style: bodyStyle,
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(
+        top: HermesSpace.xs,
+        bottom: HermesSpace.xs,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.end,
+            spacing: HermesSpace.s + 2,
+            runSpacing: HermesSpace.xs,
             children: [
-              totalCard,
-              const SizedBox(height: HermesSpace.m - 2),
-              reclaimedCard,
-            ],
-          );
-        }
-        return IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(child: totalCard),
-              const SizedBox(width: HermesSpace.m - 2),
-              Expanded(child: reclaimedCard),
+              Text(
+                todayText,
+                style: headline(size: 56).copyWith(
+                  color: tokens.ink,
+                  height: 1.0,
+                  letterSpacing: -1.5,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 7),
+                child: Text(
+                  'pe ecran azi',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: tokens.mutedInk,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
             ],
           ),
-        );
-      },
+          const SizedBox(height: HermesSpace.s),
+          sentence,
+        ],
+      ),
     );
   }
 
