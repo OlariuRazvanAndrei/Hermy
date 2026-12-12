@@ -3,7 +3,7 @@
 O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 `## AAAA-LL-ZZ – titlu (PR #, issue #)` → ce s-a schimbat → **De știut** pentru ceilalți.
 
-## 2026-12-12 – Mascota vie, chat, notificare zilnică, login + onboarding (branch feature/mascot-chat-onboarding, R2: #4, #5, #6, #7, #28)
+## 2026-12-12 – Mascota vie, chat, notificare zilnică, login + onboarding (PR #53, R2: #4, #5, #6, #7, #28)
 - **Mascota** (`mascot_painter.dart`, `mascot_view.dart`): personaj original desenat în cod, 5 stări cu culori și extra-uri proprii (steluțe, lacrimă, „z”), respiră, clipește, sare la schimbarea stării și la tap, se uită la tastatură / se gândește în chat. `MascotView` păstrează semnătura veche.
 - **Chat:** mascota sus, puncte animate cât scrie, butoane rapide `Da` / `Nu` / `Check-in`, listă inversată (ultimul mesaj mereu vizibil), setări (notificare, temă, ieșire din cont) din iconița de sus.
 - **Notificare zilnică** (`daily_checkin_service.dart`): 7 zile programate înainte, ora din setări (implicit 20:00 RO), alt mesaj în fiecare zi, sare ziua de azi dacă totul e bifat; tap → Chat + check-in.
