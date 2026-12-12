@@ -237,9 +237,18 @@ Vorbesc pe rând toți 5 membrii echipei: **Vlad (R1)**, **Darius (R2)**, **Alex
    - **Luminozitate la 100%**, **auto-rotate OPRIT**, screen timeout setat pe 5–10 min.
    - Oglindire ecran pe cablu USB (`scrcpy`) sau HDMI; verifică `flutter devices` și claritatea textului pe proiector.
    - Scanează cu un alt telefon **codul QR** de pe slide-ul final ca să confirmi că link-ul către APK se deschide corect.
-6. **Reset final cu 2 minute înainte să urcați pe scenă:**
+6. **Doar dacă rulați și varianta live (`API_URL`, backend pe Render)** — verificările din `scripts/README.md` (#76):
+   ```powershell
+   python scripts/smoke_test.py --base-url https://hermes-api-ijen.onrender.com --check-ai
+   # Supabase → SQL Editor: SQL-ul de reset din scripts/README.md (goluri, screen time, chat pentru hermes-demo)
+   python scripts/seed_demo.py --reset
+   python scripts/smoke_test.py --base-url https://hermes-api-ijen.onrender.com --demo
+   ```
+   `--check-ai` scrie în istoricul chat-ului, deci rulați-l înainte de SQL-ul de reset. SQL-ul șterge datele lui `hermes-demo`: anunțați echipa. `--demo` trebuie să scrie `All good.`
+7. **Reset final cu 2 minute înainte să urcați pe scenă:**
    - Dacă rulezi cu laptop atașat (`flutter run --dart-define=DEMO=true`): apasă **`Shift+R`** (Hot restart) în terminal.
    - Dacă rulezi din `hermes-demo.apk`: închide complet aplicația din Recents (Force stop / swipe away) și redeschide-o.
+   - Cu backend live: SQL-ul de reset, `python scripts/seed_demo.py --reset`, apoi `python scripts/smoke_test.py --base-url https://hermes-api-ijen.onrender.com --demo` (ține și Render treaz).
    - Verifică pe **Acasă**: Hermi e `happy`, `Timp recâștigat: 2h`, `Timp investit în tine: 1h`, `Screen time azi: 3h`, `Citit` e nebifat (`40%`), `2/3 bifate`.
 
 ---
