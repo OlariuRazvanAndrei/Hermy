@@ -11,10 +11,9 @@ import 'mascot_view.dart';
 /// mascot's sky on top, and the content on a warm organic sheet that slides
 /// over the sky's bottom edge.
 ///
-/// Locks the habitat's height while the soft keyboard is visible so
-/// [MascotHabitat] never receives per-frame height changes (which would trigger
-/// its internal 600 ms height animation and make the mascot jump relative to
-/// the hill). Only the sheet content moves above the keyboard.
+/// Locks the habitat's height and position on portrait phones while the soft
+/// keyboard opens or closes, so the sky, hill and mascot stay completely still
+/// and only the sheet content moves above the keyboard.
 class HabitatScaffold extends StatefulWidget {
   const HabitatScaffold({
     super.key,
@@ -55,38 +54,18 @@ class HabitatScaffold extends StatefulWidget {
   State<HabitatScaffold> createState() => _HabitatScaffoldState();
 }
 
-class _HabitatScaffoldState extends State<HabitatScaffold>
-    with WidgetsBindingObserver {
+class _HabitatScaffoldState extends State<HabitatScaffold> {
   /// How far the sheet covers the bottom of the sky.
   static const double _overlap = HermesRadius.sheet;
 
   /// Minimum height kept for the interactive sheet when the keyboard is open
-  /// on very compact or landscape screens.
-  static const double _minKeyboardSheetHeight = 180.0;
-
-  static const Duration _compactShiftDuration = Duration(milliseconds: 250);
+  /// on very compact or landscape screens (enough for quick replies + input).
+  static const double _minCompactSheetHeight = 130.0;
 
   double? _stableHeight;
   double? _stableWidth;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  @override
-  void didChangeMetrics() {
-    // Re-evaluate live keyboard insets even when an ancestor Scaffold consumed
-    // MediaQuery.viewInsets before calling our build method.
-    if (mounted) setState(() {});
-  }
+  double? _stableViewportHeight;
+  bool _estimatedFromKeyboard = false;
 
   double _keyboardInset(BuildContext context) {
     final mqInset = MediaQuery.maybeViewInsetsOf(context)?.bottom ?? 0.0;
@@ -100,7 +79,6 @@ class _HabitatScaffoldState extends State<HabitatScaffold>
   @override
   Widget build(BuildContext context) {
     final tokens = HermesTokens.of(context);
-    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     final viewportHeight = MediaQuery.sizeOf(context).height;
 
     return LayoutBuilder(
@@ -110,11 +88,24 @@ class _HabitatScaffoldState extends State<HabitatScaffold>
         final keyboardInset = _keyboardInset(builderContext);
         final widthChanged = _stableWidth == null ||
             (_stableWidth! - constraints.maxWidth).abs() > 0.5;
-        if (keyboardInset <= 0 ||
-            _stableHeight == null ||
+        final viewportHeightChanged = _stableViewportHeight == null ||
+            (_stableViewportHeight! - viewportHeight).abs() > 0.5;
+
+        // Only update the resting height on mount, orientation/width change,
+        // genuine window resize without a keyboard, settling an initial
+        // keyboard-open estimate, or growth when resting. Never shrink it
+        // because of soft-keyboard insets (even if an ancestor Scaffold
+        // consumed MediaQuery.viewInsets or metrics settle a frame early).
+        final shouldUpdateRestingHeight = _stableHeight == null ||
             widthChanged ||
-            constraints.maxHeight > _stableHeight!) {
+            (keyboardInset <= 0 &&
+                (viewportHeightChanged ||
+                    _estimatedFromKeyboard ||
+                    constraints.maxHeight > _stableHeight!));
+
+        if (shouldUpdateRestingHeight) {
           _stableWidth = constraints.maxWidth;
+          _stableViewportHeight = viewportHeight;
           if (keyboardInset > 0 && (_stableHeight == null || widthChanged)) {
             // Mounted while keyboard is already open: reconstruct the resting
             // height so the habitat never starts shrunken.
@@ -122,8 +113,10 @@ class _HabitatScaffoldState extends State<HabitatScaffold>
               viewportHeight,
               constraints.maxHeight + keyboardInset,
             );
+            _estimatedFromKeyboard = true;
           } else {
             _stableHeight = constraints.maxHeight;
+            _estimatedFromKeyboard = false;
           }
         }
 
@@ -132,18 +125,16 @@ class _HabitatScaffoldState extends State<HabitatScaffold>
         final fullSkyHeight =
             (_stableHeight! * widget.skyFraction).clamp(160.0, 420.0);
 
-        // On portrait phones the sheet has ample room and the habitat stays
-        // completely fixed (offset 0). Only on tight/landscape screens does
-        // the rigid habitat+sheet pair shift smoothly up once to prevent cramp.
-        final visibleSkyHeight = keyboardInset > 0
-            ? math.min(
-                fullSkyHeight,
-                math.max(110.0, constraints.maxHeight - _minKeyboardSheetHeight),
-              )
+        // On portrait phones the sheet keeps plenty of room below the sky, so
+        // the sky, hill and mascot never move (habitatTop == 0). Only on very
+        // compact / landscape screens where less than _minCompactSheetHeight
+        // remains do we shift the rigid habitat+sheet pair up 1:1 with the IME
+        // (no stacked implicit animation that would lag or bounce on close).
+        final remainingSheet = constraints.maxHeight - fullSkyHeight;
+        final visibleSkyHeight = remainingSheet < _minCompactSheetHeight
+            ? math.max(0.0, constraints.maxHeight - _minCompactSheetHeight)
             : fullSkyHeight;
         final habitatTop = visibleSkyHeight - fullSkyHeight;
-        final shiftDuration =
-            reduceMotion ? Duration.zero : _compactShiftDuration;
 
         final Widget habitat = MascotHabitat(
           state: widget.state,
@@ -159,9 +150,7 @@ class _HabitatScaffoldState extends State<HabitatScaffold>
         return ClipRect(
           child: Stack(
             children: [
-              AnimatedPositioned(
-                duration: shiftDuration,
-                curve: HermesMotion.easeOut,
+              Positioned(
                 top: habitatTop,
                 left: 0,
                 right: 0,
@@ -188,9 +177,7 @@ class _HabitatScaffoldState extends State<HabitatScaffold>
                     ),
                   ),
                 ),
-              AnimatedPositioned(
-                duration: shiftDuration,
-                curve: HermesMotion.easeOut,
+              Positioned(
                 top: visibleSkyHeight,
                 left: 0,
                 right: 0,

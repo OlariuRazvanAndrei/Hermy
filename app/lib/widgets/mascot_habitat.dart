@@ -48,59 +48,68 @@ class MascotHabitat extends StatelessWidget {
     final duration = reduceMotion ? Duration.zero : HermesMotion.mood;
     final brightness = Theme.of(context).brightness;
     final sky = skyFor(state, brightness: brightness);
-    final habitat = AnimatedContainer(
-      duration: duration,
-      curve: Curves.easeInOut,
-      height: height,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: sky,
-        ),
+    final skyDecoration = BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: sky,
       ),
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: AnimatedSwitcher(
-              duration: duration,
-              // SizedBox.expand: the switcher gives loose constraints, and a
-              // CustomPaint without size would paint nothing.
-              child: SizedBox.expand(
-                key: ValueKey(state),
-                child: CustomPaint(painter: _WeatherPainter(state)),
+    );
+    // Keep height fixed (never implicitly animated) so layout changes cannot
+    // trigger a 600 ms resize bounce; only sky/hill colours and weather fade.
+    final habitat = SizedBox(
+      height: height,
+      child: TweenAnimationBuilder<Decoration>(
+        tween: DecorationTween(end: skyDecoration),
+        duration: duration,
+        curve: Curves.easeInOut,
+        builder: (context, decoration, child) => DecoratedBox(
+          decoration: decoration,
+          child: child,
+        ),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: AnimatedSwitcher(
+                duration: duration,
+                // SizedBox.expand: the switcher gives loose constraints, and a
+                // CustomPaint without size would paint nothing.
+                child: SizedBox.expand(
+                  key: ValueKey(state),
+                  child: CustomPaint(painter: _WeatherPainter(state)),
+                ),
               ),
             ),
-          ),
-          Positioned.fill(
-            child: TweenAnimationBuilder<Color?>(
-              tween: ColorTween(end: hillFor(state, brightness: brightness)),
-              duration: duration,
-              builder: (context, color, _) =>
-                  CustomPaint(painter: _HillPainter(color ?? HermesColors.meadow, mascotLift)),
-            ),
-          ),
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: Padding(
-              // Feet on the hill, not floating above it.
-              padding: EdgeInsets.only(bottom: (height - mascotLift) * 0.06 + mascotLift),
-              child: MascotView(
-                state: state,
-                expression: expression,
-                size: mascotSize,
-                onTap: onMascotTap,
-                speech: speech,
+            Positioned.fill(
+              child: TweenAnimationBuilder<Color?>(
+                tween: ColorTween(end: hillFor(state, brightness: brightness)),
+                duration: duration,
+                builder: (context, color, _) =>
+                    CustomPaint(painter: _HillPainter(color ?? HermesColors.meadow, mascotLift)),
               ),
             ),
-          ),
-          if (overlay != null)
-            Positioned(
-              top: 0,
-              right: 0,
-              child: SafeArea(child: overlay!),
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: Padding(
+                // Feet on the hill, not floating above it.
+                padding: EdgeInsets.only(bottom: (height - mascotLift) * 0.06 + mascotLift),
+                child: MascotView(
+                  state: state,
+                  expression: expression,
+                  size: mascotSize,
+                  onTap: onMascotTap,
+                  speech: speech,
+                ),
+              ),
             ),
-        ],
+            if (overlay != null)
+              Positioned(
+                top: 0,
+                right: 0,
+                child: SafeArea(child: overlay!),
+              ),
+          ],
+        ),
       ),
     );
     if (!rounded) return habitat;

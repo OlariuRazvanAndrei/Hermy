@@ -1,0 +1,11 @@
+## 2026-12-12 – Habitat fix la deschiderea și închiderea tastaturii în Chat (branch fix/chat-keyboard)
+- **`MascotHabitat` (`app/lib/widgets/mascot_habitat.dart`):**
+  - Înlocuit `AnimatedContainer(height: height)` cu `SizedBox(height: height)` + `TweenAnimationBuilder<Decoration>` (`DecorationTween` pe `DecoratedBox`), astfel încât înălțimea habitatului să nu mai fie niciodată animată (~600 ms); se animă doar gradientul cerului, vremea (`AnimatedSwitcher`) și culoarea dealului la schimbarea stării mascotei, fără modificări la culori, vreme sau poziția/mărimea lui Hermi.
+- **`HabitatScaffold` (`app/lib/widgets/habitat_scaffold.dart`):**
+  - Blocat strict `_stableHeight` față de `viewInsets` (înălțimea de repaus se recalculează doar la montare, schimbarea lățimii/orientării, redimensionare reală a ferestrei fără tastatură sau creștere în repaus — nu mai poate scădea nici la un frame intermediar la închiderea tastaturii).
+  - Eliminat `AnimatedPositioned` (care suprapunea o animație de 250 ms peste animația tastaturii sistemului) și apelul redundant `didChangeMetrics() -> setState` (rebuild-urile inutile per frame IME), și coborât pragul compact de siguranță la `130 dp` (`_minCompactSheetHeight`): pe telefoane în portret cerul, dealul și Hermi rămân la `top: 0` cu aceeași înălțime, iar doar foaia cu mesaje și câmpul de text se ridică/coboară sincron cu tastatura.
+- **Teste și verificare (`app/test/screens/chat_screen_test.dart`, S22 Ultra):**
+  - Adăugate două teste widget: (1) deschiderea și închiderea repetată a tastaturii (`viewInsets.bottom` până la `395 dp` pe viewport `360×780`) păstrează identice înălțimea și poziția `MascotHabitat` și `MascotView` înainte, în timpul și după tranziție; (2) schimbarea `height` pe `MascotHabitat` se aplică imediat pe frame-ul următor.
+  - Verificat pe Samsung Galaxy S22 Ultra (`SM S908B`, `1440×3088`, Android 16, `DEMO=true`) în 5 cicluri complete deschidere/închidere tastatură: norul (`y=167`), dealul (`y=714`) și marginea de sus a foii (`y=848`) rămân complet nemișcate (0 px diferență).
+- **De știut:**
+  - Golden-urile de Chat (`chat.png`, `chat-keyboard.png`, `chat-dark.png`) trec fără regenerare; `goluri.png` și `goluri-dark.png` picau deja pe `origin/dev` înainte de acest branch și nu au fost atinse.
