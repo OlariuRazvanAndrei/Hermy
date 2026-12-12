@@ -13,6 +13,27 @@ O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
   - R5: `docs/demo-script.md` și `docs/roles/R5-status.md` pomenesc mascota desenată; pitch-ul poate spune „hamsterul Hermi”.
   - R4: personalitatea din `backend/services/mascot.py` („animăluț”) se potrivește; dacă vreți, AI-ul poate ști că e un hamster cu un lăstar.
 
+## 2026-12-12 – Keep-alive pentru backend-ul Render (branch ci/keep-alive)
+- `.github/workflows/keep-alive.yml`: cron la fiecare 10 minute (`*/10 * * * *`) + `workflow_dispatch` (fără secrete), un singur job care apelează `curl -fsS --max-time 90 https://hermes-api-ijen.onrender.com/health` pentru a evita cold start-ul de pe planul free Render.
+- Notă despre workflow adăugată în `backend/README.md` (secțiunea „Deploy (Render)”).
+- **De știut:** se poate dezactiva din tab-ul **Actions** după hackathon; cron-ul GitHub Actions rulează automat doar după merge pe branch-ul default al repo-ului (între timp poate fi testat cu „Run workflow”).
+## 2026-12-12 – Scenariu demo v2, cadre video backup și curățare CHANGELOG (branch docs/demo-script-v2)
+- `docs/demo-script.md`: eliminată nota DRAFT; scenariul de maxim 3 minute rescris după aplicația actuală (deschidere cu cifrele ANCOM / OMS 2022 / Eurobarometru, onboarding cu Hermi, Acasă cu metrici separate, Goluri, long press pe limita Instagram = nudge, Chat cu check-in live / `Check-in acum`, Screen time), plus secțiunile „Pregătire cu 30 min înainte” și „Plan B” (video de backup + APK demo).
+- `docs/video-backup.md`: lista de cadre actualizată după același flux (onboarding cu Hermi, Acasă, Goluri, nudge pe limita Instagram, Chat check-in, Screen time).
+- `docs/CHANGELOG.md`: ștearsă linia rătăcită ` feature/chat` și actualizat titlul intrării „Chat cu mascota + AI” cu `PR #52`.
+- **De știut:** în `DEMO=true` aplicația sare automat peste login și onboarding; long press-ul pentru nudge este pe rândul `Max 60 min Instagram` din tab-ul **Screen time** (secțiunea **Limite**), activ în `DEMO=true` sau build debug.
+## 2026-12-12 – Polish vizual unitar pentru Acasă, Goluri și Screen time (branch feature/ui-polish)
+- **Acasă (`home_screen.dart`):** mutat pe `HabitatScaffold` (același sistem cu cer + foaie rotunjită ca în Chat/Login/Onboarding, păstrând long-press-ul ascuns pe Hermi), ierarhie clară pentru metrici — card hero „Timp recâștigat” (mentă, măsurat) separat vizual de „Timp investit în tine” (lavandă, declarat) și „Screen time azi” — și carduri de goluri cu bare de progres fără culori fixe (`Colors.green` eliminat).
+- **Goluri (`goals_screen.dart`):** carduri aliniate cu design tokens (`HermesTokens`, `HermesSpace`, `HermesRadius`), badge-uri compacte pentru tipul golului, buton „Bifează azi” cu feedback tactil + confetti scurt și discret (`confetti`) la bifarea golurilor `activity` (oprit când reduce motion e activ), plus `EmptyView` consecvent.
+- **Screen time (`screen_time_screen.dart`, `widgets/screen_time_chart.dart`):** înlocuită lista „Ultimele 7 zile” cu grafic cu bare `fl_chart` (`ScreenTimeWeekChart`) și linie punctată de baseline (`Media`), tooltip la atingere, carduri grupate pentru Limite și Top aplicații cu bare rotunjite.
+- **Tema, animații și stări (`theme.dart`, `widgets/hermes_motion.dart`, `widgets/empty_view.dart`, `loading_view.dart`, `error_view.dart`, `usage_access_view.dart`, `stat_card.dart`, `demo_label.dart`):** adăugate `flutter_animate`, `fl_chart` și `confetti`; intrări discrete (`HermesEntrance`) și apăsare subtilă (`HermesPressable`) cu durate/curbe din `HermesMotion` și respectarea `MediaQuery.disableAnimations`; conținut centrat responsiv (`HermesContentWidth`); teme complete pentru FAB, SnackBar, Divider, ProgressIndicator și tema de noapte.
+- **Teste și capturi:** `flutter analyze --no-pub` 0 probleme, `flutter test --no-pub` 109/109 (actualizate `screen_time_screen_test.dart`, `widget_test.dart`, `goldens_test.dart` cu 3 capturi suplimentare pe tema de noapte + `ui_polish_test.dart`); screenshot-uri înainte/după în `docs/screenshots/` (`*-before.png`, `*.png`, `*-dark.png`).
+- **De știut:** rulați `flutter pub get` în `app/` pentru cele 3 pachete noi (`flutter_animate`, `fl_chart`, `confetti`). Nu au fost modificate fișierele mascotei (`mascot_*`, `playground_*`), modelele, serviciile sau `ApiService`.
+## 2026-12-12 – Rezumat săptămânal al mascotei (branch feature/weekly-summary, #16)
+- `services/weekly.py`: timp recâștigat și investit pe ultimele 7 zile (separat), cel mai bun și cel mai slab gol. Aceleași reguli ca `/stats`.
+- Userul scrie „Rezumat săptămânal” în chat; AI-ul primește cifrele în context, iar fără AI răspunde un text fix.
+- **De știut:** nu e endpoint nou. R2 poate adăuga un buton care trimite „Rezumat săptămânal” în chat.
+
 ## 2026-12-12 – README cu rolurile echipei (PR #49) și R5-status pentru predare (branch docs/r5-status-handoff)
 - `README.md`: tabelul „Echipa” cu rolurile (corectate apoi în docs/team-roles: R1 Vlad, R2 Darius, R3 Alex, R4 Bogdan, R5 Răzvan), backend-ul pe Render, folderul `scripts/` și secțiunea „Demo” (backend live, modurile DEMO / API_URL, scenariul demo-ului).
 - `docs/roles/R5-status.md`: rescris ca document de predare: ce e gata, cum e configurată infrastructura (Render, Supabase, `DEMO_USER_ID=hermes-demo`, board), ce urmează.
@@ -45,8 +66,7 @@ O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
   - R4: numele mascotei e în `kMascotName` (`config.dart`, provizoriu „Hermi”). Chat-ul trimite „Check-in acum” (notificare / long press) și butoanele rapide `Check-in`, `Da`, `Nu` ca mesaje text normale la `POST /chat`: AI-ul trebuie să înceapă check-in-ul la ele.
   - `SUPABASE_PUBLISHABLE_KEY` nu e secret de backend, dar tot nu intră în cod sau în repo.
 
- feature/chat
-## 2026-12-12 – Chat cu mascota + AI (branch feature/chat, R4: #13, #14, #15, #26, #30)
+## 2026-12-12 – Chat cu mascota + AI (PR #52, R4: #13, #14, #15, #26, #30)
 - `POST /chat` și `GET /chat` după contract. AI-ul (Gemini sau Claude, ales din `AI_PROVIDER`) creează, editează și șterge goluri și bifează check-in-uri prin aceleași funcții ca `/goals` și `/checkin`.
 - Mascota vede goluri, bifări, screen time și top aplicații de azi; ține minte ultimele 20 de mesaje; alege starea la fiecare răspuns.
 - `POST /chat/goal-draft`: text liber → gol nesalvat, pentru formularul „Adaugă gol”.

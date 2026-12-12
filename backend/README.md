@@ -46,6 +46,7 @@ services/
   stats.py          serii, procente, starea mascotei, timp recâștigat / investit
   chat.py           /chat: contextul pentru AI, uneltele (tool calling), istoricul; text liber → gol
   ai.py             apelul la Gemini sau Claude (HTTP simplu cu httpx)
+  weekly.py         rezumatul săptămânal: timp recâștigat/investit pe 7 zile, cel mai bun și cel mai slab gol
   mascot.py         ce i se spune AI-ului: personalitatea mascotei (ciornă) și regulile
   db.py             singurul fișier care vorbește cu baza: SupabaseDb sau MemoryDb
   auth.py           cine face cererea (token Supabase sau DEMO_USER_ID)
@@ -70,6 +71,7 @@ Backend-ul este live la `https://hermes-api-ijen.onrender.com` (regiune **Frankf
 - **Verificare:** `GET https://hermes-api-ijen.onrender.com/health` → `{"status": "ok"}`.
 - **Verificare Supabase (#11):** `python scripts/smoke_test.py --base-url https://hermes-api-ijen.onrender.com` (detalii în `scripts/README.md`).
 - **Planul free (cold start):** serviciul adoarme după ~15 minute de inactivitate; prima cerere după pauză durează **30–60 s**. Înainte de demo, trezește-l cu un apel la `/health`.
+- **Keep-alive (GitHub Actions):** `.github/workflows/keep-alive.yml` apelează `/health` la fiecare 10 minute (și manual prin `workflow_dispatch`, fără secrete) ca să țină serviciul treaz. Se poate dezactiva din tab-ul **Actions** după hackathon.
 - **Date în memorie:** cât timp `SUPABASE_URL` / `SUPABASE_KEY` lipsesc (sau sunt goale) din **Environment**, backend-ul folosește baza în memorie — **la fiecare redeploy, restart sau adormire datele se pierd**, până se pun cheile Supabase în Environment.
 
 ## AI-ul (chat-ul cu mascota)
@@ -80,13 +82,14 @@ Backend-ul este live la `https://hermes-api-ijen.onrender.com` (regiune **Frankf
 - AI-ul primește în system prompt situația de azi (goluri cu id-uri, bifat/nebifat, screen time, top 5 aplicații)
   și ultimele 20 de mesaje ca memorie. Starea mascotei o alege AI-ul (`[happy] ...` la începutul răspunsului);
   dacă lipsește, rămâne cea de la `/stats`.
+- Rezumatul săptămânal: cifrele (ultimele 7 zile, azi inclus) se calculează în `services/weekly.py` și intră în contextul AI-ului.
+  Userul scrie „Rezumat săptămânal” în chat; fără AI răspunde `weekly_message()`.
 - Personalitatea e în `services/mascot.py` → `PERSONALITY` (ciornă, fără nume). Restul fișierului sunt regulile aplicației.
 - Testare fără telefon: `/docs` → `POST /chat` → „Try it out”. Erorile AI-ului apar doar în logul serverului.
 - Supabase: rulează din nou `supabase/schema.sql` (are tabelul nou `chat_messages`; `create table if not exists` nu strică nimic).
 
 ## Ce lipsește
 - `ai_reply` la check-in e un text fix (`checkin_reply` în `services/checkins.py`). Un apel la AI aici ar încetini fiecare bifare.
-- Rezumatul săptămânal (#16).
 - Testat doar cu AI simulat: formatul cererilor e cel din documentația Gemini/Claude, dar nu a rulat încă cu o cheie reală.
 
 ## Capcane

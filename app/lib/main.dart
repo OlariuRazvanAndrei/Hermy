@@ -19,6 +19,7 @@ import 'services/notification_service.dart';
 import 'services/nudge_background_service.dart';
 import 'services/onboarding_service.dart';
 import 'theme.dart';
+import 'widgets/loading_view.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -101,7 +102,7 @@ class _AppGateState extends State<AppGate> {
     if (auth.isEnabled && !auth.isSignedIn) return const LoginScreen();
     final onboardingDone = _onboardingDone;
     if (onboardingDone == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(body: LoadingView());
     }
     if (!onboardingDone) return OnboardingScreen(onDone: _finishOnboarding);
     return RootNavigation(initialIndex: _justOnboarded ? 1 : 0);

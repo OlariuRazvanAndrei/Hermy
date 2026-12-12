@@ -281,7 +281,10 @@ class _ChatScreenState extends State<ChatScreen> {
             ActionChip(
               label: Text(reply),
               side: BorderSide(color: tokens.action),
-              labelStyle: TextStyle(color: tokens.action, fontWeight: FontWeight.w600),
+              labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: tokens.action,
+                    fontWeight: FontWeight.w600,
+                  ),
               onPressed: _sending
                   ? null
                   : () => _deliver(reply, restoreOnFail: false),

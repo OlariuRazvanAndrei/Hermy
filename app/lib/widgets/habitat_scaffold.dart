@@ -18,6 +18,8 @@ class HabitatScaffold extends StatelessWidget {
     this.mascotFraction = 0.5,
     this.overlay,
     this.speech = 0,
+    this.leadingOverlay,
+    this.onMascotLongPress,
   });
 
   /// See [MascotView.speech].
@@ -36,6 +38,12 @@ class HabitatScaffold extends StatelessWidget {
   /// Top-right corner of the sky (a settings button, "skip").
   final Widget? overlay;
 
+  /// Top-left corner of the sky (e.g. a demo badge).
+  final Widget? leadingOverlay;
+
+  /// Optional hidden long-press handler over the mascot habitat.
+  final VoidCallback? onMascotLongPress;
+
   /// How far the sheet covers the bottom of the sky.
   static const double _overlap = HermesRadius.sheet;
 
@@ -46,23 +54,45 @@ class HabitatScaffold extends StatelessWidget {
       builder: (context, constraints) {
         // Short screens (landscape, split screen) keep a usable sheet.
         final skyHeight = (constraints.maxHeight * skyFraction).clamp(160.0, 420.0);
+        final Widget habitat = MascotHabitat(
+          state: state,
+          expression: expression,
+          height: skyHeight + _overlap,
+          mascotSize: skyHeight * mascotFraction,
+          overlay: overlay,
+          // Feet stay on the hill above the sheet's edge.
+          mascotLift: _overlap,
+          speech: speech,
+        );
         return Stack(
           children: [
             Positioned(
               top: 0,
               left: 0,
               right: 0,
-              child: MascotHabitat(
-                state: state,
-                expression: expression,
-                height: skyHeight + _overlap,
-                mascotSize: skyHeight * mascotFraction,
-                overlay: overlay,
-                // Feet stay on the hill above the sheet's edge.
-                mascotLift: _overlap,
-                speech: speech,
-              ),
+              child: onMascotLongPress == null
+                  ? habitat
+                  : GestureDetector(
+                      behavior: HitTestBehavior.translucent,
+                      onLongPress: onMascotLongPress,
+                      child: habitat,
+                    ),
             ),
+            if (leadingOverlay != null)
+              Positioned(
+                top: 0,
+                left: 0,
+                child: SafeArea(
+                  bottom: false,
+                  child: Padding(
+                    padding: const EdgeInsets.only(
+                      left: HermesSpace.m,
+                      top: HermesSpace.s,
+                    ),
+                    child: leadingOverlay!,
+                  ),
+                ),
+              ),
             Positioned.fill(
               top: skyHeight,
               // Material, not a coloured box: list tiles and buttons on the
