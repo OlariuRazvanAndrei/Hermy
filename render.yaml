@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: hermes-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    branch: dev
+    autoDeploy: true
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.11"
+      - key: DEMO_USER_ID
+        value: demo-user
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_KEY
+        sync: false
+      - key: AI_API_KEY
+        sync: false

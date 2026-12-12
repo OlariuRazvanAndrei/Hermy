@@ -2,6 +2,7 @@
 
 Pentru R3 (`/goals`, `/checkin`, `/stats`, `/screen-time`) și R4 (`/chat`).
 Sursa: modelele din `app/lib/models/` (`toJson` / `fromJson`). Clientul: `app/lib/services/http_api_service.dart`.
+URL de bază: `https://hermes-api.onrender.com` (de confirmat după primul deploy).
 Dacă schimbi un câmp aici, anunță echipa: se schimbă și modelul din aplicație.
 
 ## Pe scurt

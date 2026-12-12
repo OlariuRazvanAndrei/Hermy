@@ -55,11 +55,21 @@ Până există login în aplicație, cererile vin fără header și toate datele
 Când aplicația trimite `Authorization: Bearer <token Supabase>`, backend-ul întreabă Supabase Auth al cui e tokenul.
 Token invalid → 401 „Sesiunea a expirat”.
 
+## Deploy (Render)
+Serviciul este configurat ca Render Blueprint în [`render.yaml`](../render.yaml) (rădăcina repo-ului, `rootDir: backend`, `branch: dev`, `autoDeploy: true`).
+
+1. În dashboard-ul Render: **New → Blueprint** → selectezi repo-ul Hermes și apeși **Apply** (creează serviciul `hermes-api`).
+2. Completezi cheile (`SUPABASE_URL`, `SUPABASE_KEY`, `AI_API_KEY`) la pasul de creare sau ulterior din **Service → Environment**. Valorile sunt marcate `sync: false` în `render.yaml` și **nu se pun niciodată în repo**.
+3. După deploy, verifici `GET https://hermes-api.onrender.com/health` → `{"status": "ok"}`.
+
+De știut pe planul free:
+- Serviciul adoarme după ~15 minute de inactivitate; prima cerere după pauză durează **30–60 s**. Înainte de demo, trezește-l cu un apel la `/health`.
+- Dacă `SUPABASE_URL` / `SUPABASE_KEY` lipsesc sau sunt lăsate goale, backend-ul pornește cu **baza în memorie** și toate datele se pierd la restart sau la adormire.
+
 ## Ce lipsește
 - `/chat` și `services/ai.py` (R4). AI-ul apelează funcțiile din `services/goals.py` și `services/checkins.py`, nu baza direct.
 - `ai_reply` la check-in e un text fix (`checkin_reply` în `services/checkins.py`), până îl înlocuiește R4.
 - Istoricul chat-ului nu are tabel: de decis cu R4.
-- Deploy (Render/Railway): comanda de start va fi `uvicorn main:app --host 0.0.0.0 --port $PORT`, cu root `backend/`.
 
 ## Capcane
 - Windows cu MSYS2 (`C:\msys64\...\python.exe`): `python` nu are pip și nu poate instala `pydantic`. Instalează Python 3.13 de pe python.org și folosește `py -3.13 -m venv .venv`.

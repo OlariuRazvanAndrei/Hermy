@@ -3,6 +3,11 @@
 O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 `## AAAA-LL-ZZ – titlu (PR #, issue #)` → ce s-a schimbat → **De știut** pentru ceilalți.
 
+## 2026-12-12 – Deploy backend pe Render (branch feature/deploy, #12)
+- `render.yaml` în rădăcina repo-ului: Render Blueprint pentru `hermes-api` (`runtime: python`, `PYTHON_VERSION: 3.12.11`, `plan: free`, `rootDir: backend`, `branch: dev`, `autoDeploy: true`, `healthCheckPath: /health`, `DEMO_USER_ID=demo-user`, iar `SUPABASE_URL`, `SUPABASE_KEY`, `AI_API_KEY` cu `sync: false`).
+- Secțiune „Deploy (Render)” în `backend/README.md` și URL-ul de bază `https://hermes-api.onrender.com` (de confirmat după primul deploy) în `docs/api-contract.md`.
+- **De știut:** cheile reale se completează doar în dashboard-ul Render (**Environment**), niciodată în repo. Pe planul free serviciul adoarme după ~15 min (prima cerere 30–60 s — apelați `/health` înainte de demo), iar fără chei Supabase datele stau în memorie și se pierd la restart.
+
 ## 2026-12-12 – Nudge-uri la limită (branch feature/nudges, #31)
 - `nudge_rules.dart`: logică pură `evaluateNudges` (prag `≥80%` aproape, `≥100%` depășit, max 1/gol/prag/zi pe ora României, ore de liniște `23:00–08:00`, șabloane locale fără AI cu alternativă dintr-un gol `activity` nebifat azi sau „o plimbare”).
 - `notification_service.dart` + `AndroidManifest.xml`: wrapper generic peste `flutter_local_notifications` (canal Android `nudges`, cerere `POST_NOTIFICATIONS` pe Android 13+) și persistență `alreadySent` în `shared_preferences`.
