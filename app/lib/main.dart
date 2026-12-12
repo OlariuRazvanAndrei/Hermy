@@ -16,6 +16,7 @@ import 'services/api_service.dart';
 import 'services/appearance_service.dart';
 import 'services/auth_service.dart';
 import 'services/daily_checkin_service.dart';
+import 'services/home_widget_service.dart';
 import 'services/notification_service.dart';
 import 'services/nudge_background_service.dart';
 import 'services/onboarding_service.dart';
@@ -172,6 +173,7 @@ class _RootNavigationState extends State<RootNavigation> {
   Future<void> _rescheduleReminder() async {
     try {
       final stats = await ApiService.instance.getStats();
+      await HomeWidgetService.instance.update(stats);
       await DailyCheckinService.instance
           .reschedule(doneToday: _allActivitiesDone(stats));
     } catch (e) {

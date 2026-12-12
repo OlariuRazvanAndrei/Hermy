@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_description">Hermi, today\'s screen time and goals done</string>
+    <string name="widget_mascot_description">Hermi, the mascot</string>
+    <string name="widget_screen_time_label">Screen time today</string>
+    <string name="widget_goals_label">Goals done today</string>
+</resources>
