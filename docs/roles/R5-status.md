@@ -1,40 +1,39 @@
 # Status Rolul 5 (Răzvan)
 
-Fișier de predare între Claude Code și Antigravity. Actualizat la finalul fiecărui task.
+Fișier de predare între sesiuni și agenți (Claude, Antigravity). Actualizat la finalul fiecărui task.
+Ultima actualizare: 2026-12-12 16:30.
 
-## Gata
-- #17 Scheletul Flutter (PR #33, pe `dev`)
-- #18 Screen time pe Android (PR #34, pe `dev`)
-  - Decizii: baseline = primele 6 zile cu date fără azi (ora României); timp recâștigat = „azi, până acum”; citire cu `queryEvents`, nu `queryUsageStats`; zi fără date = necunoscut (recâștigat 0, seria nu crește și nu se rupe); prima zi incompletă nu se trimite; launcherul e recunoscut după numele pachetului.
-  - Implementat: `PACKAGE_USAGE_STATS` + `<queries>`, `screen_time_service.dart` (`sync()` la pornire/revenire/refresh), `usage_access_view.dart`, `screen_time_screen.dart` (total + recâștigat, limite, top 5, ultimele 7 zile), mock `ApiService` cu baseline și serie la limite (primul upload real șterge datele simulate).
-  - Rămas de verificat manual pe telefon: permisiunea Usage access în Setări, dispariția bannerului „Date demo” după acordare, comparare cifre cu Digital Wellbeing și verificarea că launcherul nu apare în top 5 (altfel `_otherLaunchers`).
-- #19 (partea fără backend): mod demo + date de demo + „Check-in acum” (PR #35, pe `dev`)
-  - `config.dart` (`kDemoMode` cu `--dart-define=DEMO=true`, `kHiddenToolsEnabled`), `demo_data.dart` (14 zile ora României: baseline 5h → 3h azi / 2h recâștigate; Sală 62% bifat; Citit 40% → 44% nebifat, serie 5; Max 60 min Instagram respectat), eticheta `Date demo`, long press pe mascotă → `Check-in acum`, `mascotMoodFor` (`happy` → `excited`), check-in din chat prin `addCheckin`, fix trecere peste miezul nopții. Teste 29/29.
-- #19 Pregătirea integrării (PR #37, pe `dev`): `HttpApiService` aliniat cu `ApiService`, `isSimulated`/`screenTimeIsSimulated`, `docs/api-contract.md`.
-- CI Flutter (pe `dev`): `.github/workflows/flutter-ci.yml` (`pub get` → `analyze` → `test`, Flutter `3.50.3` stable), badge + secțiune CI în `app/README.md`, checklist actualizat în `.claude/agents/reviewer.md`.
-- #31 Nudge-uri la limită (PR #41, pe `dev`): `nudge_rules.dart`, `notification_service.dart`, `nudge_background_service.dart` (`workmanager` la 15 min + cache local goluri), long press pe cardul limitei + evaluare la `sync()`.
-- #12 Deploy Render (PR #42, pe `dev`): backend live la `https://hermes-api-ijen.onrender.com` (Frankfurt, Python `3.12.8`).
-- Documentație prezentare (branch `docs/demo-script`): scenariu demo live (`docs/demo-script.md`) și ghid video de backup (`docs/video-backup.md`).
-- APK-uri instalabile & GitHub pre-release `v0.1-hackathon` (branch `chore/release-apk`): `hermes-demo.apk` (49,1 MB) și `hermes-live.apk` (49,2 MB) publicate pe [Releases](https://github.com/OlariuRazvanAndrei/hermes-hackathon/releases/tag/v0.1-hackathon), `release/` în `.gitignore`, secțiune „APK pentru instalare” în `app/README.md`.
+## Gata (toate în `dev`)
+- #17 Scheletul Flutter (PR #33)
+- #18 Screen time pe Android (PR #34)
+  - Decizii: baseline = primele 6 zile cu date fără azi (ora României); timp recâștigat = „azi, până acum”; citire cu `queryEvents`; zi fără date = necunoscut; prima zi incompletă nu se trimite; launcherul e recunoscut după numele pachetului.
+- #19 Integrare + date demo + „Check-in acum” (închis): PR #35 (mod demo, `demo_data.dart`, long press pe mascotă), PR #37 (`HttpApiService` + `docs/api-contract.md`), PR #44 (integrare cu backend-ul real prin `--dart-define=API_URL=...`, cold start „Se trezește serverul…”, erori prietenoase, upload screen time, cache nudge-uri), PR #45 (`scripts/seed_demo.py`). Testat pe telefon în mod demo și cu backend real (persistența în Supabase).
+- #31 Nudge-uri la limită (PR #41): reguli 80% / 100%, `NotificationService` comun (folosit și de R2 la notificarea zilnică), long press pe limita Instagram în demo, `workmanager` la 15 min (oprit în demo).
+- #12 Deploy backend pe Render (PR #42): https://hermes-api-ijen.onrender.com
+- #47 APK-uri de release (PR #50): pre-release `v0.1-hackathon` cu `hermes-demo.apk` și `hermes-live.apk`.
+- #48 CI backend (PR #51): `backend-ci.yml` (pytest pe `backend/**`). CI Flutter (PR #40): `flutter-ci.yml` (analyze + test pe `app/**`).
+- Teste de UI + screenshot-uri (PR #54): 13 teste în `app/test/screens/`, golden tests sărite în CI, imagini în `docs/screenshots/`.
+- Documentație: scenariu demo `docs/demo-script.md` (PR #36, încă marcat DRAFT), `docs/video-backup.md`, README cu rolurile echipei și secțiunea Demo (PR #49).
+
+## Infrastructură (cum e configurată acum)
+- **Render** (serviciul `hermes-api`): plan free, Frankfurt, Python 3.12.8, rootDir `backend`, auto-deploy din `dev`, health check `/health`. Creat manual din dashboard; `render.yaml` e doar referință (NU se aplică ca Blueprint). Environment: `PYTHON_VERSION`, `SUPABASE_URL`, `SUPABASE_KEY` (cheia secret), `DEMO_USER_ID=hermes-demo`. Pe planul free serviciul adoarme după ~15 min: înainte de demo, deschide `/health`.
+- **Supabase**: proiectul lui Alex (R3), schema din `backend/supabase/schema.sql` rulată. Render scrie pe user-ul `hermes-demo`; Alex testează local pe `demo-user` (date separate, aceeași bază).
+- **Moduri de rulare a aplicației**: fără flag = mock; `--dart-define=DEMO=true` = date demo offline (de folosit la pitch); `--dart-define=API_URL=https://hermes-api-ijen.onrender.com` = backend real (telefonul urcă screen time-ul real, deci cifrele demo se schimbă).
+- **Date demo pe backend**: `python scripts/seed_demo.py --reset` (doar pentru user-ul `hermes-demo`).
+- **Board**: workflow-uri auto-add, closed/merged → Done, reopened → In Progress; un PR cu „Closes #N” mută singur cardul.
 
 ## În lucru
-- Teste de UI & screenshot-uri golden, branch `test/screens` (PR #54): 13 teste noi în `app/test/screens/` (9 widget tests adaptate la noul UI cu mascotă desenată, chat și onboarding + 4 golden tests `412×915 dp` @2x cu tag `golden` și `skip` în CI, salvate în `app/test/goldens/` și copiate în `docs/screenshots/`), hook minim `ApiService.instanceOverride`/`now()`, `flutter analyze --no-pub` 0 erori, `flutter test --no-pub` 100/100 local (96 + 4 skipped în CI); documentat în `app/README.md` și `docs/CHANGELOG.md`.
-- CI Backend, branch `ci/backend` (împins pe remote, fără PR încă): `.github/workflows/backend-ci.yml` (`pip install` → `python -m pytest -q`, Python `3.12`, cache `pip`, concurrency per branch, fără secrete; 15/15 teste local), badge + notă în `backend/README.md`, checklist actualizat în `.claude/agents/reviewer.md`.
-- Script seed date demo, branch `feature/seed-demo`: `scripts/seed_demo.py` (Python 3 stdlib, `--base-url`, `--reset`, timeout 60 s cold start, doar prin API `/goals`, `/checkin`, `/screen-time`, `/stats`) + `scripts/README.md`. Testat local pe backend în memorie (`localhost:8000`): mascotă `happy`, 2h recâștigate (baseline 5h → 3h azi), Sală 62%, Citit 40%, Max 60 min Instagram 70% (42/60 min).
-- #19 Integrare app ↔ backend real, branch `feature/integration` (împins pe remote, fără PR încă):
-  - `config.dart`: `kApiUrl` (`--dart-define=API_URL=...`) și `kUseRealApi = kApiUrl.isNotEmpty && !kDemoMode` (`DEMO=true` are prioritate).
-  - `api_service.dart` deleagă la `HttpApiService` când `kUseRealApi` (semnături publice și `dataVersion` neschimbate; `isSimulated` / `screenTimeIsSimulated` reflectă realitatea).
-  - Cold start & erori: `HttpApiService` are timeout 60 s pe prima cerere / după ~14 min de inactivitate + `wakingUp` → `LoadingView` („Se trezește serverul…”); erori `ApiException` în română + `ErrorView` cu „Reîncearcă” pe toate ecranele.
-  - Screen time & nudge-uri: `sync()` face `POST /screen-time` fără bucle; `HttpApiService.getGoals()` apelează `cacheGoalsForNudges`, cu fallback pe cache dacă serverul e offline.
-  - Verificat: `flutter analyze --no-pub` 0 erori, `flutter test --no-pub` 63/63, verificat endpoint-urile live pe Render (`/health`, `/goals`, `/stats`, `/checkin`, `/screen-time` 200; `/chat` 404 așteptat până e gata R4).
+- #20 Pitch (eu): de verificat `docs/demo-script.md` după UI-ul nou din PR #53 (mascota Hermi desenată, chat nou, onboarding) și de scos nota DRAFT; video de backup; slide-uri; QR spre APK (repo privat → APK pe Drive public); repetiție.
 
 ## Urmează
-- Verificare manuală pe telefon cu `--dart-define=API_URL=https://hermes-api-ijen.onrender.com` (cold start, upload screen time, goluri/check-in) și cu `--dart-define=DEMO=true` (#18, #19, #31)
-- Deschidere PR `feature/integration` → `dev` după verificarea pe telefon
-- Pitch (Google Doc), înregistrarea efectivă a `demo-backup.mp4`, rulare `scripts/seed_demo.py --reset` pe Render înainte de demo
+- Widget Android pe ecranul principal: pornește doar după ce Darius confirmă că a terminat cu `pubspec.yaml` și `AndroidManifest.xml` (ating doar: dependența `home_widget`, un receiver în manifest, fișiere noi în `android/`, `home_widget_service.dart`, un apel în `getStats()`).
+- Când intră `/chat` (#15, Bogdan): `AI_API_KEY` se pune manual în Environment pe Render.
+- Mic: detaliu la apăsarea pe golurile de tip limită („42 din 60 min azi · respectat de N zile”).
+- Opțional: screenshot manual pentru Chat (în golden-ul generat, chip-ul „Check-in” apare ca bară, din cauza fontului de test).
 
 ## Probleme deschise
-- `/chat` lipsește încă din backend (R4): aplicația afișează „Funcția nu e disponibilă încă pe server.” doar în tab-ul Chat
-- Fără `SUPABASE_URL`/`SUPABASE_KEY` în Render Environment, datele din backend stau în memorie și se pierd la restart/adormire
-- `flutter` în sandbox se blochează (cache-ul SDK e în afara workspace-ului); analyze/test se rulează cu `--no-pub`, în afara sandbox-ului
-- Android 16: comutatorul Usage access poate fi blocat → App info → ⋮ → Allow restricted settings
+- `/chat` lipsește încă din backend (R4): în aplicație, tab-ul Chat cu backend real afișează un mesaj prietenos.
+- Golden tests: diferențe de randare Windows vs Linux, de aceea sunt sărite în CI; se regenerează local.
+- `flutter` în sandbox-ul agenților se blochează: analyze/test se rulează cu `--no-pub`.
+- Android 16: comutatorul Usage access poate fi blocat → App info → ⋮ → Allow restricted settings.
+- Antigravity: la o conversație nouă pe `hermes-hackathon`, întâi se bifează „Work in a New Worktree”, apoi se alege branch-ul (altfel face checkout în folderul principal).
