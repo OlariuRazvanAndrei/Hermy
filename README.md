@@ -7,20 +7,40 @@
 Hermes este o aplicație Android de Digital Wellbeing cu o mascotă AI originală (**Hermi**) care urmărește screen time-ul real și te ajută să schimbi timpul de pe ecran pe goluri din viața reală printr-un check-in zilnic sub un minut.
 Măsoară separat **timpul recâștigat** (față de media ta inițială) și **timpul investit în tine** (activități bifate), fără feed-uri și fără scroll infinit.
 
+## Descarcă aplicația (Android)
+| Varianta | Pentru cine | Link |
+|----------|-------------|------|
+| **Aplicația cu cont** | oricine: îți faci cont, screen time real, Hermi cu AI | [hermes-aplicatie.apk (Google Drive)](https://drive.google.com/file/d/10D1CaQPCdFWToUYMCUIjzXZqcuWLNmk0/view?usp=sharing) |
+| **Demo** | prezentare: 14 zile de date demo, funcționează offline | [hermes-demo.apk (Google Drive)](https://drive.google.com/file/d/15FrGQGGBl0XkqQWj7t81M2nR4_ff3-eO/view?usp=sharing) |
+
+<img src="docs/assets/qr-aplicatie.png" alt="Cod QR pentru descărcarea aplicației Hermes cu cont" width="180">
+
+Instalare: Drive poate avertiza că fișierul nu a fost scanat (e mare) → „Descarcă oricum”; Android cere permisiunea de instalare din surse necunoscute. Pentru „Acces la datele de utilizare”, pe Android 13+ poate fi nevoie de Setări → Aplicații → Hermes → ⋮ → „Permite setările restricționate”. Media (și timpul recâștigat) apare după primele 6 zile cu date.
+
+## Tehnologii folosite
+**Limbaje:** Dart (aplicația), Kotlin (cod nativ Android: widget pe ecranul principal, cronometru anti-scroll), Python (backend), SQL (schema Postgres).
+
+**Framework-uri:**
+- **Flutter 3.50** (aplicația Android, `app/`)
+- **FastAPI** (API-ul REST, `backend/`), cu Pydantic și Uvicorn
+
+**Biblioteci principale – aplicație:** `supabase_flutter` (login + sesiune), `http` (apeluri la backend), `usage_stats` (screen time din Android), `workmanager` (verificări în fundal pentru nudge-uri), `flutter_local_notifications` + `timezone` (notificări zilnice, ora României), `home_widget` (widget Android), `shared_preferences` (setări locale), `flutter_animate` (animații), `fl_chart`, `phosphoricons_flutter` (iconițe Phosphor duotone).
+
+**Biblioteci principale – backend:** `supabase` (client Python), `httpx` (apeluri la API-ul AI), `python-dotenv`, `tzdata`, `pytest` (teste).
+
+**API-uri și servicii:**
+- **Google Gemini API** (model `gemini-3.5-flash`, cu tool calling), apelat doar din backend; alternativ **Anthropic Claude API**
+- **Supabase**: PostgreSQL cu Row Level Security + Supabase Auth (email și parolă)
+- **Android UsageStatsManager** (prin `usage_stats`): totaluri zilnice de screen time pe aplicație, fără conținut
+- **Render**: hosting pentru backend (https://hermes-api-ijen.onrender.com)
+- **GitHub Actions**: CI pentru Flutter (analyze + test) și backend (pytest), plus keep-alive pentru Render
+
 ## Documentație tehnică & demo
 - **[Arhitectura tehnică (`docs/architecture.md`)](docs/architecture.md)** – diagramă Mermaid, fluxuri (screen time, check-in, `/chat` cu tool calling), calcul baseline & metrici, moduri de rulare, decizii tehnice, securitate și teste
 - **[Contractul API (`docs/api-contract.md`)](docs/api-contract.md)** – toate endpoint-urile și payload-urile JSON (`snake_case`)
-- **[Scenariul demo (`docs/demo-script.md`)](docs/demo-script.md)** – ghidul de prezentare live (3 min) și Plan B
+- **[Scenariul demo (`docs/demo-script.md`)](docs/demo-script.md)** – ghidul de prezentare live și Plan B
 - **Backend live (Render):** https://hermes-api-ijen.onrender.com (verificare: [`/health`](https://hermes-api-ijen.onrender.com/health); pe planul free, prima cerere după pauză poate dura 30–60 s)
-- **APK-uri pre-construite:** [GitHub Releases](https://github.com/OlariuRazvanAndrei/hermes-hackathon/releases) (`hermes-demo.apk` și `hermes-live.apk`)
-
-## Stack
-| Parte | Tehnologie |
-|-------|------------|
-| Aplicația | Flutter (Dart), Android (`app/`) |
-| Backend | Python + FastAPI, pe Render (`backend/`) |
-| Bază de date + login | Supabase (Postgres cu RLS + Auth) |
-| AI | Gemini / Claude API, apelat doar din backend |
+- **Release-uri:** [GitHub Releases](https://github.com/OlariuRazvanAndrei/hermes-hackathon/releases)
 
 ## Structura
 ```text
