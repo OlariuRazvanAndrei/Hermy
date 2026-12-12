@@ -13,6 +13,7 @@ Fișier de predare între Claude Code și Antigravity. Actualizat la finalul fie
 - Documentație prezentare (branch `docs/demo-script`): scenariu demo live (`docs/demo-script.md`) și ghid video de backup (`docs/video-backup.md`).
 
 ## În lucru
+- Script seed date demo, branch `feature/seed-demo`: `scripts/seed_demo.py` (Python 3 stdlib, `--base-url`, `--reset`, timeout 60 s cold start, doar prin API `/goals`, `/checkin`, `/screen-time`, `/stats`) + `scripts/README.md`. Testat local pe backend în memorie (`localhost:8000`): mascotă `happy`, 2h recâștigate (baseline 5h → 3h azi), Sală 62%, Citit 40%, Max 60 min Instagram 70% (42/60 min).
 - #12 deploy Render, branch `feature/deploy`: backend live la `https://hermes-api-ijen.onrender.com` (Frankfurt, Python `3.12.8`, creat manual din dashboard), `render.yaml` ca referință, verificare locală (`pytest` 15/15 + `/health`), documentație în `backend/README.md` și `docs/api-contract.md`.
 - #31 Nudge-uri la limită, branch `feature/nudges`: etapele A–D gata (`nudge_rules.dart`, `notification_service.dart` cu canal `nudges` + `POST_NOTIFICATIONS` + `shared_preferences`, long press pe cardul limitei în `screen_time_screen.dart` + evaluare la `sync()`, `nudge_background_service.dart` cu `workmanager 0.10.10` la 15 min + cache local goluri la `getGoals()`). `flutter analyze --no-pub` 0 erori, `flutter test --no-pub` 49/49, `flutter build apk --debug` reușit (doar avertisment KGP inofensiv la `workmanager_android`). Rămas de verificat manual pe telefon: popup `POST_NOTIFICATIONS` pe Android 13+, long press pe limită în demo și rularea periodică în fundal la 15 min.
 - #19 Pregătirea integrării, branch `feature/real-api`, PR #37: `HttpApiService` aliniat cu `ApiService`, `isSimulated`/`screenTimeIsSimulated`, `docs/api-contract.md`, teste 35/35; neconectat până e gata backend-ul R3
@@ -21,7 +22,7 @@ Fișier de predare între Claude Code și Antigravity. Actualizat la finalul fie
 ## Urmează
 - Integrare `ApiService` cu backend-ul real (când e gata R3): la integrare, `Date demo` de pe Acasă trebuie legat de `useMockData`
 - Verificare manuală pe telefon a permisiunii Usage access (#18) și a modului `--dart-define=DEMO=true` (#19)
-- Pitch (Google Doc), înregistrarea efectivă a `demo-backup.mp4`, script Python pentru date demo în Supabase
+- Pitch (Google Doc), înregistrarea efectivă a `demo-backup.mp4`, rulare `scripts/seed_demo.py --reset` pe Render înainte de demo
 
 ## Probleme deschise
 - De anunțat R3: `/stats` trebuie să aplice aceleași reguli (baseline pe primele 6 zile cu date, fără azi; ora României; `today_minutes: null` când nu sunt date pentru azi)

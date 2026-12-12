@@ -3,6 +3,12 @@
 O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 `## AAAA-LL-ZZ – titlu (PR #, issue #)` → ce s-a schimbat → **De știut** pentru ceilalți.
 
+## 2026-12-12 – Script de seed date demo prin API (branch feature/seed-demo)
+- `scripts/seed_demo.py`: încarcă datele demo pe 14 zile din `demo_data.dart` (ora României, `Europe/Bucharest`) în orice backend Hermes exclusiv prin endpoint-urile din contract (`POST /goals`, `POST /checkin`, `POST /screen-time`, fără acces direct la Supabase), folosind doar biblioteca standard Python 3.
+- Opțiuni `--base-url` (implicit `https://hermes-api-ijen.onrender.com`) și `--reset` (`DELETE /goals/{id}`), timeout 60 s pe prima cerere (`GET /health`, mesaj „Se trezește serverul…”) și rezumat `GET /stats` la final.
+- `scripts/README.md`: instrucțiuni de rulare și nota despre pierderea datelor în memorie la redeploy/restart.
+- **De știut:** cât backend-ul de pe Render rulează cu baza în memorie, rulați `python scripts/seed_demo.py --reset` înainte de demo (testat local pe `localhost:8000`: mascotă `happy`, 2h recâștigate, Sală 62%, Citit 40%, Instagram 70%).
+
 ## 2026-12-12 – Deploy backend pe Render (branch feature/deploy, #12)
 - Backend-ul este live pe Render la `https://hermes-api-ijen.onrender.com` (creat manual din dashboard: regiune Frankfurt, Python `3.12.8`, plan free, `rootDir: backend`, `branch: dev`, `healthCheckPath: /health`).
 - `render.yaml` în rădăcina repo-ului păstrat ca referință (`region: frankfurt`, `PYTHON_VERSION: 3.12.8`, `DEMO_USER_ID=demo-user`, secrete cu `sync: false`).
