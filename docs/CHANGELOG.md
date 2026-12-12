@@ -3,7 +3,7 @@
 O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 `## AAAA-LL-ZZ – titlu (PR #, issue #)` → ce s-a schimbat → **De știut** pentru ceilalți.
 
-## 2026-12-12 – Scheletul backend-ului (branch claude/project-thread-bxm9j0, R3)
+## 2026-12-12 – Scheletul backend-ului (branch feature/backend-skeleton, R3)
 - FastAPI în `backend/`: `/goals` (CRUD), `/checkin` (GET + POST cu upsert pe zi), `/stats`, `/screen-time` (GET + POST cu upsert), `/health`. Exact după `docs/api-contract.md`.
 - `/stats` portează regulile din mock-ul `ApiService` (serii, procente, baseline 6 zile, stările mascotei), deci aplicația vede aceleași cifre.
 - `backend/supabase/schema.sql`: tabelele `goals`, `checkins`, `screen_time`. Fără `.env` backend-ul merge cu bază în memorie.
