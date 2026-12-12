@@ -10,14 +10,19 @@ import '../services/api_service.dart';
 import '../services/notification_service.dart';
 import '../services/nudge_rules.dart';
 import '../services/screen_time_service.dart';
+import '../theme.dart';
 import '../widgets/demo_label.dart';
+import '../widgets/empty_view.dart';
 import '../widgets/error_view.dart';
+import '../widgets/hermes_motion.dart';
 import '../widgets/loading_view.dart';
+import '../widgets/screen_time_chart.dart';
 import '../widgets/stat_card.dart';
 import '../widgets/usage_access_view.dart';
 
-/// Screen time: today and the time reclaimed, limits, top apps, last 7 days.
-/// Limits and metrics come from `/stats`; this screen only displays them.
+/// Screen time: today and the time reclaimed, 7-day trend with baseline,
+/// limits, and top apps. Limits and metrics come from `/stats`; this screen
+/// only displays them.
 class ScreenTimeScreen extends StatefulWidget {
   const ScreenTimeScreen({super.key});
 
@@ -149,6 +154,8 @@ class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
   }
 
   Widget _content(_ScreenData data) {
+    final tokens = HermesTokens.of(context);
+    final colors = Theme.of(context).colorScheme;
     final stats = data.stats;
     final today = romaniaDay(ApiService.instance.now());
     final todayEntries =
@@ -158,52 +165,178 @@ class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
     final limits = stats.goals.where((g) => g.limitMinutes != null).toList();
     final isDemo = ApiService.instance.screenTimeIsSimulated;
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        if (isDemo || _access == UsageAccess.denied) _sourceBanner(isDemo),
-        if (_syncFailed)
-          const Padding(
-            padding: EdgeInsets.only(bottom: 8),
-            child: Text('Nu am putut actualiza datele de pe telefon. '
-                'Apasă pe reîmprospătare.'),
+    return RefreshIndicator(
+      color: tokens.action,
+      onRefresh: _sync,
+      child: HermesContentWidth(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            HermesSpace.m,
+            HermesSpace.s,
+            HermesSpace.m,
+            HermesSpace.l,
           ),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: StatCard(
-                label: 'Total azi',
-                value: prettyMinutes(stats.screenTimeTodayMinutes),
-                hint: 'azi, până acum',
-                icon: Icons.phone_android,
+            if (isDemo || _access == UsageAccess.denied) _sourceBanner(isDemo),
+            if (_syncFailed)
+              Padding(
+                padding: const EdgeInsets.only(bottom: HermesSpace.m),
+                child: Card(
+                  margin: EdgeInsets.zero,
+                  color: colors.errorContainer.withValues(alpha: 0.45),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(HermesRadius.card),
+                    side: BorderSide(color: colors.error.withValues(alpha: 0.35)),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(HermesSpace.m - 2),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.sync_problem_outlined,
+                          color: colors.error,
+                          size: 20,
+                        ),
+                        const SizedBox(width: HermesSpace.s + 2),
+                        Expanded(
+                          child: Text(
+                            'Nu am putut actualiza datele de pe telefon. '
+                            'Apasă pe reîmprospătare.',
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                  color: tokens.ink,
+                                ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            HermesEntrance(
+              index: 0,
+              child: _summaryRow(stats),
+            ),
+            _sectionTitle('Limite'),
+            HermesEntrance(
+              index: 1,
+              child: limits.isEmpty
+                  ? const EmptyView(
+                      compact: true,
+                      icon: Icons.hourglass_empty_rounded,
+                      title: 'Nu ai nicio limită setată.',
+                      message:
+                          'Adaugă o limită din Goluri sau cere-i lui $kMascotName una în Chat.',
+                    )
+                  : Card(
+                      margin: EdgeInsets.zero,
+                      child: Padding(
+                        padding: const EdgeInsets.all(HermesSpace.m),
+                        child: Column(
+                          children: [
+                            for (var i = 0; i < limits.length; i++) ...[
+                              _limitRow(limits[i], data),
+                              if (i < limits.length - 1)
+                                const Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    vertical: HermesSpace.s + 2,
+                                  ),
+                                  child: Divider(),
+                                ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+            ),
+            _sectionTitle('Ultimele 7 zile'),
+            HermesEntrance(
+              index: 2,
+              child: ScreenTimeWeekChart(
+                entries: data.entries,
+                today: today,
+                baselineMinutes: stats.baselineMinutes,
               ),
             ),
-            Expanded(
-              child: StatCard(
-                label: 'Timp recâștigat',
-                value: prettyMinutes(stats.reclaimedMinutes),
-                hint: stats.baselineMinutes == 0
-                    ? 'încă nu avem o medie'
-                    : 'azi, până acum',
-                icon: Icons.volunteer_activism,
-              ),
+            _sectionTitle('Top aplicații azi'),
+            HermesEntrance(
+              index: 3,
+              child: topApps.isEmpty
+                  ? const EmptyView(
+                      compact: true,
+                      icon: Icons.apps_outlined,
+                      title: 'Încă nu sunt date pentru azi.',
+                      message:
+                          'Datele apar aici după ce telefonul sincronizează utilizarea.',
+                    )
+                  : Card(
+                      margin: EdgeInsets.zero,
+                      child: Padding(
+                        padding: const EdgeInsets.all(HermesSpace.m),
+                        child: Column(
+                          children: [
+                            for (var i = 0; i < topApps.length; i++) ...[
+                              _barRow(
+                                title: topApps[i].displayName,
+                                value: prettyMinutes(topApps[i].minutes),
+                                fraction:
+                                    topApps[i].minutes / topApps.first.minutes,
+                                color: i == 0 ? tokens.action : tokens.accent,
+                              ),
+                              if (i < topApps.length - 1)
+                                const SizedBox(height: HermesSpace.s + 4),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
             ),
           ],
         ),
-        _sectionTitle('Limite'),
-        if (limits.isEmpty) const Text('Nu ai nicio limită setată.'),
-        ...limits.map((limit) => _limitRow(limit, data)),
-        _sectionTitle('Top aplicații azi'),
-        if (topApps.isEmpty) const Text('Încă nu sunt date pentru azi.'),
-        ...topApps.map((e) => _barRow(
-              title: e.displayName,
-              value: prettyMinutes(e.minutes),
-              fraction: e.minutes / topApps.first.minutes,
-            )),
-        _sectionTitle('Ultimele 7 zile'),
-        ..._dayRows(data.entries, today),
-      ],
+      ),
+    );
+  }
+
+  Widget _summaryRow(Stats stats) {
+    final totalCard = StatCard(
+      label: 'Total azi',
+      value: prettyMinutes(stats.screenTimeTodayMinutes),
+      hint: 'azi, până acum',
+      icon: Icons.phone_android,
+      emphasis: StatCardEmphasis.standard,
+    );
+    final reclaimedCard = StatCard(
+      label: 'Timp recâștigat',
+      value: prettyMinutes(stats.reclaimedMinutes),
+      hint: stats.baselineMinutes == 0
+          ? 'încă nu avem o medie'
+          : 'față de media de ${prettyMinutes(stats.baselineMinutes)}',
+      icon: Icons.volunteer_activism,
+      emphasis: StatCardEmphasis.positive,
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 300) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              totalCard,
+              const SizedBox(height: HermesSpace.s + HermesSpace.xs),
+              reclaimedCard,
+            ],
+          );
+        }
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: totalCard),
+              const SizedBox(width: HermesSpace.s + HermesSpace.xs),
+              Expanded(child: reclaimedCard),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -211,7 +344,7 @@ class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
   /// real measurement while access is missing (with the real backend too).
   Widget _sourceBanner(bool isDemo) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: HermesSpace.s + HermesSpace.xs),
       child: Row(
         children: [
           if (isDemo) const DemoLabel(),
@@ -227,22 +360,32 @@ class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
     );
   }
 
-  Widget _sectionTitle(String text) => Padding(
-        padding: const EdgeInsets.only(top: 24, bottom: 8),
-        child: Text(text, style: Theme.of(context).textTheme.titleMedium),
-      );
+  Widget _sectionTitle(String text) {
+    final tokens = HermesTokens.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(
+        top: HermesSpace.l,
+        bottom: HermesSpace.s + HermesSpace.xs,
+      ),
+      child: Text(
+        text,
+        style: headline(size: 20).copyWith(color: tokens.ink),
+      ),
+    );
+  }
 
   Widget _limitRow(GoalProgress limit, _ScreenData data) {
+    final tokens = HermesTokens.of(context);
     final used = limit.todayMinutes;
+    final exceeded = used != null && !limit.doneToday;
     final row = _barRow(
       title: limit.title,
       value: used == null
           ? 'fără date azi'
           : '$used din ${limit.limitMinutes} min',
-      fraction: limit.percent / 100,
-      color: used != null && !limit.doneToday
-          ? Theme.of(context).colorScheme.error
-          : null,
+      fraction: (limit.percent / 100).clamp(0.0, 1.0),
+      color: exceeded ? Theme.of(context).colorScheme.error : tokens.action,
+      valueColor: exceeded ? Theme.of(context).colorScheme.error : tokens.mutedInk,
     );
     if (!kHiddenToolsEnabled) return row;
     // Hidden demo trigger: long press sends a mascot nudge right away.
@@ -324,50 +467,45 @@ class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
     required String value,
     required double fraction,
     Color? color,
+    Color? valueColor,
   }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(child: Text(title)),
-              Text(value),
-            ],
-          ),
-          const SizedBox(height: 4),
-          LinearProgressIndicator(value: fraction, minHeight: 8, color: color),
-        ],
-      ),
-    );
-  }
-
-  /// One row per day, oldest first. A day without data is shown as such, not as 0.
-  List<Widget> _dayRows(List<ScreenTimeEntry> entries, DateTime today) {
-    final totals = <DateTime, int>{};
-    for (final entry in entries) {
-      final day = dayOnly(entry.date);
-      totals[day] = (totals[day] ?? 0) + entry.minutes;
-    }
-    return [
-      for (var ago = 6; ago >= 0; ago--)
-        _dayRow(
-          DateTime(today.year, today.month, today.day - ago),
-          totals,
-          isToday: ago == 0,
+    final tokens = HermesTokens.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                title,
+                style: textTheme.bodyMedium?.copyWith(
+                  color: tokens.ink,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            const SizedBox(width: HermesSpace.s),
+            Text(
+              value,
+              style: textTheme.bodySmall?.copyWith(
+                color: valueColor ?? tokens.mutedInk,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
         ),
-    ];
-  }
-
-  Widget _dayRow(DateTime day, Map<DateTime, int> totals,
-      {required bool isToday}) {
-    final total = totals[day];
-    return ListTile(
-      dense: true,
-      contentPadding: EdgeInsets.zero,
-      title: Text(isToday ? 'Azi, până acum' : dateToJson(day)),
-      trailing: Text(total == null ? 'fără date' : prettyMinutes(total)),
+        const SizedBox(height: HermesSpace.s - 1),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(999),
+          child: LinearProgressIndicator(
+            value: fraction.clamp(0.0, 1.0),
+            minHeight: 8,
+            color: color ?? tokens.action,
+            backgroundColor: tokens.outline.withValues(alpha: 0.45),
+          ),
+        ),
+      ],
     );
   }
 }
