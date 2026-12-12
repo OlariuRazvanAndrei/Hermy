@@ -8,7 +8,7 @@ lib/
   services/    api_service.dart (TOATE apelurile la backend), notifications, screen_time
   screens/     un fișier per ecran
   widgets/     componente refolosibile (ex: MascotView, ProgressBar)
-  assets/mascot/  imaginile/animațiile mascotei, câte una per stare
+  assets/mascot/  gol: mascota e desenată în cod (widgets/mascot_painter.dart)
 ```
 
 ## Reguli

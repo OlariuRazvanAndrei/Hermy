@@ -4,10 +4,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:hermes_app/main.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   testWidgets('the app shows the four tabs', (WidgetTester tester) async {
+    // A returning user: the onboarding was already seen.
+    SharedPreferences.setMockInitialValues({'onboarding_done': true});
     await tester.pumpWidget(const HermesApp());
+    // One frame for the start gate to read the phone's storage.
+    await tester.pump();
     // Let the simulated ApiService delays finish.
     await tester.pump(const Duration(seconds: 1));
 

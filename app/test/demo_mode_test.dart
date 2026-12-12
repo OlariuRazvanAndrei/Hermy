@@ -289,7 +289,7 @@ void main() {
       await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
       await settle();
       // Mock (non-demo): Citit is ticked today, Sala is not.
-      expect(find.text(MascotState.happy.emoji), findsOneWidget);
+      expect(mascotIn(MascotState.happy), findsOneWidget);
 
       final api = ApiService.instance;
       final goals = api.getGoals();
@@ -303,8 +303,8 @@ void main() {
       await settle();
       await saved;
       await settle();
-      expect(find.text(MascotState.excited.emoji), findsOneWidget);
-      expect(find.text(MascotState.happy.emoji), findsNothing);
+      expect(mascotIn(MascotState.excited), findsOneWidget);
+      expect(mascotIn(MascotState.happy), findsNothing);
 
       // Put the shared mock back as it was for the tests that follow.
       final undo = api.addCheckin(Checkin(
@@ -349,3 +349,7 @@ void main() {
     });
   });
 }
+
+/// The mascot is drawn, not an emoji: find it by the state it shows.
+Finder mascotIn(MascotState state) => find.byWidgetPredicate(
+    (widget) => widget is MascotView && widget.state == state);
