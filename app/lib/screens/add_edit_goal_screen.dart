@@ -25,7 +25,7 @@ const _commonApps = <String, String>{
 class AddEditGoalScreen extends StatefulWidget {
   const AddEditGoalScreen({this.goal, super.key});
 
-  /// The goal to edit; `null` creates a new one.
+  /// The goal to edit; `null` or a goal without an id creates a new one.
   final Goal? goal;
 
   static Future<bool> open(BuildContext context, {Goal? goal}) async {
@@ -53,7 +53,9 @@ class _AddEditGoalScreenState extends State<AddEditGoalScreen> {
   bool _isBusy = false;
   String? _error;
 
-  bool get _isEdit => widget.goal != null;
+  /// A goal without an id is an AI draft (`POST /chat/goal-draft`): it only
+  /// pre-fills the form and is still created, not updated.
+  bool get _isEdit => widget.goal?.id != null;
 
   @override
   void initState() {

@@ -5,4 +5,4 @@
 
 **De știut**
 - Goldens „Goluri” (zi și noapte) vor arăta creionul nou: regenerează-le pe Windows cu `flutter test --update-goldens --tags golden` (în CI sunt sărite).
-- Partea de AI din #2 (text liber → `POST /chat/goal-draft` → formular precompletat) nu e legată încă: formularul e gata să primească un `Goal` fără `id`.
+- Partea de AI din #2 (text liber → `POST /chat/goal-draft` → formular precompletat) nu e legată încă: `AddEditGoalScreen.open(context, goal: draft)` cu un `Goal` fără `id` precompletează formularul și creează golul (nu îl editează).
