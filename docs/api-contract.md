@@ -217,6 +217,7 @@ Răspuns (`ChatReply`):
 - Mesaj gol sau peste 1000 de caractere → 400.
 - Fără AI (cheie lipsă, rețea, cotă depășită) răspunsul vine tot cu 200: textul și starea de la `/stats`.
 - `"Check-in acum"` (butonul ascuns) e un mesaj normal: mascota pornește check-in-ul zilnic.
+- `"Rezumat săptămânal"` e tot un mesaj normal: mascota rezumă ultimele 7 zile (merge și fără AI, cu un text fix).
 
 ### `GET /chat`
 Ultimele 100 de mesaje, **cele mai vechi primele**. `mascot_state` apare doar la mesajele mascotei.

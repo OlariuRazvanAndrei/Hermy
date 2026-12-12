@@ -13,8 +13,9 @@ void main() {
     await tester.pumpWidget(const HermesApp());
     // One frame for the start gate to read the phone's storage.
     await tester.pump();
-    // Let the simulated ApiService delays finish.
+    // Let the simulated ApiService delays and entrance animations start cleanly.
     await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(milliseconds: 50));
 
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.text('Goluri'), findsOneWidget);

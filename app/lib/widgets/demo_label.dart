@@ -1,29 +1,35 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme.dart';
+
 /// Small, discreet label shown when the numbers on screen are simulated.
 class DemoLabel extends StatelessWidget {
   const DemoLabel({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final tokens = HermesTokens.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      padding: const EdgeInsets.symmetric(
+        horizontal: HermesSpace.s + 2,
+        vertical: HermesSpace.xs,
+      ),
       decoration: BoxDecoration(
-        color: colors.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(10),
+        color: tokens.sheet.withValues(alpha: 0.9),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: tokens.outline.withValues(alpha: 0.8)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.science_outlined, size: 12, color: colors.onSurfaceVariant),
-          const SizedBox(width: 4),
+          Icon(Icons.science_outlined, size: 13, color: tokens.mutedInk),
+          const SizedBox(width: HermesSpace.xs),
           Text(
             'Date demo',
-            style: Theme.of(context)
-                .textTheme
-                .labelSmall
-                ?.copyWith(color: colors.onSurfaceVariant),
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: tokens.ink,
+                  fontWeight: FontWeight.w600,
+                ),
           ),
         ],
       ),

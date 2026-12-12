@@ -141,15 +141,25 @@ class HermesRadius {
   static const double field = 26;
 }
 
-/// Durations. Motion answers something: a tap, a page, a new mood.
+/// Durations and curves. Motion answers something: a tap, a page, a new mood.
 class HermesMotion {
   HermesMotion._();
 
+  static const press = Duration(milliseconds: 140);
   static const quick = Duration(milliseconds: 200);
   static const page = Duration(milliseconds: 350);
 
+  /// Short stagger step between entering sections or cards.
+  static const stagger = Duration(milliseconds: 45);
+
   /// The sky changing with the mascot's state.
   static const mood = Duration(milliseconds: 600);
+
+  /// Crisp ease-out for entrances and tactile interactions.
+  static const Curve easeOut = Cubic(0.23, 1, 0.32, 1);
+
+  /// Smooth acceleration/deceleration for on-screen morphs.
+  static const Curve easeInOut = Cubic(0.77, 0, 0.175, 1);
 }
 
 // ------------------------------------------------------------------- skies
@@ -244,7 +254,8 @@ ThemeData buildHermesTheme({Brightness brightness = Brightness.light}) {
       surfaceTintColor: Colors.transparent,
       titleTextStyle: headline(size: 22).copyWith(color: tokens.ink),
     ),
-    // Restrained: a soft lavender-tinted shadow, not the default grey one.
+    // Restrained: a soft lavender-tinted shadow and a hairline outline so cards
+    // separate cleanly from both cream day sheets and deep night surfaces.
     cardTheme: CardThemeData(
       elevation: 1,
       shadowColor: tokens.accent.withValues(alpha: 0.35),
@@ -252,13 +263,27 @@ ThemeData buildHermesTheme({Brightness brightness = Brightness.light}) {
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(HermesRadius.card),
+        side: BorderSide(color: tokens.outline.withValues(alpha: 0.75)),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size(64, 52),
         shape: const StadiumBorder(),
-        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        textStyle: text.labelLarge?.copyWith(fontSize: 16, fontWeight: FontWeight.w600),
+      ),
+    ),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: tokens.action,
+      foregroundColor: tokens.onAction,
+      elevation: 0,
+      focusElevation: 0,
+      hoverElevation: 0,
+      highlightElevation: 0,
+      shape: const StadiumBorder(),
+      extendedTextStyle: text.labelLarge?.copyWith(
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
       ),
     ),
     chipTheme: ChipThemeData(
@@ -266,7 +291,27 @@ ThemeData buildHermesTheme({Brightness brightness = Brightness.light}) {
       side: BorderSide(color: tokens.outline),
       selectedColor: tokens.accent.withValues(alpha: 0.45),
       backgroundColor: cardColor,
-      labelStyle: TextStyle(color: tokens.ink, fontWeight: FontWeight.w600),
+      labelStyle: text.labelLarge?.copyWith(
+        color: tokens.ink,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+    dividerTheme: DividerThemeData(
+      color: tokens.outline.withValues(alpha: 0.75),
+      thickness: 1,
+      space: 1,
+    ),
+    progressIndicatorTheme: ProgressIndicatorThemeData(
+      color: tokens.action,
+      linearTrackColor: tokens.outline.withValues(alpha: 0.45),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: tokens.ink,
+      contentTextStyle: text.bodyMedium?.copyWith(color: tokens.sheet),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(HermesRadius.card),
+      ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
@@ -291,6 +336,17 @@ ThemeData buildHermesTheme({Brightness brightness = Brightness.light}) {
       backgroundColor: cardColor,
       indicatorColor: tokens.accent.withValues(alpha: 0.45),
       elevation: 0,
+      iconTheme: WidgetStateProperty.resolveWith((states) {
+        final selected = states.contains(WidgetState.selected);
+        return IconThemeData(color: selected ? tokens.ink : tokens.mutedInk);
+      }),
+      labelTextStyle: WidgetStateProperty.resolveWith((states) {
+        final selected = states.contains(WidgetState.selected);
+        return text.labelMedium?.copyWith(
+          color: selected ? tokens.ink : tokens.mutedInk,
+          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+        );
+      }),
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: tokens.sheet,
