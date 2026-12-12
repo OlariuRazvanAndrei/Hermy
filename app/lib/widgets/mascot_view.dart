@@ -222,6 +222,10 @@ class _MascotViewState extends State<MascotView> with TickerProviderStateMixin {
     final size = widget.size;
     final animate = _canAnimate;
     final expression = _expression;
+    // Sad and sleepy have no thinking/listening/talking pictures: the
+    // reaction is acted out with motion and a small drawing instead.
+    final moodOnly = mascotAsset(widget.state, expression) ==
+        mascotAsset(widget.state, MascotExpression.normal);
     final asset = mascotAsset(
       widget.state,
       expression,
@@ -229,12 +233,20 @@ class _MascotViewState extends State<MascotView> with TickerProviderStateMixin {
       mouthOpen: animate && _mouthOpenAt(t),
     );
     final breath = animate ? sin(t * 4 * pi) : 0.0;
-    final hop = animate ? _hopAt(t) : 0.0;
-    final tilt = switch (expression) {
+    var hop = animate ? _hopAt(t) : 0.0;
+    var tilt = switch (expression) {
       MascotExpression.thinking => 0.05 + sin(t * 2 * pi) * 0.015,
       MascotExpression.listening => -0.04,
       _ => 0.0,
     };
+    if (animate && moodOnly && expression == MascotExpression.listening) {
+      // Slow nods: "I'm listening".
+      tilt -= max(0.0, sin(t * 6 * pi)) * 0.06;
+    }
+    if (animate && moodOnly && expression == MascotExpression.talking) {
+      // A small bounce on every syllable.
+      hop = max(hop, _mouthOpenAt(t) ? 0.08 : 0.0);
+    }
 
     Widget image = Image.asset(
       asset,
@@ -249,8 +261,13 @@ class _MascotViewState extends State<MascotView> with TickerProviderStateMixin {
     }
     return CustomPaint(
       painter: _MascotExtrasPainter(state: widget.state, time: t, hop: hop, front: false),
-      foregroundPainter:
-          _MascotExtrasPainter(state: widget.state, time: t, hop: hop, front: true),
+      foregroundPainter: _MascotExtrasPainter(
+        state: widget.state,
+        time: t,
+        hop: hop,
+        front: true,
+        thoughtBubble: moodOnly && expression == MascotExpression.thinking,
+      ),
       child: Transform.translate(
         offset: Offset(0, -hop * size * 0.12),
         child: Transform(
@@ -309,6 +326,7 @@ class _MascotExtrasPainter extends CustomPainter {
     required this.time,
     required this.hop,
     required this.front,
+    this.thoughtBubble = false,
   });
 
   final MascotState state;
@@ -316,10 +334,17 @@ class _MascotExtrasPainter extends CustomPainter {
   final double hop;
   final bool front;
 
+  /// Thinking, for moods that have no thinking picture.
+  final bool thoughtBubble;
+
   @override
   void paint(Canvas canvas, Size size) {
     if (!front) {
       _shadow(canvas, size);
+      return;
+    }
+    if (thoughtBubble) {
+      _thought(canvas, size);
     } else if (state == MascotState.excited) {
       _sparkles(canvas, size);
     } else if (state == MascotState.sleepy) {
@@ -361,6 +386,41 @@ class _MascotExtrasPainter extends CustomPainter {
     }
   }
 
+  /// A small cloud above the head with three dots appearing one by one,
+  /// like "...". Two little circles lead from the head to the cloud.
+  void _thought(Canvas canvas, Size size) {
+    final bubble = Paint()..color = Colors.white.withValues(alpha: 0.95);
+    final outline = Paint()
+      ..color = const Color(0xFF7A5A43)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = size.width * 0.008;
+    final lift = -hop * size.height * 0.12;
+    for (final (x, y, r) in const [(0.66, 0.2, 0.018), (0.72, 0.13, 0.028)]) {
+      final center = Offset(size.width * x, size.height * y + lift);
+      canvas.drawCircle(center, size.width * r, bubble);
+      canvas.drawCircle(center, size.width * r, outline);
+    }
+    final cloud = RRect.fromRectAndRadius(
+      Rect.fromCenter(
+        center: Offset(size.width * 0.84, size.height * 0.05 + lift),
+        width: size.width * 0.26,
+        height: size.width * 0.12,
+      ),
+      Radius.circular(size.width * 0.06),
+    );
+    canvas.drawRRect(cloud, bubble);
+    canvas.drawRRect(cloud, outline);
+    final dots = (time * 8).floor() % 4; // 0, 1, 2, 3 dots, then again
+    final dot = Paint()..color = const Color(0xFF7A5A43);
+    for (var index = 0; index < dots; index++) {
+      canvas.drawCircle(
+        Offset(size.width * (0.79 + index * 0.05), size.height * 0.05 + lift),
+        size.width * 0.012,
+        dot,
+      );
+    }
+  }
+
   /// Three "z"s rising from the head and fading, one after the other.
   void _sleepyZs(Canvas canvas, Size size) {
     for (var index = 0; index < 3; index++) {
@@ -384,5 +444,8 @@ class _MascotExtrasPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_MascotExtrasPainter oldDelegate) =>
-      oldDelegate.time != time || oldDelegate.hop != hop || oldDelegate.state != state;
+      oldDelegate.time != time ||
+      oldDelegate.hop != hop ||
+      oldDelegate.state != state ||
+      oldDelegate.thoughtBubble != thoughtBubble;
 }
