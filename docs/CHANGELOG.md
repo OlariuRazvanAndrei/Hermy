@@ -3,6 +3,10 @@
 O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 `## AAAA-LL-ZZ – titlu (PR #, issue #)` → ce s-a schimbat → **De știut** pentru ceilalți.
 
+## 2026-12-12 – Stil de cod comun (branch docs/code-style)
+- Secțiune nouă „Stil de cod” în `AGENTS.md`: denumiri, structura de foldere și reguli JSON pentru Dart/Flutter și Python/FastAPI.
+- **De știut:** toți agenții o citesc automat (prin `CLAUDE.md`). Backend-ul folosește exact câmpurile `snake_case` din `docs/api-contract.md`.
+
 ## 2026-12-12 – HttpApiService aliniat cu ApiService (branch feature/real-api, #19)
 - Adăugate getterele `isSimulated` (`false`) și `screenTimeIsSimulated` (`false`) în `HttpApiService`, identice ca semnătură cu `ApiService`.
 - Verificate toate cele 11 metode publice de instanță față de `ApiService` și `docs/api-contract.md` (semnături identice) + test unitar (35/35 trecute).
