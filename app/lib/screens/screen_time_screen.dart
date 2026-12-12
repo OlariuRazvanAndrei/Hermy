@@ -11,6 +11,8 @@ import '../services/notification_service.dart';
 import '../services/nudge_rules.dart';
 import '../services/screen_time_service.dart';
 import '../widgets/demo_label.dart';
+import '../widgets/error_view.dart';
+import '../widgets/loading_view.dart';
 import '../widgets/stat_card.dart';
 import '../widgets/usage_access_view.dart';
 
@@ -123,7 +125,7 @@ class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
 
   Widget _body() {
     if (_access == null && !_syncFailed) {
-      return const Center(child: CircularProgressIndicator());
+      return const LoadingView();
     }
     if (_access == UsageAccess.denied && !_skipped) {
       return UsageAccessView(
@@ -135,11 +137,11 @@ class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
       future: _dataFuture,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return Center(child: Text('Eroare: ${snapshot.error}'));
+          return ErrorView(error: snapshot.error, onRetry: _sync);
         }
         // While reloading, keep the old numbers on screen instead of a spinner.
         if (!snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
+          return const LoadingView();
         }
         return _content(snapshot.data!);
       },
@@ -159,7 +161,7 @@ class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        if (isDemo) _demoBanner(),
+        if (isDemo || _access == UsageAccess.denied) _sourceBanner(isDemo),
         if (_syncFailed)
           const Padding(
             padding: EdgeInsets.only(bottom: 8),
@@ -205,13 +207,14 @@ class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
     );
   }
 
-  /// Small label; with a way to turn on the real data when access is missing.
-  Widget _demoBanner() {
+  /// "Date demo" while the numbers are simulated, and a way to turn on the
+  /// real measurement while access is missing (with the real backend too).
+  Widget _sourceBanner(bool isDemo) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
         children: [
-          const DemoLabel(),
+          if (isDemo) const DemoLabel(),
           if (_access == UsageAccess.denied) ...[
             const Spacer(),
             TextButton(

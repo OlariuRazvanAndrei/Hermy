@@ -5,6 +5,8 @@ import '../config.dart';
 import '../models/stats.dart';
 import '../services/api_service.dart';
 import '../widgets/demo_label.dart';
+import '../widgets/error_view.dart';
+import '../widgets/loading_view.dart';
 import '../widgets/mascot_view.dart';
 import '../widgets/stat_card.dart';
 
@@ -61,10 +63,10 @@ class _HomeScreenState extends State<HomeScreen> {
         future: _statsFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
+            return const LoadingView();
           }
           if (snapshot.hasError) {
-            return Center(child: Text('Eroare: ${snapshot.error}'));
+            return ErrorView(error: snapshot.error, onRetry: _reload);
           }
           final stats = snapshot.data!;
           return RefreshIndicator(

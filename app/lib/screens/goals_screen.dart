@@ -4,6 +4,8 @@ import '../models/checkin.dart';
 import '../models/goal.dart';
 import '../services/api_service.dart';
 import '../services/screen_time_service.dart' show romaniaDay;
+import '../widgets/error_view.dart';
+import '../widgets/loading_view.dart';
 
 /// The goals list. The add/edit form and the richer check-in flow belong to
 /// another role; this screen only shows the data and the manual check-in button,
@@ -22,6 +24,14 @@ class _GoalsScreenState extends State<GoalsScreen> {
   void initState() {
     super.initState();
     _goalsFuture = ApiService.instance.getGoals();
+    // Kept alive in the IndexedStack: the mascot may add or edit goals in chat.
+    ApiService.instance.dataVersion.addListener(_reload);
+  }
+
+  @override
+  void dispose() {
+    ApiService.instance.dataVersion.removeListener(_reload);
+    super.dispose();
   }
 
   void _reload() {
@@ -41,7 +51,6 @@ class _GoalsScreenState extends State<GoalsScreen> {
       ));
       if (!mounted) return;
       messenger.showSnackBar(SnackBar(content: Text(saved.aiReply ?? 'Bifat.')));
-      _reload();
     } catch (_) {
       if (!mounted) return;
       messenger.showSnackBar(
@@ -67,10 +76,10 @@ class _GoalsScreenState extends State<GoalsScreen> {
         future: _goalsFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
+            return const LoadingView();
           }
           if (snapshot.hasError) {
-            return Center(child: Text('Eroare: ${snapshot.error}'));
+            return ErrorView(error: snapshot.error, onRetry: _reload);
           }
           final goals = snapshot.data!;
           if (goals.isEmpty) {
