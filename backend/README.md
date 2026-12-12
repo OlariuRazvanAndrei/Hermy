@@ -6,7 +6,7 @@ Contractul JSON (ce primește și ce întoarce fiecare endpoint): `docs/api-cont
 ```bash
 cd backend
 python -m venv .venv
-# Windows: .venv\Scripts\activate    Linux/Mac: source .venv/bin/activate
+# Windows (PowerShell): .\.venv\Scripts\Activate.ps1   Linux/Mac: source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
@@ -62,6 +62,7 @@ Token invalid → 401 „Sesiunea a expirat”.
 - Deploy (Render/Railway): comanda de start va fi `uvicorn main:app --host 0.0.0.0 --port $PORT`, cu root `backend/`.
 
 ## Capcane
+- PowerShell: dacă `Activate.ps1` dă „running scripts is disabled”: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. Dacă dă „could not be loaded”, nu ești în `backend/` sau `.venv` nu s-a creat (`python -m venv .venv`).
 - Pe Windows, fusul orar `Europe/Bucharest` are nevoie de pachetul `tzdata` (e în `requirements.txt`).
 - `/goals/` cu `/` la final dă redirect 307; aplicația folosește `/goals`.
 - Id-urile sunt numere în Supabase, dar ies ca string (`"1"`) în JSON, cum cere aplicația.
