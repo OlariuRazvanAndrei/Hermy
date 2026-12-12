@@ -11,6 +11,7 @@ const List<String> kDefaultScrollApps = [
   'com.google.android.youtube', // Shorts live inside the YouTube app
   'com.zhiliaoapp.musically', // TikTok
   'com.ss.android.ugc.trill', // TikTok (other regions)
+  'com.zhiliaoapp.musically.go', // TikTok Lite
   'com.facebook.katana',
   'com.snapchat.android',
   'com.twitter.android',
