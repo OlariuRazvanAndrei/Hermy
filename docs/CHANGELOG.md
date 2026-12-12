@@ -3,6 +3,12 @@
 O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 `## AAAA-LL-ZZ – titlu (PR #, issue #)` → ce s-a schimbat → **De știut** pentru ceilalți.
 
+## 2026-12-12 – APK-uri instalabile și pre-release v0.1-hackathon (branch chore/release-apk)
+- Construite două APK-uri release din `origin/dev`: `hermes-demo.apk` (49,1 MB, `DEMO=true`) și `hermes-live.apk` (49,2 MB, `API_URL=https://hermes-api-ijen.onrender.com`), publicate ca GitHub pre-release [`v0.1-hackathon`](https://github.com/OlariuRazvanAndrei/hermes-hackathon/releases/tag/v0.1-hackathon) („Hermes – build hackathon”).
+- Verificat `app/android/app/build.gradle.kts` (folosește deja `signingConfigs.getByName("debug")` pentru `release`, fără modificări necesare); adăugat `release/` în `.gitignore` ca APK-urile să nu ajungă în git.
+- Adăugată secțiunea „APK pentru instalare” în `app/README.md` (link Releases, diferența demo/live, pașii de instalare și permisiuni Android 13+).
+- **De știut:** APK-urile sunt semnate cu cheia debug (doar pentru hackathon) și împart același `applicationId` (`com.hermes.hermes_app`); la instalarea pe Android 13+ trebuie permis „Instalare din surse necunoscute” și „Allow restricted settings” înainte de Usage access.
+
 ## 2026-12-12 – Script de seed date demo prin API (branch feature/seed-demo)
 - `scripts/seed_demo.py`: încarcă datele demo pe 14 zile din `demo_data.dart` (ora României, `Europe/Bucharest`) în orice backend Hermes exclusiv prin endpoint-urile din contract (`POST /goals`, `POST /checkin`, `POST /screen-time`, fără acces direct la Supabase), folosind doar biblioteca standard Python 3.
 - Opțiuni `--base-url` (implicit `https://hermes-api-ijen.onrender.com`) și `--reset` (`DELETE /goals/{id}`), timeout 60 s pe prima cerere (`GET /health`, mesaj „Se trezește serverul…”) și rezumat `GET /stats` la final.
