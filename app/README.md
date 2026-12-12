@@ -57,6 +57,7 @@ lib/
     nudge_rules.dart             reguli pure pentru nudge-uri (80% / 100%, ore de liniște)
     notification_service.dart    wrapper generic flutter_local_notifications + alreadySent
     nudge_background_service.dart  task periodic la 15 min (workmanager) + cache local goluri
+    scroll_timer_service.dart    cronometrul anti-scroll (canalul `hermes/scroll_timer` spre ScrollTimerService.kt)
     auth_service.dart            login Supabase (email + parolă), accessToken pentru backend
     onboarding_service.dart      „onboarding văzut” salvat pe telefon
     daily_checkin_service.dart   notificarea zilnică de la mascotă (programare pe 7 zile, ora din setări)
@@ -115,6 +116,15 @@ Ecranele apelează mereu `ApiService.instance` (semnături neschimbate); sursa d
 - **Cum testezi pe telefon:**
   1. **Demo rapid (imediat):** `flutter run --dart-define=DEMO=true` (sau orice build debug) → tab **Screen time** → **long press** pe cardul limitei (`Max 60 min Instagram`) → vibrație ușoară + notificare imediată (forțează pragul „aproape” pe 42/60 min și ignoră orele de liniște / `alreadySent`). Pe Android 13+, acceptă popup-ul de permisiune notificări la prima încercare.
   2. **Automat pe date reale:** `flutter run` (fără `DEMO=true`), cu **Usage access** acordat și o limită setată → la deschidere, revenire în prim-plan sau refresh (sau la ~15 min din fundal) apare notificarea o singură dată per prag pe zi.
+
+## Cronometrul anti-scroll
+- **Ce face:** când e deschisă una dintre aplicațiile de scroll (Instagram, YouTube cu tot cu Shorts, TikTok și TikTok Lite, Facebook, Snapchat, X, Reddit, plus aplicația oricărui gol `screen_limit`), apare în colțul ecranului un ceas mic, semi-transparent, care numără cât stai acolo („04:32 pe Instagram”). După 10 minute devine Caramel. Ieșirile scurte (o notificare, sub 30 s) nu resetează ceasul; o pauză mai lungă îl pornește de la zero. Cu ecranul stins nu numără.
+- **Mutare:** îl tragi cu degetul oriunde; la eliberare se lipește de marginea cea mai apropiată și poziția rămâne salvată.
+- **Pornire:** tab **Screen time** → **Cronometru anti-scroll** → comutatorul. Prima dată trimite în **Setări → Afișare peste alte aplicații** pentru `hermes_app`; la revenire pornește singur. Are nevoie și de **Usage access** (același ca pentru screen time).
+- **Cum e făcut:** `android/.../ScrollTimerService.kt` este un foreground service (notificare silențioasă „Hermi ține ceasul”, tip `specialUse`) care la fiecare secundă citește din `UsageStatsManager` ce aplicație e în față și desenează ceasul cu `WindowManager` (`TYPE_APPLICATION_OVERLAY`). Nu vede ce e pe ecran, doar numele aplicației. Shorts nu se poate separa de restul YouTube fără un serviciu de accesibilitate, deci se numără tot YouTube-ul.
+- **Flutter:** `services/scroll_timer_service.dart` (start/stop/permisiune prin `MethodChannel('hermes/scroll_timer')` din `MainActivity.kt`; „pornit” salvat în `shared_preferences`) și `widgets/scroll_timer_card.dart`. La fiecare încărcare a ecranului Screen time, dacă era pornit, îl repornește cu lista actualizată de aplicații.
+- **Cum testezi:** pornește comutatorul, deschide Instagram sau YouTube → ceasul apare în colț în ~1 s; trage-l în altă parte; închide aplicația → dispare. Merge și cu `DEMO=true` (e nativ, nu folosește datele demo).
+- **Xiaomi / MIUI:** pe lângă „Afișare peste alte aplicații”, poate cere și **Setări → Aplicații → hermes_app → Alte permisiuni → Afișare ferestre pop-up în fundal**.
 
 ## Mascota (R2)
 - **Design:** mascota stă în „habitatul” ei (`widgets/mascot_habitat.dart`): un cer care e starea ei (`excited` soare, `happy` senin, `neutral` pal, `sad` înnorat, `sleepy` noapte cu lună) și un deal. Când se schimbă starea, se schimbă vremea. E singurul element „îndrăzneț”; restul interfeței e simplu.
