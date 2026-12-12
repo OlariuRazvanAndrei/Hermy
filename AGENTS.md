@@ -42,6 +42,29 @@ Stările mascotei: `happy`, `sad`, `neutral`, `excited`, `sleepy`.
 - **Timp investit în tine** = suma minutelor din golurile `activity` bifate. Declarat.
 - Cele două metrici **nu se adună** niciodată. Mascota le poate menționa împreună în text.
 
+## Stil de cod (toți agenții, toate rolurile)
+Scop: codul arată ca scris de o singură persoană și îl poți explica juriului. Copiază stilul fișierelor existente.
+
+**Comun**
+- Cod, nume, comentarii, commit-uri: **engleză**. Textele afișate userului și `detail` din erori: **română**.
+- Nume care spun ce fac (`getStats`, `current_streak`), fără prescurtări (`g`, `tmp`, `data2`). Funcții scurte, un singur rol.
+- Comentezi **de ce**, nu ce. Fără cod comentat lăsat în urmă, fără `print` de debug în PR.
+
+**Dart / Flutter (`app/`)**
+- Fișiere `snake_case.dart` (`goal_card.dart`); clase și enum-uri `PascalCase`; variabile, funcții, valori de enum `camelCase`; private cu `_`.
+- Un ecran per fișier în `screens/` (`XxxScreen`), widget-uri refolosibile în `widgets/`, modele în `models/`, tot ce e I/O în `services/`.
+- Import `package:material_ui/material_ui.dart`, NU `flutter/material.dart`. Importurile din proiect: relative (`../models/goal.dart`).
+- Modele imutabile (`final`, constructor `const`) cu `fromJson` / `toJson`. Cheile JSON în `snake_case`, conversia se face doar acolo (`userId` ↔ `user_id`).
+- `const` unde se poate, `setState` / `ChangeNotifier` pentru stare. `flutter analyze` fără erori înainte de PR.
+
+**Python / FastAPI (`backend/`)**
+- PEP 8: fișiere, funcții, variabile `snake_case`; clase `PascalCase`; constante `UPPER_CASE`. Indentare 4 spații.
+- Type hints pe toate funcțiile (`def get_goal(goal_id: str) -> Goal:`). Modelele Pydantic în `models.py`.
+- Un router per resursă în `routers/` (`goals.py`, `checkins.py`, `stats.py`, `screen_time.py`, `chat.py`), fiecare cu `APIRouter(prefix=..., tags=[...])`.
+- Routerele sunt subțiri: validare + apel în `services/`. Logica și accesul la Supabase stau doar în `services/`.
+- Câmpurile JSON sunt **exact** cele din `docs/api-contract.md` (`snake_case`, aceleași nume ca în modelele Flutter și în tabele). Fără alias-uri `camelCase`.
+- Erori cu `HTTPException(status_code=..., detail="mesaj în română")`; config doar din variabile de mediu.
+
 ## Git
 - Lucrezi pe `feature/<ce-faci>`, pornit din `dev`. PR spre `dev`. Niciodată direct pe `main`.
 - Commit-uri mici, format: `feat: ...`, `fix: ...`, `docs: ...`, `refactor: ...`, `chore: ...`
