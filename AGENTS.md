@@ -31,7 +31,7 @@ Planul complet: `docs/plan.md`. Task-urile: issue-urile din repo (prefix `[R1]`�
 ## Modelul de date (Supabase) – nu-l schimba fără acordul echipei
 - `goals`: id, user_id, title, **type** (`activity` | `screen_limit`), **minutes** (durata activității sau limita), **app** (doar la `screen_limit`, ex: `com.instagram.android`), target, unit, start_date, end_date
 - `checkins`: id, goal_id, date, done, note, ai_reply
-- `screen_time`: user_id, date, app, minutes
+- `screen_time`: user_id, date, app, app_label (numele afișat, ex: `Instagram`; poate fi null), minutes
 
 Stările mascotei: `happy`, `sad`, `neutral`, `excited`, `sleepy`.
 

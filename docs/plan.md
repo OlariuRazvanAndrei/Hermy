@@ -27,7 +27,7 @@ Mascota le leagă în text: „Săptămâna asta ai luat înapoi 6 ore de la tel
 **Modelul de date** (sursa de adevăr: `AGENTS.md`):
 - `goals`: id, user_id, title, type (activity | screen_limit), minutes, app, target, unit, start_date, end_date
 - `checkins`: id, goal_id, date, done, note, ai_reply
-- `screen_time`: user_id, date, app, minutes
+- `screen_time`: user_id, date, app, app_label (poate fi null), minutes
 
 Opțional: nudge-uri când treci de o limită pe aplicațiile alese (cer verificări în fundal pe Android, riscant).
 
