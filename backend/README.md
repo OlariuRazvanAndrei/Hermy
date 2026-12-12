@@ -22,7 +22,7 @@ uvicorn main:app --reload            # din backend/
 ## Conectarea la Supabase
 1. Supabase → proiectul → **SQL Editor** → lipești `supabase/schema.sql` → **Run** (o singură dată).
 2. **Project Settings → API**: copiezi `Project URL` și cheia **`service_role`** (nu `anon`).
-3. În rădăcina repo-ului: `cp .env.example .env`, completezi `SUPABASE_URL` și `SUPABASE_KEY`.
+3. `cp .env.example .env` în rădăcina repo-ului **sau** în `backend/` (merg ambele; dacă există amândouă, `backend/.env` are prioritate), completezi `SUPABASE_URL` și `SUPABASE_KEY`.
 4. Repornești `uvicorn`. Mesajul „using the in-memory database” nu mai trebuie să apară.
 
 Cheia `service_role` ocolește regulile de securitate (RLS), de aceea stă **doar** în backend
