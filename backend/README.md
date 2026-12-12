@@ -62,6 +62,7 @@ Token invalid → 401 „Sesiunea a expirat”.
 - Deploy (Render/Railway): comanda de start va fi `uvicorn main:app --host 0.0.0.0 --port $PORT`, cu root `backend/`.
 
 ## Capcane
+- Windows cu MSYS2 (`C:\msys64\...\python.exe`): `python` nu are pip și nu poate instala `pydantic`. Instalează Python 3.13 de pe python.org și folosește `py -3.13 -m venv .venv`.
 - PowerShell: dacă `Activate.ps1` dă „running scripts is disabled”: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. Dacă dă „could not be loaded”, nu ești în `backend/` sau `.venv` nu s-a creat (`python -m venv .venv`).
 - Pe Windows, fusul orar `Europe/Bucharest` are nevoie de pachetul `tzdata` (e în `requirements.txt`).
 - `/goals/` cu `/` la final dă redirect 307; aplicația folosește `/goals`.
