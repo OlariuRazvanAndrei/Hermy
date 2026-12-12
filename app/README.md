@@ -100,7 +100,16 @@ Ecranele apelează mereu `ApiService.instance` (semnături neschimbate); sursa d
 
 ## Nudge-uri la limită (#31)
 - **Reguli (`nudge_rules.dart`):** doar goluri `screen_limit` cu `app` setat; prag „aproape” la `≥80%`, prag „depășit” la `≥100%`; max 1 nudge/gol/prag/zi (ora României, chei `goalId|prag|yyyy-MM-dd` persistate în `shared_preferences`); ore de liniște `23:00–08:00` (ora României); mesaje locale fără AI, cu alternativă din golurile `activity` nebifate azi (altfel „o plimbare”).
-- **Notificări (`notification_service.dart`):** canal Android `nudges` („Nudge-uri de la mascotă”), permisiune `POST_NOTIFICATIONS` pe Android 13+. `NotificationService.instance.show(title:, body:, id:, channelId:, channelName:)` e generic și refolosibil de R2 pentru notificarea zilnică (#6).
+- **Notificări (`notification_service.dart`):** canal Android `nudges` („Nudge-uri de la mascotă”), permisiune `POST_NOTIFICATIONS` pe Android 13+. `NotificationService.instance.show(title:, body:, id:, channelId:, channelName:)` e generic și refolosibil de R2 pentru notificarea zilnică (#6). Toate notificările au aceeași înfățișare:
+  - în bara de stare, un cap de hamster alb (`res/drawable-*/ic_stat_hermi.png`);
+  - antetul colorat petrol (`kNotificationColor`);
+  - în dreapta, Hermi care face cu mâna (`res/drawable-nodpi/hermi_notification.png`).
+  
+  Cele două imagini sunt păstrate în release prin `res/raw/keep.xml`, pentru că sunt folosite doar din Dart.
+- **Iconița și splash-ul (`android/app/src/main/res/`):**
+  - **Iconița:** adaptive icon, Hermi pe mentă (`mipmap-anydpi-v26/ic_launcher.xml`, `mipmap-*/ic_launcher_foreground.png`, culoarea `ic_launcher_background`), plus stratul monocrom pentru iconițele tematice.
+  - **Splash:** crem, sau petrol în dark mode. Înainte de Android 12: `drawable*/launch_background.xml` + `splash_hermi`. De la Android 12: `values-v31` + `splash_icon`.
+  - **Altă imagine:** păstrezi numele fișierului.
 - **Fundal (`nudge_background_service.dart`):** `workmanager` la 15 min (doar în afara modului demo), citește screen time-ul de azi și golurile salvate local în `shared_preferences` la fiecare `getGoals()`.
 - **Cum testezi pe telefon:**
   1. **Demo rapid (imediat):** `flutter run --dart-define=DEMO=true` (sau orice build debug) → tab **Screen time** → **long press** pe cardul limitei (`Max 60 min Instagram`) → vibrație ușoară + notificare imediată (forțează pragul „aproape” pe 42/60 min și ignoră orele de liniște / `alreadySent`). Pe Android 13+, acceptă popup-ul de permisiune notificări la prima încercare.

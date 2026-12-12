@@ -1,0 +1,15 @@
+## 2026-12-12 – Iconița aplicației, splash și notificări cu Hermi (branch feature/app-icon-splash)
+- **Iconița aplicației:** Hermi cu lăstarul, pe fundal mentă (`#DEF2E9`). E adaptive icon pe Android 8+ (`mipmap-anydpi-v26/ic_launcher.xml`): stratul de desen e în `mipmap-*/ic_launcher_foreground.png`, fundalul e culoarea `ic_launcher_background`. Pentru Android 13+ cu iconițe tematice există un strat monocrom (`ic_launcher_monochrome`, un cap de hamster simplu). `mipmap-*/ic_launcher.png` rămâne pentru Android mai vechi.
+- **Splash:** Hermi pe fundal crem; în dark mode, pe petrol.
+  - Înainte de Android 12: `drawable*/launch_background.xml` + `splash_hermi`.
+  - De la Android 12: `values-v31` / `values-night-v31` (`windowSplashScreenBackground` + `splash_icon`).
+  - Înainte era alb, cu logo-ul Flutter.
+- **Notificări** (`notification_service.dart`):
+  - Iconița din bara de stare e un cap de hamster alb (`drawable-*/ic_stat_hermi`). Înainte era iconița aplicației, pe care Android o afișa ca pătrat alb.
+  - Antetul notificării e colorat petrol (`kNotificationColor`).
+  - În dreapta notificării apare Hermi care face cu mâna (`drawable-nodpi/hermi_notification.png`, `kNotificationPicture`).
+- `res/raw/keep.xml` păstrează în build-ul release imaginile folosite doar din Dart (`ic_stat_hermi`, `hermi_notification`).
+- **De știut:**
+  - Toți: nu se schimbă nimic în ecrane și nici API-ul. Testat pe telefon (Xiaomi, release, backend live): iconița, notificarea de check-in cu poza și culoarea.
+  - Numele de sub iconiță e încă `hermes_app` (`android:label` din `AndroidManifest.xml`). Se poate schimba în „Hermes” într-un PR separat.
+  - Altă imagine: păstrezi numele fișierului. Mărimi: `ic_launcher_foreground` 108dp, cu desenul în zona sigură de 66dp; `ic_stat_hermi` 24dp, alb pe transparent; `hermi_notification` 256×256.
