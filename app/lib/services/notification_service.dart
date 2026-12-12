@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 import '../models/json_utils.dart';
 import 'nudge_rules.dart';
@@ -29,6 +32,13 @@ class NotificationService {
       FlutterLocalNotificationsPlugin();
   bool _initialized = false;
 
+  /// Payloads of notifications the user tapped while the app was running.
+  final StreamController<String?> _taps = StreamController.broadcast();
+
+  /// The app listens here to open the right screen (e.g. the daily check-in
+  /// opens the chat). For a tap that started the app, see [launchPayload].
+  Stream<String?> get taps => _taps.stream;
+
   /// Optional test hook so widget/unit tests can intercept shown notifications
   /// without needing a real Android NotificationManager.
   @visibleForTesting
@@ -50,7 +60,11 @@ class NotificationService {
       const settings = InitializationSettings(
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
       );
-      await _plugin.initialize(settings: settings);
+      await _plugin.initialize(
+        settings: settings,
+        onDidReceiveNotificationResponse: (response) =>
+            _taps.add(response.payload),
+      );
       final android = _plugin.resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin>();
       await android?.createNotificationChannel(
@@ -125,6 +139,76 @@ class NotificationService {
       // Safe no-op in tests.
     } on Error {
       // Platform plugin was not registered (e.g. unit/widget tests).
+    }
+  }
+
+  /// Shows a notification at [at] (any time zone; stored as UTC), even if the
+  /// app is closed. Inexact on purpose: exact alarms need an extra permission
+  /// on Android 14+, and a reminder a few minutes late is fine.
+  Future<void> scheduleAt({
+    required int id,
+    required DateTime at,
+    required String title,
+    required String body,
+    required String channelId,
+    required String channelName,
+    String? channelDescription,
+    String? payload,
+  }) async {
+    if (!_isAndroid || onShowForTest != null) return;
+    await init();
+    try {
+      await _plugin.zonedSchedule(
+        id: id,
+        scheduledDate: tz.TZDateTime.from(at.toUtc(), tz.UTC),
+        title: title,
+        body: body,
+        payload: payload,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+            channelId,
+            channelName,
+            channelDescription: channelDescription,
+            importance: Importance.high,
+            priority: Priority.high,
+          ),
+        ),
+      );
+    } on MissingPluginException {
+      // Safe no-op in tests.
+    } on PlatformException catch (e) {
+      debugPrint('Could not schedule notification $id: $e');
+    } on Error {
+      // Platform plugin was not registered (e.g. unit/widget tests).
+    }
+  }
+
+  /// Removes a shown or scheduled notification. Unknown ids are ignored.
+  Future<void> cancel(int id) async {
+    if (!_isAndroid || onShowForTest != null) return;
+    await init();
+    try {
+      await _plugin.cancel(id: id);
+    } on MissingPluginException {
+      // Safe no-op in tests.
+    } on Error {
+      // Platform plugin was not registered (e.g. unit/widget tests).
+    }
+  }
+
+  /// Payload of the notification that started the app, if one did.
+  Future<String?> launchPayload() async {
+    if (!_isAndroid) return null;
+    await init();
+    try {
+      final details = await _plugin.getNotificationAppLaunchDetails();
+      if (details == null || !details.didNotificationLaunchApp) return null;
+      return details.notificationResponse?.payload;
+    } on MissingPluginException {
+      return null;
+    } on Error {
+      return null;
     }
   }
 
