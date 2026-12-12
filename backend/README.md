@@ -87,6 +87,7 @@ Backend-ul este live la `https://hermes-api-ijen.onrender.com` (regiune **Frankf
 - Personalitatea e în `services/mascot.py` → `PERSONALITY` (Hermi, hamsterul cu lăstar). `MASCOT_NAME` trebuie să fie același cu `kMascotName` din `app/lib/config.dart` (un test verifică).
 - Check-in-ul întreabă de o singură activitate pe mesaj, cu o întrebare care se termină cu „?”, ca butoanele „Da” / „Nu” din chat să aibă un singur sens.
 - Testare fără telefon: `/docs` → `POST /chat` → „Try it out”. Erorile AI-ului apar doar în logul serverului.
+- Timpi (`services/ai.py`): max 25 s pe un apel, un retry dacă apelul expiră, max 50 s pe tot răspunsul (aplicația așteaptă 60 s). Gemini 3+ primește `thinkingConfig.thinkingLevel: "low"` (implicit e `medium`, prea lent pentru 2-3 propoziții); modelele `gemini-1`/`gemini-2` nu (dau 400). În log: `AI call timed out, retrying once`, apoi `timed out twice` sau `out of time` dacă tot pică.
 - Supabase: rulează din nou `supabase/schema.sql` (are tabelul nou `chat_messages`; `create table if not exists` nu strică nimic).
 
 ## Ce lipsește

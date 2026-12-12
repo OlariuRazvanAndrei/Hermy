@@ -13,6 +13,7 @@ Any failure (no network, bad key, quota, odd response) is raised as AiError; the
 import json
 import logging
 import os
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from functools import lru_cache
@@ -23,7 +24,14 @@ import httpx
 log = logging.getLogger(__name__)
 
 DEFAULT_MODELS = {"gemini": "gemini-3.5-flash", "claude": "claude-haiku-5-5"}
-REQUEST_TIMEOUT_SECONDS = 25  # the app waits 60 s for POST /chat, and the model may need 2-3 calls
+REQUEST_TIMEOUT_SECONDS = 25  # one call to the provider
+# All calls of one chat message together. The app gives up on POST /chat after 60 s, and the backend
+# still needs a few seconds for the database, so past this the mascot answers without the AI.
+TOTAL_TIMEOUT_SECONDS = 50
+MIN_CALL_SECONDS = 5  # not worth starting (or retrying) a call with less time than this left
+# Gemini 3 models think before answering, by default at "medium". A mascot's 2-3 sentences don't need it,
+# and slow thinking was what made calls time out. "low" exists on every Gemini 3 model; "minimal" only on some.
+GEMINI_THINKING_LEVEL = "low"
 MAX_TOOL_ROUNDS = 5  # stops a model that keeps calling tools forever
 MAX_OUTPUT_TOKENS = 1024
 
@@ -75,11 +83,13 @@ class GeminiClient:
         contents = [_gemini_text(turn.role, turn.text) for turn in history]
         contents.append(_gemini_text("user", user_text))
         declarations = [{"name": t.name, "description": t.description, "parameters": t.parameters} for t in tools]
+        deadline = _deadline()
 
         for _ in range(MAX_TOOL_ROUNDS):
             content = self._generate(
                 {"system_instruction": {"parts": [{"text": system}]}, "contents": contents,
-                 "tools": [{"functionDeclarations": declarations}]}
+                 "tools": [{"functionDeclarations": declarations}]},
+                deadline,
             )
             calls = [part["functionCall"] for part in content.get("parts", []) if "functionCall" in part]
             if not calls:
@@ -92,13 +102,18 @@ class GeminiClient:
     def complete_json(self, system: str, user_text: str) -> dict[str, Any]:
         content = self._generate(
             {"system_instruction": {"parts": [{"text": system}]}, "contents": [_gemini_text("user", user_text)],
-             "generationConfig": {"responseMimeType": "application/json"}}
+             "generationConfig": {"responseMimeType": "application/json"}},
+            _deadline(),
         )
         return _parse_json(_gemini_answer(content))
 
-    def _generate(self, body: dict[str, Any]) -> dict[str, Any]:
-        body.setdefault("generationConfig", {})["maxOutputTokens"] = MAX_OUTPUT_TOKENS
-        data = _post(self.URL.format(model=self.model), {"x-goog-api-key": self.api_key}, body)
+    def _generate(self, body: dict[str, Any], deadline: float) -> dict[str, Any]:
+        config = body.setdefault("generationConfig", {})
+        config["maxOutputTokens"] = MAX_OUTPUT_TOKENS
+        # Older models (gemini-2.x) reject thinkingLevel with HTTP 400, so only Gemini 3+ gets it.
+        if not self.model.startswith(("gemini-1", "gemini-2")):
+            config["thinkingConfig"] = {"thinkingLevel": GEMINI_THINKING_LEVEL}
+        data = _post(self.URL.format(model=self.model), {"x-goog-api-key": self.api_key}, body, deadline)
         try:
             return data["candidates"][0]["content"]
         except (KeyError, IndexError, TypeError) as error:  # e.g. blocked by the safety filter
@@ -139,9 +154,10 @@ class ClaudeClient:
         messages: list[dict[str, Any]] = [{"role": turn.role, "content": turn.text} for turn in history]
         messages.append({"role": "user", "content": user_text})
         tool_specs = [{"name": t.name, "description": t.description, "input_schema": t.parameters} for t in tools]
+        deadline = _deadline()
 
         for _ in range(MAX_TOOL_ROUNDS):
-            data = self._create({"system": system, "messages": messages, "tools": tool_specs})
+            data = self._create({"system": system, "messages": messages, "tools": tool_specs}, deadline)
             blocks = data.get("content", [])
             calls = [block for block in blocks if block.get("type") == "tool_use"]
             if data.get("stop_reason") != "tool_use" or not calls:
@@ -156,12 +172,12 @@ class ClaudeClient:
         raise AiError("too many tool rounds")
 
     def complete_json(self, system: str, user_text: str) -> dict[str, Any]:
-        data = self._create({"system": system, "messages": [{"role": "user", "content": user_text}]})
+        data = self._create({"system": system, "messages": [{"role": "user", "content": user_text}]}, _deadline())
         return _parse_json(_claude_answer(data.get("content", [])))
 
-    def _create(self, body: dict[str, Any]) -> dict[str, Any]:
+    def _create(self, body: dict[str, Any], deadline: float) -> dict[str, Any]:
         headers = {"x-api-key": self.api_key, "anthropic-version": "2023-06-01"}
-        return _post(self.URL, headers, {"model": self.model, "max_tokens": MAX_OUTPUT_TOKENS, **body})
+        return _post(self.URL, headers, {"model": self.model, "max_tokens": MAX_OUTPUT_TOKENS, **body}, deadline)
 
 
 def _claude_answer(blocks: list[dict[str, Any]]) -> str:
@@ -171,11 +187,26 @@ def _claude_answer(blocks: list[dict[str, Any]]) -> str:
     return text.strip()
 
 
-def _post(url: str, headers: dict[str, str], body: dict[str, Any]) -> dict[str, Any]:
-    try:
-        response = httpx.post(url, headers=headers, json=body, timeout=REQUEST_TIMEOUT_SECONDS)
-    except httpx.HTTPError as error:
-        raise AiError(f"network error: {error}") from error
+def _deadline() -> float:
+    """When the whole answer (all tool rounds, retries included) must be done, on time.monotonic()'s clock."""
+    return time.monotonic() + TOTAL_TIMEOUT_SECONDS
+
+
+def _post(url: str, headers: dict[str, str], body: dict[str, Any], deadline: float) -> dict[str, Any]:
+    """One provider call, retried once on a timeout: a slow answer is usually a one-off on the provider's side."""
+    for attempt in (1, 2):
+        seconds_left = deadline - time.monotonic()
+        if seconds_left < MIN_CALL_SECONDS:
+            raise AiError(f"out of time ({TOTAL_TIMEOUT_SECONDS} s for the whole answer)")
+        try:
+            response = httpx.post(url, headers=headers, json=body, timeout=min(REQUEST_TIMEOUT_SECONDS, seconds_left))
+            break
+        except httpx.TimeoutException as error:
+            if attempt == 2:
+                raise AiError(f"timed out twice: {error}") from error
+            log.warning("AI call timed out, retrying once")
+        except httpx.HTTPError as error:
+            raise AiError(f"network error: {error}") from error
     if response.status_code >= 400:
         # The body says why (bad key, quota, unknown model); it goes to the server log only.
         raise AiError(f"HTTP {response.status_code}: {response.text[:500]}")

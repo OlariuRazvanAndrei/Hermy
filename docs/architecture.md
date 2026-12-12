@@ -168,7 +168,7 @@ Ecranele apelează exclusiv `ApiService.instance` (semnături înghețate). Surs
 - **De ce fără AI și fără backend:** funcționează complet offline, nu trezește serverul Render, nu consumă token-uri LLM la fiecare 15 minute, nu depinde de latența rețelei și garantează protecție deterministă împotriva spam-ului.
 
 ### 5.3. Fallback `/chat` fără AI (degradare grațioasă)
-- **Cum funcționează (`services/ai.py`, `services/chat.py`):** dacă lipsește `AI_API_KEY`, dacă `AI_PROVIDER` e invalid sau dacă apelul HTTP la Gemini/Claude eșuează (`AiError`: rețea, HTTP `≥400`, timeout `25 s`, filtru de siguranță, >5 runde de tool calling), `POST /chat` **nu întoarce eroare 500**:
+- **Cum funcționează (`services/ai.py`, `services/chat.py`):** dacă lipsește `AI_API_KEY`, dacă `AI_PROVIDER` e invalid sau dacă apelul HTTP la Gemini/Claude eșuează (`AiError`: rețea, HTTP `≥400`, timeout `25 s` pe apel cu un singur retry, max `50 s` pe tot răspunsul, filtru de siguranță, >5 runde de tool calling), `POST /chat` **nu întoarce eroare 500**:
   - dacă utilizatorul a cerut rezumatul săptămânal (`rezumat` / `cum a fost saptamana`), răspunde cu `weekly_service.weekly_message(...)`;
   - altfel răspunde cu mesajul și starea calculate de `/stats`;
   - dacă eroarea AI a apărut *după* ce o unealtă salvase deja un gol sau un check-in (`tools.changed_anything`), evită mesajul `/stats` (acum învechit) și întoarce un mesaj sigur (`AI_DOWN_REPLY`) împreună cu `changed_goals` și `checkin_created`, ca aplicația să reflecte imediat schimbarea.
