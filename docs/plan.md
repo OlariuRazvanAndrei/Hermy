@@ -16,7 +16,7 @@ golurile sunt alternative la ecran, metrica principală e **timpul recâștigat*
 
 **Două tipuri de goluri:**
 - `activity` (ex: „sală 2 ore zilnic”, „citit 20 de minute”): bifat la check-in
-- `screen_limit` (ex: „max 1h Instagram pe zi”): verificat **automat** din screen time, doar limite în minute pe zi („fără TikTok după 22” e scos din MVP)
+- `screen_limit` (ex: „max 1h Instagram pe zi”): verificat **automat** din screen time, doar limite în minute pe zi
 
 **Două metrici, care nu se adună:**
 - **Timp recâștigat** = baseline screen time (media primelor zile) − screen time-ul de azi, minim 0. Măsurat de telefon.

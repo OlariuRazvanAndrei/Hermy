@@ -8,12 +8,19 @@ O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 - Verificate toate cele 11 metode publice de instanță față de `ApiService` și `docs/api-contract.md` (semnături identice) + test unitar (35/35 trecute).
 - **De știut:** `HttpApiService` rămâne neconectat; semnăturile `ApiService` și contractul din `docs/api-contract.md` sunt neschimbate.
 
-## 2026-12-12 – Mod demo, date demo, check-in ascuns (branch feature/demo-tools, #19)
+## 2026-12-12 – Scenariu demo, ghid video backup și curățenie status (branch docs/demo-script)
+- `docs/demo-script.md`: scenariul live de 2–3 minute pas cu pas (cu datele reale din `demo_data.dart`), pregătire (`--dart-define=DEMO=true`, `Shift+R`), Plan B și 3 întrebări probabile de la juriu.
+- `docs/video-backup.md`: lista de cadre (60–90 s) și instrucțiuni de filmare (`scrcpy` + înregistrare ecran Samsung).
+- Curățenie: scos „fără TikTok după 22” din `docs/plan.md`; mutat #18 (PR #34) și #19 partea fără backend (PR #35) la „Gata” în `docs/roles/R5-status.md`.
+- **De știut:** pentru repetiții și demo folosiți `flutter run --dart-define=DEMO=true` și `Shift+R` pentru reset; cadrele pentru clipul de rezervă sunt în `docs/video-backup.md`.
+
+## 2026-12-12 – Mod demo, date demo, check-in ascuns (PR #35, #19)
 - `--dart-define=DEMO=true`: date demo pe 14 zile, fără citirea telefonului și fără upload.
 - Long press pe mascota de pe Acasă → check-in imediat (doar demo/debug). Eticheta „Date demo” cât datele sunt simulate.
 - Starea mascotei din mock: happy → excited după ce sunt bifate toate golurile.
 - `app/README.md` rescris: setup, telefon wireless, structură, mod demo, probleme cunoscute.
 - Regula de documentație pentru toți agenții (`AGENTS.md`) + `docs/CHANGELOG.md`.
+- Fix: în mod demo datele se reancorează pe ziua nouă (ora României) dacă aplicația trece peste miezul nopții; check-in-ul manual salvează data în ora României. Teste 29/29.
 - **De știut:** R3 – `/stats` calculează seria (zile consecutive), procentul (de la `start_date` / target) și starea mascotei după regulile din `AGENTS.md`.
 
 ## 2026-12-12 – HttpApiService și contractul API (branch feature/real-api, #19)
@@ -28,4 +35,3 @@ O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 ## 2026-12-12 – Scheletul Flutter (PR #33, #17)
 - Proiectul Flutter, modelele, `ApiService` cu date simulate, navigarea cu 4 tab-uri, agenții `architect` și `reviewer`.
 - **De știut:** Flutter 3.50.x, import `material_ui`, NDK 28.2.13676358, semnăturile din `ApiService` sunt înghețate.
-- Fix: �n mod demo datele se reancoreaza pe ziua noua (ora Rom�niei) daca aplica?ia trece peste miezul nop?ii; check-in-ul manual salveaza data �n ora Rom�niei. Teste 29/29.
