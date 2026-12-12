@@ -31,6 +31,17 @@ Future<List<bool>> _pumpOpener(WidgetTester tester, {Goal? goal}) async {
 Future<List<Goal>> _goals(WidgetTester tester, ApiService api) async =>
     (await tester.runAsync(api.getGoals))!;
 
+/// The form grew taller than the phone viewport, so lazy list items below the
+/// fold must be scrolled into view before tapping.
+Future<void> _tapScrolling(WidgetTester tester, String text) async {
+  await tester.scrollUntilVisible(
+    find.text(text),
+    200,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await tester.tap(find.text(text));
+}
+
 Finder _field(String label) => find.widgetWithText(TextFormField, label);
 
 void main() {
@@ -73,14 +84,14 @@ void main() {
       await tester.enterText(_field('Titlu'), 'Max 30 min TikTok');
       await tester.enterText(_field('Limită pe zi (minute)'), '30');
       await tester.enterText(_field('Țintă'), '7');
-      await tester.tap(find.text('Adaugă golul'));
+      await _tapScrolling(tester, 'Adaugă golul');
       await tester.pumpAndSettle();
 
       expect(results, isEmpty);
       expect(find.text('Completează câmpul'), findsOneWidget);
 
-      await tester.tap(find.text('TikTok'));
-      await tester.tap(find.text('Adaugă golul'));
+      await _tapScrolling(tester, 'TikTok');
+      await _tapScrolling(tester, 'Adaugă golul');
       await tester.pumpAndSettle();
       expect(results, [true]);
     });
@@ -107,6 +118,26 @@ void main() {
       await tester.pumpAndSettle();
       expect((await _goals(tester, api)).any((g) => g.id == goal.id), isFalse);
       expect(results, [true]);
+    });
+
+    testWidgets('free text fills the form but does not save it', (tester) async {
+      final api = useDemoEnvironment();
+      final before = (await _goals(tester, api)).length;
+      final results = await _pumpOpener(tester);
+
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Spune-i lui Hermi ce vrei'),
+        'vreau la sală 20 de zile',
+      );
+      await tester.tap(find.text('Completează cu AI'));
+      await tester.runAsync(() => Future.delayed(const Duration(seconds: 1)));
+      await tester.pumpAndSettle();
+
+      expect(find.widgetWithText(TextFormField, 'Vreau la sală 20 de zile'),
+          findsOneWidget);
+      expect(find.widgetWithText(TextFormField, '20'), findsOneWidget);
+      expect((await _goals(tester, api)).length, before);
+      expect(results, isEmpty);
     });
   });
 }

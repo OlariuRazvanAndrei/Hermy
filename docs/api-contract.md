@@ -24,7 +24,7 @@ Dacă schimbi un câmp aici, anunță echipa: se schimbă și modelul din aplica
 
 ⚠️ = **propunere, de confirmat cu R3/R4.** Nu era în lista inițială de endpoint-uri, dar `ApiService` are metodele
 `getCheckins`, `getChatHistory` și `getScreenTime`, iar ecranele Chat și Screen time le folosesc pe ultimele două.
-`/chat/goal-draft` e nou (R4), pentru „text liber cu AI” din ecranul „Adaugă gol”; `ApiService` nu are încă metoda.
+`/chat/goal-draft` e nou (R4), pentru „text liber cu AI” din ecranul „Adaugă gol”; `ApiService.createGoalDraft(text)` îl apelează, iar formularul „Gol nou” pune răspunsul în câmpuri (nu salvează).
 
 ## Reguli generale
 - JSON, UTF-8, câmpuri în `snake_case`. Listele sunt liste simple `[...]`, **nu** `{"goals": [...]}`.

@@ -300,6 +300,25 @@ class ApiService {
 
   // ---------------------------------------------------------------------- chat
 
+  /// Free text ("vreau la sală 20 de zile") -> an unsaved [Goal] (no id) that
+  /// pre-fills the goal form. The mock only guesses a title and a target.
+  Future<Goal> createGoalDraft(String text) async {
+    if (_remote != null) return _remote.createGoalDraft(text);
+    await _delay(600);
+    final trimmed = text.trim();
+    final number = RegExp(r'\d+').firstMatch(trimmed)?.group(0);
+    return Goal(
+      title: trimmed.isEmpty
+          ? trimmed
+          : trimmed[0].toUpperCase() + trimmed.substring(1),
+      type: GoalType.activity,
+      minutes: 30,
+      target: int.tryParse(number ?? '') ?? 20,
+      unit: 'zile',
+      startDate: romaniaDay(_now()),
+    );
+  }
+
   Future<List<ChatMessage>> getChatHistory() async {
     if (_remote != null) return _remote.getChatHistory();
     await _delay();

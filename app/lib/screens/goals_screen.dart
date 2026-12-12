@@ -18,6 +18,7 @@ import '../widgets/hermes_motion.dart';
 import '../widgets/hermes_refresh.dart';
 import '../widgets/loading_view.dart';
 import '../widgets/nature_decor.dart';
+import 'goal_detail_screen.dart';
 
 /// The goals list. Shows the active goals, lets the user manually tick
 /// activity goals with immediate optimistic feedback, and opens
@@ -131,6 +132,11 @@ class _GoalsScreenState extends State<GoalsScreen> {
 
   /// Delete lives inside the edit form, behind its confirmation dialog.
   Future<void> _onEditGoal(Goal goal) => _openForm(goal: goal);
+
+  Future<void> _onOpenGoal(Goal goal) async {
+    final changed = await GoalDetailScreen.open(context, goal);
+    if (changed && mounted) await _load(showSpinner: false);
+  }
 
   Future<void> _openForm({Goal? goal}) async {
     final changed = await AddEditGoalScreen.open(context, goal: goal);
@@ -250,6 +256,7 @@ class _GoalsScreenState extends State<GoalsScreen> {
                   doneListenable: _notifierFor(goal),
                   onCheckin: () => _checkinToday(goal),
                   onEdit: () => _onEditGoal(goal),
+                  onOpen: () => _onOpenGoal(goal),
                 ),
               );
             },
@@ -268,12 +275,14 @@ class _GoalCard extends StatelessWidget {
     required this.doneListenable,
     required this.onCheckin,
     required this.onEdit,
+    required this.onOpen,
   });
 
   final Goal goal;
   final ValueListenable<bool> doneListenable;
   final VoidCallback onCheckin;
   final VoidCallback onEdit;
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -294,112 +303,116 @@ class _GoalCard extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       color: isActivity ? tokens.surface : tokens.secondarySurface,
-      child: Padding(
-        padding: const EdgeInsets.all(HermesSpace.m + 2),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: badgeBg,
-                    borderRadius: BorderRadius.circular(HermesRadius.badge),
-                  ),
-                  child: Center(
-                    child: PhosphorIcon(
-                      isActivity
-                          ? PhosphorIconsDuotone.plant
-                          : PhosphorIconsDuotone.hourglassMedium,
-                      size: 22,
-                      color: iconFg,
-                      duotoneSecondaryOpacity: 0.25,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: HermesSpace.m - 2),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        goal.title,
-                        style: headline(size: 19).copyWith(color: tokens.ink),
-                      ),
-                      const SizedBox(height: HermesSpace.xs),
-                      Text(
-                        details,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: tokens.mutedInk,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: HermesSpace.s),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: HermesSpace.s + 2,
-                    vertical: HermesSpace.xs,
-                  ),
-                  decoration: BoxDecoration(
-                    color: badgeBg,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    goal.type.label,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: tokens.ink,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Editează golul',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: onEdit,
-                  icon: PhosphorIcon(
-                    PhosphorIconsDuotone.pencilSimple,
-                    size: 20,
-                    color: tokens.mutedInk,
-                    duotoneSecondaryOpacity: 0.25,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: HermesSpace.m),
-            const Divider(),
-            const SizedBox(height: HermesSpace.s + HermesSpace.xs),
-            if (isActivity)
-              ValueListenableBuilder<bool>(
-                valueListenable: doneListenable,
-                builder: (context, done, _) =>
-                    GoalCheckinControl(done: done, onTap: onCheckin),
-              )
-            else
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onOpen,
+        child: Padding(
+          padding: const EdgeInsets.all(HermesSpace.m + 2),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  PhosphorIcon(
-                    PhosphorIconsDuotone.sparkle,
-                    size: 17,
-                    color: tokens.mutedInk,
-                    duotoneSecondaryOpacity: 0.25,
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: badgeBg,
+                      borderRadius: BorderRadius.circular(HermesRadius.badge),
+                    ),
+                    child: Center(
+                      child: PhosphorIcon(
+                        isActivity
+                            ? PhosphorIconsDuotone.plant
+                            : PhosphorIconsDuotone.hourglassMedium,
+                        size: 22,
+                        color: iconFg,
+                        duotoneSecondaryOpacity: 0.25,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: HermesSpace.m - 2),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          goal.title,
+                          style: headline(size: 19).copyWith(color: tokens.ink),
+                        ),
+                        const SizedBox(height: HermesSpace.xs),
+                        Text(
+                          details,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: tokens.mutedInk,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(width: HermesSpace.s),
-                  Expanded(
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: HermesSpace.s + 2,
+                      vertical: HermesSpace.xs,
+                    ),
+                    decoration: BoxDecoration(
+                      color: badgeBg,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
                     child: Text(
-                      'Se verifică automat din screen time.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: tokens.mutedInk,
+                      goal.type.label,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: tokens.ink,
+                        fontWeight: FontWeight.w600,
                       ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Editează golul',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: onEdit,
+                    icon: PhosphorIcon(
+                      PhosphorIconsDuotone.pencilSimple,
+                      size: 20,
+                      color: tokens.mutedInk,
+                      duotoneSecondaryOpacity: 0.25,
                     ),
                   ),
                 ],
               ),
-          ],
+              const SizedBox(height: HermesSpace.m),
+              const Divider(),
+              const SizedBox(height: HermesSpace.s + HermesSpace.xs),
+              if (isActivity)
+                ValueListenableBuilder<bool>(
+                  valueListenable: doneListenable,
+                  builder: (context, done, _) =>
+                      GoalCheckinControl(done: done, onTap: onCheckin),
+                )
+              else
+                Row(
+                  children: [
+                    PhosphorIcon(
+                      PhosphorIconsDuotone.sparkle,
+                      size: 17,
+                      color: tokens.mutedInk,
+                      duotoneSecondaryOpacity: 0.25,
+                    ),
+                    const SizedBox(width: HermesSpace.s),
+                    Expanded(
+                      child: Text(
+                        'Se verifică automat din screen time.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: tokens.mutedInk,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
         ),
       ),
     );
