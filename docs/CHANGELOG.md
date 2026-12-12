@@ -9,6 +9,14 @@ O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 - `scripts/README.md`: instrucțiuni de rulare și nota despre pierderea datelor în memorie la redeploy/restart.
 - **De știut:** cât backend-ul de pe Render rulează cu baza în memorie, rulați `python scripts/seed_demo.py --reset` înainte de demo (testat local pe `localhost:8000`: mascotă `happy`, 2h recâștigate, Sală 62%, Citit 40%, Instagram 70%).
 
+## 2026-12-12 – Integrare app ↔ backend real (branch feature/integration, #19)
+- `config.dart`: adăugate `kApiUrl` (`--dart-define=API_URL=...`) și `kUseRealApi = kApiUrl.isNotEmpty && !kDemoMode` (`DEMO=true` are prioritate).
+- `api_service.dart` + `http_api_service.dart`: `ApiService.instance` deleagă la `HttpApiService` când `kUseRealApi` este `true`, păstrând toate semnăturile publice și `dataVersion` neschimbate; `isSimulated` / `screenTimeIsSimulated` sunt `false` pe backend real (dispare eticheta „Date demo”).
+- Cold start & erori: prima cerere (și după ~14 min de inactivitate) primește timeout de 60 s și expune `serverWakingUp` → `LoadingView` afișează „Se trezește serverul…”; cererile următoare au 20 s (`POST /chat` 60 s). Erorile HTTP/rețea devin `ApiException` cu mesaj în română + buton „Reîncearcă” (`ErrorView`) pe toate cele 4 ecrane (fără crash și fără SnackBar fals din tab-ul Chat pe Acasă).
+- Screen time & nudge-uri: `ScreenTimeService.sync()` trimite la `POST /screen-time` fără bucle de sync; `HttpApiService.getGoals()` actualizează cache-ul `cacheGoalsForNudges`, iar nudge-urile cad pe cache dacă serverul e offline.
+- Teste noi (`api_integration_test.dart` + `http_api_service_test.dart`): selecția mock/demo/real, toate endpoint-urile cu `MockClient`, cold start, cache nudge-uri și upload screen time (`flutter analyze --no-pub` 0 erori, `flutter test --no-pub` 63/63).
+- **De știut:** pentru rulare cu backend-ul live folosiți `flutter run --dart-define=API_URL=https://hermes-api-ijen.onrender.com` (numele flag-ului este `API_URL`, înlocuind vechiul `API_BASE_URL` nefolosit). Semnăturile `ApiService` și contractul din `docs/api-contract.md` sunt neschimbate.
+
 ## 2026-12-12 – `.env` citit și din `backend/` (branch feature/env-loading)
 - `backend/main.py` încarcă `backend/.env`, apoi `.env` din rădăcina repo-ului. Variabilele deja setate nu se suprascriu, deci `backend/.env` câștigă, iar pe Render contează doar **Environment** din dashboard.
 - **De știut:** `.env` poate sta în oricare din cele două locuri; nimic de schimbat pe Render.
