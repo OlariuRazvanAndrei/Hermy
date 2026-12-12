@@ -10,6 +10,22 @@ O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 - `nudge_background_service.dart`: task periodic la 15 min cu `workmanager` pe golurile salvate local la `getGoals()` (verificat cu `flutter build apk --debug`). Teste `49/49`, `flutter analyze` 0 erori.
 - **De știut:** R2 poate refolosi `NotificationService.instance.show(title:, body:, id:, channelId:, channelName:)` pentru notificarea zilnică (#6). Dependențe noi în `app/pubspec.yaml`: `shared_preferences` (promovat din tranzitiv) și `workmanager`. Semnăturile `ApiService` rămân neschimbate.
 
+## 2026-12-12 – CI Flutter cu GitHub Actions (branch ci/flutter)
+- `.github/workflows/flutter-ci.yml`: rulează `flutter pub get`, `flutter analyze` și `flutter test` pe `ubuntu-latest` (Flutter `3.50.3` stable, cache, concurrency per branch) la PR spre `dev`/`main` și push pe `dev`, filtrat pe `app/**` și workflow.
+- Badge CI și secțiune „CI” în `app/README.md`; adăugat „CI-ul e verde pe PR” la checklist-ul din `.claude/agents/reviewer.md`.
+- **De știut:** nu necesită secrete (testele folosesc date mock/demo); verificați ca check-ul „Analyze & Test” să fie verde înainte de merge.
+
+## 2026-12-12 – Scheletul backend-ului (branch feature/backend-skeleton, R3)
+- FastAPI în `backend/`: `/goals` (CRUD), `/checkin` (GET + POST cu upsert pe zi), `/stats`, `/screen-time` (GET + POST cu upsert), `/health`. Exact după `docs/api-contract.md`.
+- `/stats` portează regulile din mock-ul `ApiService` (serii, procente, baseline 6 zile, stările mascotei), deci aplicația vede aceleași cifre.
+- `backend/supabase/schema.sql`: tabelele `goals`, `checkins`, `screen_time`. Fără `.env` backend-ul merge cu bază în memorie.
+- 15 teste pytest.
+- **De știut:** cele două endpoint-uri ⚠️ `GET /checkin` și `GET /screen-time` sunt implementate cum le propune contractul. `/chat` lipsește (R4): `ai_reply` e un text fix în `services/checkins.py`. `SUPABASE_KEY` e cheia `service_role`.
+
+## 2026-12-12 – Stil de cod comun (branch docs/code-style)
+- Secțiune nouă „Stil de cod” în `AGENTS.md`: denumiri, structura de foldere și reguli JSON pentru Dart/Flutter și Python/FastAPI.
+- **De știut:** toți agenții o citesc automat (prin `CLAUDE.md`). Backend-ul folosește exact câmpurile `snake_case` din `docs/api-contract.md`.
+
 ## 2026-12-12 – HttpApiService aliniat cu ApiService (branch feature/real-api, #19)
 - Adăugate getterele `isSimulated` (`false`) și `screenTimeIsSimulated` (`false`) în `HttpApiService`, identice ca semnătură cu `ApiService`.
 - Verificate toate cele 11 metode publice de instanță față de `ApiService` și `docs/api-contract.md` (semnături identice) + test unitar (35/35 trecute).

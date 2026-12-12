@@ -1,5 +1,7 @@
 # App (Flutter, Android)
 
+[![Flutter CI](https://github.com/OlariuRazvanAndrei/hermes-hackathon/actions/workflows/flutter-ci.yml/badge.svg?branch=dev)](https://github.com/OlariuRazvanAndrei/hermes-hackathon/actions/workflows/flutter-ci.yml)
+
 Ghid pentru oricine lucrează în `app/`. Regulile generale sunt în `../AGENTS.md` și `AGENTS.md`.
 
 ## Setup (o singură dată)
@@ -85,6 +87,11 @@ lib/
 - **Check-in ascuns:** long press pe mascota de pe Acasă → deschide Chat și pornește check-in-ul (doar în demo/debug).
 - Pentru reset: `R` (hot restart).
 - APK pentru telefonul de demo: `flutter build apk --dart-define=DEMO=true`
+
+## CI
+- **Ce rulează:** `.github/workflows/flutter-ci.yml` instalează Flutter `3.50.3` (`stable`, cu cache) pe `ubuntu-latest` și rulează în `app/`: `flutter pub get` → `flutter analyze` → `flutter test`. Nu folosește secrete (testele rulează pe date mock/demo).
+- **Când:** automat la fiecare `pull_request` spre `dev` sau `main` și la `push` pe `dev`, doar dacă sunt modificate fișiere din `app/**` sau workflow-ul însuși (un singur run activ per branch).
+- **Cum vezi rezultatul în PR:** în josul paginii de PR, secțiunea **Checks** (check-ul **Analyze & Test**), sau în tab-ul **Actions → Flutter CI** din repository.
 
 ## Probleme cunoscute
 | Problemă | Soluție |

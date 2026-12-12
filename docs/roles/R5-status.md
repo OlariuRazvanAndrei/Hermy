@@ -15,6 +15,7 @@ Fișier de predare între Claude Code și Antigravity. Actualizat la finalul fie
 ## În lucru
 - #31 Nudge-uri la limită, branch `feature/nudges`: etapele A–D gata (`nudge_rules.dart`, `notification_service.dart` cu canal `nudges` + `POST_NOTIFICATIONS` + `shared_preferences`, long press pe cardul limitei în `screen_time_screen.dart` + evaluare la `sync()`, `nudge_background_service.dart` cu `workmanager 0.10.10` la 15 min + cache local goluri la `getGoals()`). `flutter analyze --no-pub` 0 erori, `flutter test --no-pub` 49/49, `flutter build apk --debug` reușit (doar avertisment KGP inofensiv la `workmanager_android`). Rămas de verificat manual pe telefon: popup `POST_NOTIFICATIONS` pe Android 13+, long press pe limită în demo și rularea periodică în fundal la 15 min.
 - #19 Pregătirea integrării, branch `feature/real-api`, PR #37: `HttpApiService` aliniat cu `ApiService`, `isSimulated`/`screenTimeIsSimulated`, `docs/api-contract.md`, teste 35/35; neconectat până e gata backend-ul R3
+- CI Flutter, branch `ci/flutter`: `.github/workflows/flutter-ci.yml` (`pub get` → `analyze` → `test`, Flutter `3.50.3` stable), badge + secțiune CI în `app/README.md`, checklist actualizat în `.claude/agents/reviewer.md`
 
 ## Urmează
 - Integrare `ApiService` cu backend-ul real (când e gata R3): la integrare, `Date demo` de pe Acasă trebuie legat de `useMockData`
