@@ -3,6 +3,16 @@
 O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 `## AAAA-LL-ZZ – titlu (PR #, issue #)` → ce s-a schimbat → **De știut** pentru ceilalți.
 
+## 2026-12-12 – Mascota nouă: hamsterul (branch feature/custom-mascot, R2: #5, #28)
+- Mascota desenată în cod a fost înlocuită cu un hamster original cu un lăstar (generat cu Gemini): 15 imagini WebP aliniate în `app/lib/assets/mascot/` (5 stări + clipit + reacțiile `tapped` / `thinking` / `listening` / `shy` / `talking`), ~400 KB, înregistrate în `pubspec.yaml`.
+- `mascot_view.dart` alege imaginea și face toată mișcarea în cod (respirat, clipit, săritură, umbră, steluțe, „z”-uri, gura care se mișcă la mesaj nou). Șters `mascot_painter.dart`; `MascotExpression` stă acum în `mascot_view.dart` (+ valoarea nouă `talking`).
+- `MascotView` / `MascotHabitat` / `HabitatScaffold` au parametrul nou opțional `speech`; semnăturile vechi rămân valabile.
+- **De știut:**
+  - Toți: mascota arată altfel peste tot (Acasă, Chat, Login, Onboarding), fără schimbări în ecranele voastre.
+  - Cine are `test/screens/goldens_test.dart` (#54): imaginile de referință din `app/test/goldens/` arată mascota veche, trebuie regenerate (`flutter test --update-goldens --tags golden`). Pe Linux helper-ul nu găsește fonturile (caută `roboto-regular.ttf`, fișierul e `Roboto-Regular.ttf`).
+  - R5: `docs/demo-script.md` și `docs/roles/R5-status.md` pomenesc mascota desenată; pitch-ul poate spune „hamsterul Hermi”.
+  - R4: personalitatea din `backend/services/mascot.py` („animăluț”) se potrivește; dacă vreți, AI-ul poate ști că e un hamster cu un lăstar.
+
 ## 2026-12-12 – README cu rolurile echipei (PR #49) și R5-status pentru predare (branch docs/r5-status-handoff)
 - `README.md`: tabelul „Echipa” cu rolurile (corectate apoi în docs/team-roles: R1 Vlad, R2 Darius, R3 Alex, R4 Bogdan, R5 Răzvan), backend-ul pe Render, folderul `scripts/` și secțiunea „Demo” (backend live, modurile DEMO / API_URL, scenariul demo-ului).
 - `docs/roles/R5-status.md`: rescris ca document de predare: ce e gata, cum e configurată infrastructura (Render, Supabase, `DEMO_USER_ID=hermes-demo`, board), ce urmează.

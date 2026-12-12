@@ -62,10 +62,10 @@ lib/
     daily_checkin_service.dart   notificarea zilnică de la mascotă (programare pe 7 zile, ora din setări)
     appearance_service.dart      tema aleasă (ca telefonul / zi / noapte), salvată pe telefon
   screens/             un fișier per ecran (+ login_screen, onboarding_screen, playground_screen)
-  widgets/             MascotView + MascotPainter (mascota desenată în cod), MascotHabitat (cer + deal),
+  widgets/             MascotView (imaginile mascotei + toată mișcarea), MascotHabitat (cer + deal),
                        HabitatScaffold (cerul sus + foaia crem peste el), StatCard, DemoLabel,
                        UsageAccessView, LoadingView, ErrorView, ReminderSettingsSheet, TypingDots
-  assets/mascot/       gol: mascota e desenată în cod (vezi README-ul din folder)
+  assets/mascot/       mascota: 15 imagini WebP 512×512 (5 stări + clipit + 5 reacții), vezi README-ul din folder
 ```
 
 ## Reguli pentru cod
@@ -110,9 +110,10 @@ Ecranele apelează mereu `ApiService.instance` (semnături neschimbate); sursa d
 - **Două straturi** (`widgets/habitat_scaffold.dart`): pe Chat, Login și Onboarding cerul mascotei e sus, iar conținutul stă pe o „foaie” crem cu colțuri mari care urcă peste marginea cerului.
 - **Zi și noapte:** `buildHermesTheme()` și `buildHermesTheme(brightness: Brightness.dark)`. Alegerea: Chat → iconița de setări → „Ca telefonul / Zi / Noapte”. Noaptea cerurile sunt mai stinse.
 - **Design tokens** (`lib/theme.dart`): în ecrane nu se scriu culori hex. Culori: `HermesTokens.of(context).ink / mutedInk / action / accent / sheet / background / outline`; spațieri `HermesSpace.s/m/l`; colțuri `HermesRadius`; durate `HermesMotion`. Paleta: crem `#FBF7F0`, text indigo `#2A2F45`, acțiune mentă `#22806F`, accent lavandă `#B9A8E8`; noaptea fundal `#171A2C`, foaie `#23263B`, acțiune `#7FD8C3`.
-- **Desenată în cod** (`widgets/mascot_painter.dart`), personaj original, fără imagini și fără pachete noi. 5 stări: `happy`, `sad`, `neutral`, `excited`, `sleepy`. Stările triste/obosite au culori mai șterse (#28).
-- **Pare vie** (`widgets/mascot_view.dart`): respiră, clipește, sare când i se schimbă starea; la **tap** chicotește și sare. `excited` țopăie și are steluțe, `sleepy` are „z”-uri, `sad` are o lacrimă.
-- **Reacționează la ce faci** (`MascotExpression`, doar în aplicație, nu vine din backend): în Chat se uită la tastatură cât scrii și „se gândește” cât așteaptă răspunsul; la login închide ochii cât scrii parola.
+- **Personajul:** un hamster original cu un lăstar în lăbuțe (timp dat înapoi vieții reale), imagini generate cu Gemini, decupate și aliniate (aceeași mărime și poziție în fiecare fișier). 15 imagini WebP în `lib/assets/mascot/` (~400 KB în total): 5 stări (`happy`, `sad`, `neutral`, `excited`, `sleepy`), fiecare cu varianta `_blink`, plus reacțiile `tapped`, `thinking`, `listening`, `shy`, `talking`. Fără pachete noi.
+- **Pare vie** (`widgets/mascot_view.dart`): imaginile sunt statice, mișcarea e în cod. Respiră, clipește, sare când i se schimbă starea; la **tap** chicotește și sare; umbra de sub ea se micșorează când e în aer. `excited` țopăie și are steluțe, `sleepy` are „z”-uri. `sad` și `sleepy` sunt puțin mai șterse (#28).
+- **Reacționează la ce faci** (`MascotExpression`, doar în aplicație, nu vine din backend): în Chat se uită la tastatură cât scrii, „se gândește” cât așteaptă răspunsul și mișcă gura câteva secunde la fiecare mesaj nou al ei (`speech`); la login își acoperă ochii cât scrii parola. Când e `sad` sau `sleepy` își păstrează fața la „ascultă”/„se gândește”: starea venită din backend rămâne vizibilă.
+- **Altă imagine:** păstrezi numele fișierului, 512×512, aceeași poziție a personajului; apoi `flutter test test/mascot_view_test.dart` (verifică să existe toate fișierele).
 - Starea vine mereu din backend (`/stats` pe Acasă, `mascot_state` din `/chat` în Chat). `MascotView(state:, size:, message:)` are aceeași semnătură ca înainte; `animated: false` pentru copii mici statice.
 - Numele e în `kMascotName` (`config.dart`, acum „Hermi”): o singură linie de schimbat când R4 decide personalitatea.
 
