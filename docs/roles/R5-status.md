@@ -50,13 +50,11 @@ Fișier de predare între Claude Code și Antigravity. Actualizat la finalul fie
   - Check-in-ul din chat (mock) întreabă pe rând golurile nebifate și, la „da”/„nu”, apelează `addCheckin` (ca butonul din Goluri).
   - [ ] de verificat pe telefon cu `--dart-define=DEMO=true`; commit, PR spre `dev`
 
-- #19 Pregătirea integrării, branch `feature/real-api` (worktree `hermes-real-api`), comis; PR abia după merge-ul `feature/demo-tools`
-  - `app/lib/services/http_api_service.dart`: aceleași metode ca `ApiService`, prin HTTP. **Neconectat** în aplicație.
-  - `docs/api-contract.md`: contractul JSON pentru R3/R4. Testat doar cu server simulat, nu cu backend real.
-  - Decizie: `percent` la `activity` = check-in-uri făcute / `target`, de la `start_date` (ca în contract).
-    Mock-ul din `feature/demo-tools` numără doar ultimele 7 zile: de aliniat.
-  - Rămas: confirmarea cu R3/R4 a `GET /checkin`, `GET /chat`, `GET /screen-time` și a autentificării;
-    comutarea după merge-ul `feature/demo-tools` (care adaugă în `ApiService` și `isSimulated`, `screenTimeIsSimulated`)
+- #19 Pregătirea integrării, branch `feature/real-api` (worktree `hermes-real-api`)
+  - `app/lib/services/http_api_service.dart`: aliniat cu `ApiService` după merge din `origin/dev` (toate cele 11 metode publice + `dataVersion` + getterele `isSimulated` și `screenTimeIsSimulated` = `false`; diferă doar membrii statici/constructorii). **Neconectat** în aplicație.
+  - `docs/api-contract.md`: contractul JSON pentru R3/R4. Testat doar cu server simulat (`MockClient`), nu cu backend real.
+  - Testat automat: `flutter analyze --no-pub` fără probleme, `flutter test --no-pub` 35/35.
+  - Rămas: confirmarea cu R3/R4 a `GET /checkin`, `GET /chat`, `GET /screen-time` și a autentificării; comutarea în aplicație și PR spre `dev`.
 
 ## Urmează
 - Integrare `ApiService` cu backend-ul real (când e gata R3): la integrare, `Date demo` de pe Acasă trebuie legat de `useMockData`

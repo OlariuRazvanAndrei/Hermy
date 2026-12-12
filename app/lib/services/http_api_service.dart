@@ -40,6 +40,12 @@ class HttpApiService {
   /// (IndexedStack) know they must reload.
   final ValueNotifier<int> dataVersion = ValueNotifier(0);
 
+  /// Always false: every response comes from the real backend.
+  bool get isSimulated => false;
+
+  /// Always false: screen time comes from the real backend.
+  bool get screenTimeIsSimulated => false;
+
   // --------------------------------------------------------------------- goals
 
   Future<List<Goal>> getGoals() =>

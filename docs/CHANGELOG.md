@@ -3,6 +3,11 @@
 O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 `## AAAA-LL-ZZ – titlu (PR #, issue #)` → ce s-a schimbat → **De știut** pentru ceilalți.
 
+## 2026-12-12 – HttpApiService aliniat cu ApiService (branch feature/real-api, #19)
+- Adăugate getterele `isSimulated` (`false`) și `screenTimeIsSimulated` (`false`) în `HttpApiService`, identice ca semnătură cu `ApiService`.
+- Verificate toate cele 11 metode publice de instanță față de `ApiService` și `docs/api-contract.md` (semnături identice) + test unitar (35/35 trecute).
+- **De știut:** `HttpApiService` rămâne neconectat; semnăturile `ApiService` și contractul din `docs/api-contract.md` sunt neschimbate.
+
 ## 2026-12-12 – Mod demo, date demo, check-in ascuns (branch feature/demo-tools, #19)
 - `--dart-define=DEMO=true`: date demo pe 14 zile, fără citirea telefonului și fără upload.
 - Long press pe mascota de pe Acasă → check-in imediat (doar demo/debug). Eticheta „Date demo” cât datele sunt simulate.

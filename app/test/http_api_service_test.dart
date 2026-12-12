@@ -38,6 +38,12 @@ void main() {
   );
   final checkin = Checkin(goalId: '1', date: DateTime(2026, 12, 12), done: true);
 
+  test('isSimulated and screenTimeIsSimulated are always false', () {
+    final api = serviceWith(null);
+    expect(api.isSimulated, isFalse);
+    expect(api.screenTimeIsSimulated, isFalse);
+  });
+
   test('goals: method, path, body and parsing', () async {
     var api = serviceWith([goal.toJson()], token: 'abc');
     expect((await api.getGoals()).single.title, 'Sală');
