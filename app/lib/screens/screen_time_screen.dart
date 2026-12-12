@@ -2,10 +2,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/json_utils.dart';
 import '../models/screen_time_entry.dart';
+import '../models/stats.dart';
 import '../services/api_service.dart';
+import '../services/screen_time_service.dart';
+import '../widgets/stat_card.dart';
+import '../widgets/usage_access_view.dart';
 
-/// Screen time: per app today and the total of the last 7 days.
-/// The real numbers will come from Android usage access; for now they are fake.
+/// Screen time: today and the time reclaimed, limits, top apps, last 7 days.
+/// Limits and metrics come from `/stats`; this screen only displays them.
 class ScreenTimeScreen extends StatefulWidget {
   const ScreenTimeScreen({super.key});
 
@@ -13,13 +17,80 @@ class ScreenTimeScreen extends StatefulWidget {
   State<ScreenTimeScreen> createState() => _ScreenTimeScreenState();
 }
 
+typedef _ScreenData = ({Stats stats, List<ScreenTimeEntry> entries});
+
 class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
-  late Future<List<ScreenTimeEntry>> _entriesFuture;
+  late Future<_ScreenData> _dataFuture;
+  late final AppLifecycleListener _lifecycle;
+
+  /// Null until the first check finishes.
+  UsageAccess? _access;
+  bool _skipped = false;
+  bool _syncFailed = false;
 
   @override
   void initState() {
     super.initState();
-    _entriesFuture = ApiService.instance.getScreenTime();
+    _dataFuture = _fetch();
+    // A write only reloads the screen. It must never call _sync: sync uploads,
+    // the upload bumps dataVersion, and that would loop forever.
+    ApiService.instance.dataVersion.addListener(_reload);
+    // Also covers coming back from the Android settings screen.
+    _lifecycle = AppLifecycleListener(onResume: _sync);
+    // All tabs are built at startup (IndexedStack), so this is the startup sync.
+    _sync();
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    ApiService.instance.dataVersion.removeListener(_reload);
+    super.dispose();
+  }
+
+  Future<_ScreenData> _fetch() async {
+    final (stats, entries) = await (
+      ApiService.instance.getStats(),
+      ApiService.instance.getScreenTime(),
+    ).wait;
+    return (stats: stats, entries: entries);
+  }
+
+  void _reload() {
+    // Block body on purpose: setState must not get a Future back.
+    setState(() {
+      _dataFuture = _fetch();
+    });
+  }
+
+  Future<void> _sync() async {
+    UsageAccess? access;
+    try {
+      access = await ScreenTimeService.instance.sync();
+    } catch (e) {
+      debugPrint('Screen time sync failed: $e');
+    }
+    if (!mounted) return;
+    setState(() {
+      _syncFailed = access == null;
+      _access = access ?? _access;
+      if (access == UsageAccess.granted) _skipped = false;
+    });
+    // A successful upload already reloaded us through dataVersion.
+    if (access != UsageAccess.granted) _reload();
+  }
+
+  Future<void> _openSettings() async {
+    try {
+      await ScreenTimeService.instance.openSettings();
+    } catch (e) {
+      debugPrint('Could not open usage access settings: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Nu am putut deschide setările. Caută „Usage access” '
+            'în setările telefonului.'),
+      ));
+    }
   }
 
   @override
@@ -30,79 +101,142 @@ class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
         actions: [
           IconButton(
             tooltip: 'Reîmprospătează',
-            // Block body on purpose: setState must not get a Future back.
-            onPressed: () => setState(() {
-              _entriesFuture = ApiService.instance.getScreenTime();
-            }),
+            onPressed: _sync,
             icon: const Icon(Icons.refresh),
           ),
         ],
       ),
-      body: FutureBuilder<List<ScreenTimeEntry>>(
-        future: _entriesFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError) {
-            return Center(child: Text('Eroare: ${snapshot.error}'));
-          }
-          final entries = snapshot.data!;
-          final today = dayOnly(DateTime.now());
-          final todayEntries =
-              entries.where((e) => dayOnly(e.date) == today).toList()
-                ..sort((a, b) => b.minutes.compareTo(a.minutes));
-          final maxToday =
-              todayEntries.isEmpty ? 1 : todayEntries.first.minutes;
-          final totalToday =
-              todayEntries.fold<int>(0, (a, e) => a + e.minutes);
+      body: _body(),
+    );
+  }
 
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Text('Azi: ${prettyMinutes(totalToday)}',
-                  style: Theme.of(context).textTheme.headlineSmall),
-              const SizedBox(height: 16),
-              ...todayEntries.map((e) => _appRow(e, maxToday)),
-              const SizedBox(height: 24),
-              Text('Ultimele 7 zile',
-                  style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 8),
-              ..._perDay(entries).entries.map(_dayRow),
-              const SizedBox(height: 24),
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.lock_open),
-                  title: const Text('Permisiunea „Usage access”'),
-                  subtitle: const Text(
-                      'Fără ea nu putem citi timpul pe aplicații. De legat la setările Android.'),
-                  onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                          content: Text('De legat la setările Android.')),
-                    );
-                  },
-                ),
+  Widget _body() {
+    if (_access == null && !_syncFailed) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_access == UsageAccess.denied && !_skipped) {
+      return UsageAccessView(
+        onOpenSettings: _openSettings,
+        onSkip: () => setState(() => _skipped = true),
+      );
+    }
+    return FutureBuilder<_ScreenData>(
+      future: _dataFuture,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return Center(child: Text('Eroare: ${snapshot.error}'));
+        }
+        // While reloading, keep the old numbers on screen instead of a spinner.
+        if (!snapshot.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        return _content(snapshot.data!);
+      },
+    );
+  }
+
+  Widget _content(_ScreenData data) {
+    final stats = data.stats;
+    final today = romaniaDay(DateTime.now());
+    final todayEntries =
+        data.entries.where((e) => dayOnly(e.date) == today).toList()
+          ..sort((a, b) => b.minutes.compareTo(a.minutes));
+    final topApps = todayEntries.take(5).toList();
+    final limits = stats.goals.where((g) => g.limitMinutes != null).toList();
+    final isDemo =
+        ApiService.useMockData && !ScreenTimeService.instance.hasUploaded;
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        if (isDemo) _demoBanner(),
+        if (_syncFailed)
+          const Padding(
+            padding: EdgeInsets.only(bottom: 8),
+            child: Text('Nu am putut actualiza datele de pe telefon. '
+                'Apasă pe reîmprospătare.'),
+          ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: StatCard(
+                label: 'Total azi',
+                value: prettyMinutes(stats.screenTimeTodayMinutes),
+                hint: 'azi, până acum',
+                icon: Icons.phone_android,
               ),
-            ],
-          );
-        },
+            ),
+            Expanded(
+              child: StatCard(
+                label: 'Timp recâștigat',
+                value: prettyMinutes(stats.reclaimedMinutes),
+                hint: stats.baselineMinutes == 0
+                    ? 'încă nu avem o medie'
+                    : 'azi, până acum',
+                icon: Icons.volunteer_activism,
+              ),
+            ),
+          ],
+        ),
+        _sectionTitle('Limite'),
+        if (limits.isEmpty) const Text('Nu ai nicio limită setată.'),
+        ...limits.map(_limitRow),
+        _sectionTitle('Top aplicații azi'),
+        if (topApps.isEmpty) const Text('Încă nu sunt date pentru azi.'),
+        ...topApps.map((e) => _barRow(
+              title: e.displayName,
+              value: prettyMinutes(e.minutes),
+              fraction: e.minutes / topApps.first.minutes,
+            )),
+        _sectionTitle('Ultimele 7 zile'),
+        ..._dayRows(data.entries, today),
+      ],
+    );
+  }
+
+  Widget _demoBanner() {
+    return Card(
+      color: Theme.of(context).colorScheme.tertiaryContainer,
+      child: ListTile(
+        leading: const Icon(Icons.science_outlined),
+        title: const Text('Date demo'),
+        subtitle: const Text('Cifrele de mai jos nu sunt de pe telefonul tău.'),
+        trailing: _access == UsageAccess.denied
+            ? TextButton(
+                onPressed: _openSettings,
+                child: const Text('Activează'),
+              )
+            : null,
       ),
     );
   }
 
-  /// Total minutes per day, oldest first.
-  Map<DateTime, int> _perDay(List<ScreenTimeEntry> entries) {
-    final totals = <DateTime, int>{};
-    for (final entry in entries) {
-      final day = dayOnly(entry.date);
-      totals[day] = (totals[day] ?? 0) + entry.minutes;
-    }
-    final sorted = totals.keys.toList()..sort();
-    return {for (final day in sorted) day: totals[day]!};
+  Widget _sectionTitle(String text) => Padding(
+        padding: const EdgeInsets.only(top: 24, bottom: 8),
+        child: Text(text, style: Theme.of(context).textTheme.titleMedium),
+      );
+
+  Widget _limitRow(GoalProgress limit) {
+    final used = limit.todayMinutes;
+    return _barRow(
+      title: limit.title,
+      value: used == null
+          ? 'fără date azi'
+          : '$used din ${limit.limitMinutes} min',
+      fraction: limit.percent / 100,
+      color: used != null && !limit.doneToday
+          ? Theme.of(context).colorScheme.error
+          : null,
+    );
   }
 
-  Widget _appRow(ScreenTimeEntry entry, int maxMinutes) {
+  Widget _barRow({
+    required String title,
+    required String value,
+    required double fraction,
+    Color? color,
+  }) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Column(
@@ -110,26 +244,42 @@ class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
         children: [
           Row(
             children: [
-              Expanded(child: Text(entry.displayName)),
-              Text(prettyMinutes(entry.minutes)),
+              Expanded(child: Text(title)),
+              Text(value),
             ],
           ),
           const SizedBox(height: 4),
-          LinearProgressIndicator(
-            value: maxMinutes == 0 ? 0 : entry.minutes / maxMinutes,
-            minHeight: 8,
-          ),
+          LinearProgressIndicator(value: fraction, minHeight: 8, color: color),
         ],
       ),
     );
   }
 
-  Widget _dayRow(MapEntry<DateTime, int> day) {
+  /// One row per day, oldest first. A day without data is shown as such, not as 0.
+  List<Widget> _dayRows(List<ScreenTimeEntry> entries, DateTime today) {
+    final totals = <DateTime, int>{};
+    for (final entry in entries) {
+      final day = dayOnly(entry.date);
+      totals[day] = (totals[day] ?? 0) + entry.minutes;
+    }
+    return [
+      for (var ago = 6; ago >= 0; ago--)
+        _dayRow(
+          DateTime(today.year, today.month, today.day - ago),
+          totals,
+          isToday: ago == 0,
+        ),
+    ];
+  }
+
+  Widget _dayRow(DateTime day, Map<DateTime, int> totals,
+      {required bool isToday}) {
+    final total = totals[day];
     return ListTile(
       dense: true,
       contentPadding: EdgeInsets.zero,
-      title: Text(dateToJson(day.key)),
-      trailing: Text(prettyMinutes(day.value)),
+      title: Text(isToday ? 'Azi, până acum' : dateToJson(day)),
+      trailing: Text(total == null ? 'fără date' : prettyMinutes(total)),
     );
   }
 }

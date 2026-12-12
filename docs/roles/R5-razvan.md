@@ -45,3 +45,7 @@ rolul 5 le leagă, le testează și le prezintă.
 - [ ] Video de backup gata
 - [ ] Tot codul pe `main`, README cu screenshot-uri
 - [ ] Fiecare membru știe ce explică dacă întreabă juriul
+
+## Continuitate între Claude Code și Antigravity
+- La începutul sesiunii citește `docs/roles/R5-status.md`.
+- La finalul fiecărui task actualizează-l: branch-ul curent, ce e gata, ce urmează, probleme deschise.

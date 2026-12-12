@@ -9,6 +9,7 @@ import '../models/json_utils.dart';
 import '../models/mascot_state.dart';
 import '../models/screen_time_entry.dart';
 import '../models/stats.dart';
+import 'screen_time_service.dart' show romaniaDay;
 
 /// All backend calls go through here. Screens never call HTTP directly.
 ///
@@ -39,6 +40,9 @@ class ApiService {
   final List<Checkin> _checkins = _mockCheckins();
   final List<ScreenTimeEntry> _screenTime = _mockScreenTime();
   final List<ChatMessage> _chat = _mockChat();
+
+  /// False while [_screenTime] still holds the simulated entries.
+  bool _hasRealScreenTime = false;
   int _nextId = 100;
 
   /// Pretend the network takes a moment, so loading states get exercised.
@@ -121,9 +125,12 @@ class ApiService {
   Future<Stats> getStats() async {
     await _delay();
     final today = dayOnly(DateTime.now());
-    final screenToday = _minutesOn(today);
-    const baseline = 312;
-    final reclaimed = max(0, baseline - screenToday);
+    final screenDay = romaniaDay(DateTime.now());
+    final screenToday = _minutesOn(screenDay);
+    final baseline = _baselineMinutes(screenDay);
+    // No data today means "unknown", not "zero minutes used".
+    final reclaimed =
+        _hasDataOn(screenDay) ? max(0, baseline - screenToday) : 0;
 
     final invested = _checkins
         .where((c) => c.done && dayOnly(c.date) == today)
@@ -174,7 +181,8 @@ class ApiService {
   /// Screen time per app for the last [days] days (today = day 0).
   Future<List<ScreenTimeEntry>> getScreenTime({int days = 7}) async {
     await _delay();
-    final from = dayOnly(DateTime.now()).subtract(Duration(days: days - 1));
+    final today = romaniaDay(DateTime.now());
+    final from = DateTime(today.year, today.month, today.day - (days - 1));
     final list = _screenTime.where((e) => !dayOnly(e.date).isBefore(from)).toList()
       ..sort((a, b) => b.minutes.compareTo(a.minutes));
     return List.unmodifiable(list);
@@ -183,6 +191,11 @@ class ApiService {
   /// Sends what the phone measured (Android usage access) to the backend.
   Future<void> uploadScreenTime(List<ScreenTimeEntry> entries) async {
     await _delay();
+    if (!_hasRealScreenTime) {
+      // Never mix simulated numbers with measured ones.
+      _screenTime.clear();
+      _hasRealScreenTime = true;
+    }
     for (final entry in entries) {
       _screenTime.removeWhere(
           (e) => dayOnly(e.date) == dayOnly(entry.date) && e.app == entry.app);
@@ -208,17 +221,57 @@ class ApiService {
       .where((e) => dayOnly(e.date) == dayOnly(day) && e.app == app)
       .fold<int>(0, (a, e) => a + e.minutes);
 
+  bool _hasDataOn(DateTime day) =>
+      _screenTime.any((e) => dayOnly(e.date) == dayOnly(day));
+
+  /// Average of the first 6 days with data, without [today] (still running).
+  /// 0 when there is no past day yet.
+  int _baselineMinutes(DateTime today) {
+    final pastDays = _screenTime
+        .map((e) => dayOnly(e.date))
+        .where((d) => d.isBefore(today))
+        .toSet()
+        .toList()
+      ..sort();
+    final days = pastDays.take(6).toList();
+    if (days.isEmpty) return 0;
+    final total = days.map(_minutesOn).fold<int>(0, (a, b) => a + b);
+    return (total / days.length).round();
+  }
+
+  /// Minutes used on [day] for a `screen_limit` goal. A day with data but
+  /// without the app is 0 (respected); a day without data is null (unknown).
+  int? _limitUsage(Goal goal, DateTime day) =>
+      _hasDataOn(day) ? _minutesOnApp(day, goal.app ?? '') : null;
+
+  /// Days under the limit, counted back from [today] until one over it.
+  /// Unknown days neither count nor break the streak.
+  int _limitStreak(Goal goal, DateTime today) {
+    var streak = 0;
+    var day = today;
+    while (!day.isBefore(dayOnly(goal.startDate))) {
+      final used = _limitUsage(goal, day);
+      if (used != null && used > goal.minutes) break;
+      if (used != null) streak++;
+      day = DateTime(day.year, day.month, day.day - 1);
+    }
+    return streak;
+  }
+
   GoalProgress _progressFor(Goal goal) {
     final today = dayOnly(DateTime.now());
     if (goal.isScreenLimit) {
-      final used = _minutesOnApp(today, goal.app ?? '');
+      final screenDay = romaniaDay(DateTime.now());
+      final used = _limitUsage(goal, screenDay);
       return GoalProgress(
         goalId: goal.id ?? '',
         title: goal.title,
         type: goal.type,
-        percent: goal.minutes == 0 ? 0 : min(100, (used * 100) ~/ goal.minutes),
-        streakDays: 3,
-        doneToday: used <= goal.minutes,
+        percent: goal.minutes == 0
+            ? 0
+            : min(100, ((used ?? 0) * 100) ~/ goal.minutes),
+        streakDays: _limitStreak(goal, screenDay),
+        doneToday: used != null && used <= goal.minutes,
         todayMinutes: used,
         limitMinutes: goal.minutes,
       );
@@ -356,13 +409,14 @@ List<ScreenTimeEntry> _mockScreenTime() {
     'com.whatsapp': 'WhatsApp',
     'com.android.chrome': 'Chrome',
   };
-  final today = dayOnly(DateTime.now());
+  final today = romaniaDay(DateTime.now());
   final entries = <ScreenTimeEntry>[];
   data.forEach((app, minutes) {
     for (var i = 0; i < minutes.length; i++) {
       entries.add(ScreenTimeEntry(
         userId: 'demo-user',
-        date: today.subtract(Duration(days: minutes.length - 1 - i)),
+        date: DateTime(
+            today.year, today.month, today.day - (minutes.length - 1 - i)),
         app: app,
         minutes: minutes[i],
         appLabel: labels[app],
