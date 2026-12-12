@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/chat_message.dart';
 import '../services/api_service.dart';
+import '../widgets/error_view.dart';
+import '../widgets/loading_view.dart';
 
 /// Chat with the mascot. The real AI lives in the backend; here we just send the
 /// text through ApiService and show what comes back.
@@ -20,6 +22,7 @@ class _ChatScreenState extends State<ChatScreen> {
   final TextEditingController _controller = TextEditingController();
   List<ChatMessage> _messages = [];
   bool _loading = true;
+  Object? _loadError;
   bool _sending = false;
 
   @override
@@ -43,12 +46,21 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Future<void> _load() async {
+    if (!_loading || _loadError != null) {
+      setState(() {
+        _loading = true;
+        _loadError = null;
+      });
+    }
     try {
       final history = await ApiService.instance.getChatHistory();
       if (!mounted) return;
       setState(() => _messages = List.of(history));
-    } catch (_) {
-      _showError('Nu am putut încărca mesajele.');
+    } catch (error) {
+      if (!mounted) return;
+      // Keep the error inside the Chat tab instead of popping a SnackBar over
+      // Acasă on startup (IndexedStack loads all tabs at once).
+      setState(() => _loadError = error);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -74,15 +86,18 @@ class _ChatScreenState extends State<ChatScreen> {
       sent = true;
       final history = await ApiService.instance.getChatHistory();
       if (!mounted) return;
-      setState(() => _messages = List.of(history));
-    } catch (_) {
+      setState(() {
+        _loadError = null;
+        _messages = List.of(history);
+      });
+    } catch (error) {
       // Give the text back if it never left, unless the user typed something new.
       if (restoreOnFail && mounted && !sent && _controller.text.isEmpty) {
         _controller.text = text;
       }
       _showError(sent
           ? 'Mesajul a plecat, dar nu am putut încărca răspunsul.'
-          : 'Mesajul nu a plecat. Mai încearcă.');
+          : 'Mesajul nu a plecat. ${ErrorView.messageFor(error)}');
     } finally {
       // Always unlock the send button, even after a network error.
       if (mounted) setState(() => _sending = false);
@@ -97,12 +112,15 @@ class _ChatScreenState extends State<ChatScreen> {
         children: [
           Expanded(
             child: _loading
-                ? const Center(child: CircularProgressIndicator())
-                : ListView.builder(
-                    padding: const EdgeInsets.all(12),
-                    itemCount: _messages.length,
-                    itemBuilder: (context, index) => _bubble(_messages[index]),
-                  ),
+                ? const LoadingView()
+                : _loadError != null
+                    ? ErrorView(error: _loadError, onRetry: _load)
+                    : ListView.builder(
+                        padding: const EdgeInsets.all(12),
+                        itemCount: _messages.length,
+                        itemBuilder: (context, index) =>
+                            _bubble(_messages[index]),
+                      ),
           ),
           if (_sending)
             const Padding(

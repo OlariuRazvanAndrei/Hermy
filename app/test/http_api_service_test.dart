@@ -140,4 +140,81 @@ void main() {
     );
     await expectLater(api.getStats(), failsWith('Nu am putut contacta'));
   });
+
+  test('errors are ApiExceptions with Romanian messages', () async {
+    Matcher failsWith(String text) => throwsA(isA<ApiException>()
+        .having((e) => e.message, 'message', text));
+
+    // FastAPI's default 404 for a route that doesn't exist yet (e.g. /chat).
+    var api = serviceWith({'detail': 'Not Found'}, status: 404);
+    await expectLater(api.getChatHistory(),
+        failsWith('Funcția nu e disponibilă încă pe server.'));
+
+    api = serviceWith(null, status: 502); // Render while deploying
+    await expectLater(api.getStats(),
+        failsWith('Serverul are o problemă. Mai încearcă puțin mai târziu.'));
+
+    // Not an http.ClientException, but still a network failure.
+    api = HttpApiService(
+      baseUrl: 'http://test:8000',
+      client: MockClient((_) async => throw const FormatException('tls')),
+    );
+    await expectLater(api.getGoals(),
+        failsWith('Nu am putut contacta serverul. Verifică internetul.'));
+  });
+
+  group('cold start', () {
+    var now = DateTime(2026, 12, 12, 10);
+
+    /// Every answer takes [delay]. Short timeouts keep the test fast:
+    /// 20 ms normally, 300 ms while the server may be asleep.
+    HttpApiService slowService(Duration delay) => HttpApiService(
+          baseUrl: 'http://test:8000',
+          clock: () => now,
+          timeout: const Duration(milliseconds: 20),
+          coldStartTimeout: const Duration(milliseconds: 300),
+          client: MockClient((_) async {
+            await Future<void>.delayed(delay);
+            return http.Response('[]', 200);
+          }),
+        );
+
+    test('the first request gets the long timeout, the next ones do not',
+        () async {
+      final api = slowService(const Duration(milliseconds: 60));
+      expect(await api.getGoals(), isEmpty);
+      await expectLater(
+          api.getGoals(),
+          throwsA(isA<ApiException>()
+              .having((e) => e.message, 'message', contains('nu răspunde'))));
+    });
+
+    test('wakingUp is true only while waiting for the first answer', () async {
+      final api = slowService(const Duration(milliseconds: 30));
+      expect(api.wakingUp.value, isFalse);
+      final first = api.getGoals();
+      expect(api.wakingUp.value, isTrue);
+      await first;
+      expect(api.wakingUp.value, isFalse);
+
+      final second = api.getGoals();
+      expect(api.wakingUp.value, isFalse);
+      await expectLater(second, throwsA(isA<ApiException>()));
+    });
+
+    test('after ~15 minutes of silence the server may sleep again', () async {
+      final api = slowService(const Duration(milliseconds: 60));
+      await api.getGoals();
+      now = now.add(const Duration(minutes: 20));
+      final again = api.getGoals();
+      expect(api.wakingUp.value, isTrue);
+      expect(await again, isEmpty);
+    });
+
+    test('a failed wake-up shows the error, not an endless spinner', () async {
+      final api = slowService(const Duration(milliseconds: 500));
+      await expectLater(api.getStats(), throwsA(isA<ApiException>()));
+      expect(api.wakingUp.value, isFalse);
+    });
+  });
 }

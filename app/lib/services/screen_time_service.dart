@@ -5,10 +5,13 @@ import 'package:flutter/services.dart';
 import 'package:usage_stats/usage_stats.dart';
 
 import '../config.dart';
+import '../models/checkin.dart';
+import '../models/goal.dart';
 import '../models/json_utils.dart';
 import '../models/screen_time_entry.dart';
 import 'api_service.dart';
 import 'notification_service.dart';
+import 'nudge_background_service.dart';
 import 'nudge_rules.dart';
 
 /// State of the Android "Usage access" permission.
@@ -38,6 +41,12 @@ class ScreenTimeService {
   /// Clock used when evaluating nudges on sync. Overridden in tests.
   @visibleForTesting
   DateTime Function() clock = DateTime.now;
+
+  /// Replaces [ApiService.instance] in tests (e.g. one with the real backend).
+  @visibleForTesting
+  ApiService? apiOverride;
+
+  ApiService get _api => apiOverride ?? ApiService.instance;
 
   Future<UsageAccess> checkAccess() async {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
@@ -88,10 +97,16 @@ class ScreenTimeService {
     final access = await checkAccess();
     if (access != UsageAccess.granted) return access;
     final entries = await readLastDays();
-    // Uploaded even when empty, so simulated data never passes as measured.
-    await ApiService.instance.uploadScreenTime(entries);
-    _hasUploaded = true;
-    await _checkNudgesAfterSync(entries);
+    try {
+      // Uploaded even when empty, so simulated data never passes as measured.
+      // With the real backend this is POST /screen-time.
+      await _api.uploadScreenTime(entries);
+      _hasUploaded = true;
+    } finally {
+      // Nudges need only the phone's numbers: check them even when the
+      // upload failed (no network, server asleep).
+      await _checkNudgesAfterSync(entries);
+    }
     return access;
   }
 
@@ -126,12 +141,8 @@ class ScreenTimeService {
     }
     if (todayMinutesByApp.isEmpty) return const [];
 
-    final apiService = api ?? ApiService.instance;
-    final (goals, checkins, alreadySent) = await (
-      apiService.getGoals(),
-      apiService.getCheckins(),
-      NotificationService.instance.loadAlreadySent(),
-    ).wait;
+    final (goals, checkins) = await _goalsAndCheckins(api ?? _api);
+    final alreadySent = await NotificationService.instance.loadAlreadySent();
 
     final doneActivityGoalIds = checkins
         .where((c) => c.done && dayOnly(c.date) == today)
@@ -157,6 +168,18 @@ class ScreenTimeService {
       now: instant,
     );
     return nudges;
+  }
+
+  /// Goals and check-ins for the nudges. When the backend can't be reached,
+  /// falls back to the goals saved at the last successful getGoals().
+  Future<(List<Goal>, List<Checkin>)> _goalsAndCheckins(ApiService api) async {
+    try {
+      return await (api.getGoals(), api.getCheckins()).wait;
+    } catch (e) {
+      debugPrint('Nudges use the cached goals: $e');
+      // Without check-ins a done activity may still be suggested: acceptable.
+      return (await loadCachedGoalsForNudges(), const <Checkin>[]);
+    }
   }
 
   Future<void> _resolveLabel(String app) async {

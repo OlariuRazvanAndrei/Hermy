@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 
 import '../config.dart';
 import '../models/chat_message.dart';
@@ -12,46 +13,78 @@ import '../models/mascot_state.dart';
 import '../models/screen_time_entry.dart';
 import '../models/stats.dart';
 import 'demo_data.dart';
+import 'http_api_service.dart';
 import 'nudge_background_service.dart';
 import 'screen_time_service.dart' show romaniaDay, romaniaHour;
 
+// Screens catch it to show the backend's message, without importing HTTP code.
+export 'http_api_service.dart' show ApiException;
+
 /// All backend calls go through here. Screens never call HTTP directly.
 ///
-/// For now every method returns realistic fake data kept in memory, so the whole
-/// team can build screens in parallel. At integration time only the *inside* of
-/// these methods changes (http -> FastAPI); the signatures stay as they are.
-/// Do not change a signature without telling the team.
+/// Three data sources, chosen once at startup (see `config.dart`):
+/// - `--dart-define=DEMO=true`: the 14-day demo data, kept in memory;
+/// - `--dart-define=API_URL=...`: the real backend, through [HttpApiService];
+/// - neither: realistic fake data kept in memory (the mock).
+/// DEMO wins over API_URL. Every public method has the same signature in all
+/// three cases. Do not change a signature without telling the team.
 class ApiService {
-  ApiService._(this._demo, this._now, MockData data, this._demoDay)
+  ApiService._(
+      this._demo, this._now, MockData data, this._demoDay, this._remote)
       : _goals = data.goals,
         _checkins = data.checkins,
         _screenTime = data.screenTime,
-        _chat = data.chat;
+        _chat = data.chat,
+        dataVersion = _remote?.dataVersion ?? ValueNotifier(0);
 
   /// [demo] true = the 14-day demo data (see `demo_data.dart`) and no real
-  /// screen time upload. Screens use [instance]; tests can build their own
-  /// with a fixed [clock].
+  /// screen time upload. With a [remote], every call goes to the backend and
+  /// the in-memory data is not used. Screens use [instance]; tests can build
+  /// their own with a fixed [clock].
   @visibleForTesting
-  factory ApiService.create({required bool demo, DateTime Function()? clock}) {
+  factory ApiService.create({
+    required bool demo,
+    DateTime Function()? clock,
+    HttpApiService? remote,
+  }) {
     final nowFn = clock ?? DateTime.now;
     final now = nowFn();
     final data = demo ? buildDemoData(now) : _legacyMockData(now);
-    return ApiService._(demo, nowFn, data, romaniaDay(now));
+    return ApiService._(demo, nowFn, data, romaniaDay(now), remote);
   }
 
+  /// Picks the data source like the app does at startup: demo, real or mock.
+  /// [client] replaces the HTTP client in tests.
+  @visibleForTesting
+  factory ApiService.forConfig({
+    required bool demo,
+    required String apiUrl,
+    http.Client? client,
+  }) =>
+      ApiService.create(
+        demo: demo,
+        remote: useRealApi(demo: demo, apiUrl: apiUrl)
+            ? HttpApiService(baseUrl: apiUrl, client: client)
+            : null,
+      );
+
   /// Single instance used by the screens.
-  static final ApiService instance = ApiService.create(demo: kDemoMode);
-
-  /// Flip to false once the backend is up.
-  static const bool useMockData = true;
-
-  /// Backend base URL, read from --dart-define at integration time. No secrets here.
-  static const String baseUrl =
-      String.fromEnvironment('API_BASE_URL', defaultValue: 'http://10.0.2.2:8000');
+  static final ApiService instance =
+      ApiService.forConfig(demo: kDemoMode, apiUrl: kApiUrl);
 
   /// Goes up after every write, so screens kept alive in the background
-  /// (IndexedStack) know they must reload.
-  final ValueNotifier<int> dataVersion = ValueNotifier(0);
+  /// (IndexedStack) know they must reload. With the real backend it is the
+  /// same notifier as [HttpApiService.dataVersion].
+  final ValueNotifier<int> dataVersion;
+
+  /// The real backend, or null for the demo data and the mock.
+  final HttpApiService? _remote;
+
+  /// True while a sleeping server (Render free plan) is waking up.
+  /// Always false for the demo data and the mock.
+  ValueListenable<bool> get serverWakingUp =>
+      _remote?.wakingUp ?? _neverWakingUp;
+  static final ValueNotifier<bool> _neverWakingUp = ValueNotifier(false);
 
   // ---------------------------------------------------------------- mock state
 
@@ -67,14 +100,14 @@ class ApiService {
   bool _hasRealScreenTime = false;
   int _nextId = 100;
 
-  /// True while the numbers shown are simulated (no real backend yet, or demo
-  /// mode). Screens use it to show the small "Date demo" label.
-  bool get isSimulated => _demo || useMockData;
+  /// True while the numbers shown are simulated (mock or demo mode).
+  /// Screens use it to show the small "Date demo" label.
+  bool get isSimulated => _remote?.isSimulated ?? true;
 
   /// Same, but only for screen time: in mock mode it becomes real as soon as
   /// the phone's measurement was uploaded. Never real in demo mode.
   bool get screenTimeIsSimulated =>
-      _demo || (useMockData && !_hasRealScreenTime);
+      _remote?.screenTimeIsSimulated ?? (_demo || !_hasRealScreenTime);
 
   /// Pretend the network takes a moment, so loading states get exercised.
   Future<void> _delay([int ms = 250]) => Future.delayed(Duration(milliseconds: ms));
@@ -106,6 +139,8 @@ class ApiService {
   // --------------------------------------------------------------------- goals
 
   Future<List<Goal>> getGoals() async {
+    // The remote caches the goals for the nudges itself.
+    if (_remote != null) return _remote.getGoals();
     await _delay();
     _refreshDemoIfDayChanged();
     final goals = List<Goal>.unmodifiable(_goals);
@@ -114,6 +149,7 @@ class ApiService {
   }
 
   Future<Goal> addGoal(Goal goal) async {
+    if (_remote != null) return _remote.addGoal(goal);
     await _delay();
     _refreshDemoIfDayChanged();
     final saved = goal.copyWith(id: '${_nextId++}', userId: 'demo-user');
@@ -123,6 +159,7 @@ class ApiService {
   }
 
   Future<Goal> updateGoal(Goal goal) async {
+    if (_remote != null) return _remote.updateGoal(goal);
     await _delay();
     _refreshDemoIfDayChanged();
     final index = _goals.indexWhere((g) => g.id == goal.id);
@@ -133,6 +170,7 @@ class ApiService {
   }
 
   Future<void> deleteGoal(String goalId) async {
+    if (_remote != null) return _remote.deleteGoal(goalId);
     await _delay();
     _refreshDemoIfDayChanged();
     _goals.removeWhere((g) => g.id == goalId);
@@ -144,6 +182,7 @@ class ApiService {
 
   /// All check-ins, newest first. Pass [goalId] to filter by goal.
   Future<List<Checkin>> getCheckins({String? goalId}) async {
+    if (_remote != null) return _remote.getCheckins(goalId: goalId);
     await _delay();
     _refreshDemoIfDayChanged();
     final list = _checkins.where((c) => goalId == null || c.goalId == goalId).toList()
@@ -154,6 +193,7 @@ class ApiService {
   /// The manual version of what the mascot does in chat (rule 1 in AGENTS.md).
   /// One check-in per goal per day: a second one replaces the first.
   Future<Checkin> addCheckin(Checkin checkin) async {
+    if (_remote != null) return _remote.addCheckin(checkin);
     await _delay();
     _refreshDemoIfDayChanged();
     final goal = _goals.firstWhere(
@@ -186,6 +226,7 @@ class ApiService {
   /// The backend computes streaks, percentages, mascot state and the two metrics.
   /// Here we fake the same shape.
   Future<Stats> getStats() async {
+    if (_remote != null) return _remote.getStats();
     await _delay();
     _refreshDemoIfDayChanged();
     final now = _now();
@@ -244,6 +285,7 @@ class ApiService {
   // ---------------------------------------------------------------------- chat
 
   Future<List<ChatMessage>> getChatHistory() async {
+    if (_remote != null) return _remote.getChatHistory();
     await _delay();
     _refreshDemoIfDayChanged();
     return List.unmodifiable(_chat);
@@ -252,6 +294,7 @@ class ApiService {
   /// Sends a message to the mascot. The backend runs the AI and calls the same
   /// functions as /goals and /checkin; it tells us what changed so the UI refreshes.
   Future<ChatReply> sendChatMessage(String text) async {
+    if (_remote != null) return _remote.sendChatMessage(text);
     _refreshDemoIfDayChanged();
     _chat.add(ChatMessage(fromUser: true, text: text, sentAt: _now()));
     await _delay(600);
@@ -272,6 +315,7 @@ class ApiService {
 
   /// Screen time per app for the last [days] days (today = day 0).
   Future<List<ScreenTimeEntry>> getScreenTime({int days = 7}) async {
+    if (_remote != null) return _remote.getScreenTime(days: days);
     await _delay();
     _refreshDemoIfDayChanged();
     final today = romaniaDay(_now());
@@ -283,6 +327,7 @@ class ApiService {
 
   /// Sends what the phone measured (Android usage access) to the backend.
   Future<void> uploadScreenTime(List<ScreenTimeEntry> entries) async {
+    if (_remote != null) return _remote.uploadScreenTime(entries);
     await _delay();
     // Demo mode: the phone's numbers must never replace the demo data.
     if (_demo) return;
