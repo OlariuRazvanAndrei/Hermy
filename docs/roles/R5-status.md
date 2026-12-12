@@ -17,6 +17,7 @@ Fișier de predare între Claude Code și Antigravity. Actualizat la finalul fie
 - Documentație prezentare (branch `docs/demo-script`): scenariu demo live (`docs/demo-script.md`) și ghid video de backup (`docs/video-backup.md`).
 
 ## În lucru
+- Script seed date demo, branch `feature/seed-demo`: `scripts/seed_demo.py` (Python 3 stdlib, `--base-url`, `--reset`, timeout 60 s cold start, doar prin API `/goals`, `/checkin`, `/screen-time`, `/stats`) + `scripts/README.md`. Testat local pe backend în memorie (`localhost:8000`): mascotă `happy`, 2h recâștigate (baseline 5h → 3h azi), Sală 62%, Citit 40%, Max 60 min Instagram 70% (42/60 min).
 - #19 Integrare app ↔ backend real, branch `feature/integration` (împins pe remote, fără PR încă):
   - `config.dart`: `kApiUrl` (`--dart-define=API_URL=...`) și `kUseRealApi = kApiUrl.isNotEmpty && !kDemoMode` (`DEMO=true` are prioritate).
   - `api_service.dart` deleagă la `HttpApiService` când `kUseRealApi` (semnături publice și `dataVersion` neschimbate; `isSimulated` / `screenTimeIsSimulated` reflectă realitatea).
@@ -27,7 +28,7 @@ Fișier de predare între Claude Code și Antigravity. Actualizat la finalul fie
 ## Urmează
 - Verificare manuală pe telefon cu `--dart-define=API_URL=https://hermes-api-ijen.onrender.com` (cold start, upload screen time, goluri/check-in) și cu `--dart-define=DEMO=true` (#18, #19, #31)
 - Deschidere PR `feature/integration` → `dev` după verificarea pe telefon
-- Pitch (Google Doc), înregistrarea efectivă a `demo-backup.mp4`, script Python pentru date demo în Supabase
+- Pitch (Google Doc), înregistrarea efectivă a `demo-backup.mp4`, rulare `scripts/seed_demo.py --reset` pe Render înainte de demo
 
 ## Probleme deschise
 - `/chat` lipsește încă din backend (R4): aplicația afișează „Funcția nu e disponibilă încă pe server.” doar în tab-ul Chat
