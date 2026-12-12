@@ -9,6 +9,7 @@ import '../models/checkin.dart';
 import '../models/goal.dart';
 import '../models/screen_time_entry.dart';
 import '../models/stats.dart';
+import 'nudge_background_service.dart';
 import 'api_service.dart' show ApiService;
 
 /// The real version of [ApiService]: same public methods, but over HTTP.
@@ -48,8 +49,12 @@ class HttpApiService {
 
   // --------------------------------------------------------------------- goals
 
-  Future<List<Goal>> getGoals() =>
-      _send('GET', ['goals'], parse: (json) => _list(json, Goal.fromJson));
+  Future<List<Goal>> getGoals() async {
+    final goals = await _send(
+        'GET', ['goals'], parse: (json) => _list(json, Goal.fromJson));
+    unawaited(cacheGoalsForNudges(goals));
+    return goals;
+  }
 
   Future<Goal> addGoal(Goal goal) async {
     final saved = await _send('POST', ['goals'],
