@@ -17,6 +17,7 @@ Fișier de predare între Claude Code și Antigravity. Actualizat la finalul fie
 - Documentație prezentare (branch `docs/demo-script`): scenariu demo live (`docs/demo-script.md`) și ghid video de backup (`docs/video-backup.md`).
 
 ## În lucru
+- CI Backend, branch `ci/backend` (împins pe remote, fără PR încă): `.github/workflows/backend-ci.yml` (`pip install` → `python -m pytest -q`, Python `3.12`, cache `pip`, concurrency per branch, fără secrete; 15/15 teste local), badge + notă în `backend/README.md`, checklist actualizat în `.claude/agents/reviewer.md`.
 - Script seed date demo, branch `feature/seed-demo`: `scripts/seed_demo.py` (Python 3 stdlib, `--base-url`, `--reset`, timeout 60 s cold start, doar prin API `/goals`, `/checkin`, `/screen-time`, `/stats`) + `scripts/README.md`. Testat local pe backend în memorie (`localhost:8000`): mascotă `happy`, 2h recâștigate (baseline 5h → 3h azi), Sală 62%, Citit 40%, Max 60 min Instagram 70% (42/60 min).
 - #19 Integrare app ↔ backend real, branch `feature/integration` (împins pe remote, fără PR încă):
   - `config.dart`: `kApiUrl` (`--dart-define=API_URL=...`) și `kUseRealApi = kApiUrl.isNotEmpty && !kDemoMode` (`DEMO=true` are prioritate).

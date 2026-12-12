@@ -3,6 +3,11 @@
 O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 `## AAAA-LL-ZZ – titlu (PR #, issue #)` → ce s-a schimbat → **De știut** pentru ceilalți.
 
+## 2026-12-12 – CI Backend cu GitHub Actions (branch ci/backend)
+- `.github/workflows/backend-ci.yml`: rulează `pip install -r requirements.txt` și `python -m pytest -q` în `backend/` pe `ubuntu-latest` (Python `3.12`, cache `pip`, concurrency per branch) la PR spre `dev`/`main` și push pe `dev`, filtrat pe `backend/**` și workflow.
+- Badge CI și notă despre rularea automată `pytest` în `backend/README.md`; actualizat punctul CI din `.claude/agents/reviewer.md` să acopere ambele workflow-uri (`Flutter CI` și `Backend CI`).
+- **De știut:** nu necesită secrete (`conftest.py` folosește `MemoryDb` și șterge `SUPABASE_URL`; 15/15 teste trecute local); verificați ca check-ul „Test” să fie verde înainte de merge pe PR-urile din `backend/`.
+
 ## 2026-12-12 – Smoke test pentru Supabase (#11)
 - `scripts/smoke_test.py --base-url <URL>`: verifică `/health`, dacă backend-ul e pe Supabase sau în memorie, și că `POST /screen-time` se citește înapoi. Nu șterge și nu modifică date.
 - **De știut:** rulați-l după orice schimbare de chei pe Render. „IN-MEMORY” = lipsesc `SUPABASE_URL` / `SUPABASE_KEY` în Environment; 500 la POST = tabelul `screen_time` nu e ca în `backend/supabase/schema.sql`.
