@@ -27,6 +27,14 @@ Fișier de predare între Claude Code și Antigravity. Actualizat la finalul fie
     - [ ] cifrele de azi comparate cu Digital Wellbeing; launcherul nu apare în top 5 (altfel: `_otherLaunchers`)
     - [ ] commit, PR spre `dev`
 
+- #19 Pregătirea integrării, branch `feature/real-api` (worktree `hermes-real-api`), comis; PR abia după merge-ul `feature/demo-tools`
+  - `app/lib/services/http_api_service.dart`: aceleași metode ca `ApiService`, prin HTTP. **Neconectat** în aplicație.
+  - `docs/api-contract.md`: contractul JSON pentru R3/R4. Testat doar cu server simulat, nu cu backend real.
+  - Decizie: `percent` la `activity` = check-in-uri făcute / `target`, de la `start_date` (ca în contract).
+    Mock-ul din `feature/demo-tools` numără doar ultimele 7 zile: de aliniat.
+  - Rămas: confirmarea cu R3/R4 a `GET /checkin`, `GET /chat`, `GET /screen-time` și a autentificării;
+    comutarea după merge-ul `feature/demo-tools` (care adaugă în `ApiService` și `isSimulated`, `screenTimeIsSimulated`)
+
 ## Urmează
 - Integrare `ApiService` cu backend-ul real (când e gata R3)
 - Date de demo, buton „Check-in acum”, pitch (Google Doc), video de backup
