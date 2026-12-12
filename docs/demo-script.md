@@ -1,173 +1,259 @@
-# Scenariu demo live (maxim 3 minute)
+# Scenariu pitch + demo live (10 minute)
 
-Scenariul complet pentru pitch-ul Hermes, aliniat cu aplicația actuală (mascota originală **Hermi**, onboarding interactiv, metrici separate, nudge pe limită de aplicație, check-in în chat și screen time).
+Scenariul complet pentru prezentarea echipei **Hermes**: **10 minute de pitch** (din care **~4 minute demo live** pe telefon cu `--dart-define=DEMO=true`) + **5 minute Q&A** (vezi [`docs/pitch-qa.md`](pitch-qa.md)).
+Vorbesc pe rând toți 5 membrii echipei: **Vlad (R1)**, **Darius (R2)**, **Alex (R3)**, **Bogdan (R4)** și **Răzvan (R5)**. Completează numele în fiecare `[Prezentator: ___]` înainte de repetiție.
+
+## Hartă rapidă a celor 10 minute
+
+| Interval | Durată | Segment | Suport | Prezentator |
+|---|---|---|---|---|
+| 0:00–1:00 | 1 min | Întrebarea + problema | Slide (fără telefon) | `[Prezentator: ___]` |
+| 1:00–2:00 | 1 min | Soluția + cele două metrici | Slide (inclusiv onboarding) | `[Prezentator: ___]` |
+| 2:00–6:00 | 4 min | Demo live pe telefon (`DEMO=true`) | Telefon oglindit | `[Prezentator: ___]` |
+| 6:00–7:30 | 1 min 30 s | Cum funcționează (arhitectură & AI) | Slide de arhitectură | `[Prezentator: ___]` |
+| 7:30–8:30 | 1 min | Impact + ce urmează | Slide | `[Prezentator: ___]` |
+| 8:30–9:30 | 1 min | Echipa + cod QR spre APK | Slide final + QR | `[Prezentator: ___]` |
+| 9:30–10:00 | 30 s | Rezervă (tranziții, predare microfon/telefon) | — | Toată echipa |
 
 ---
 
-## Deschidere (0:00–0:25, fără telefon / pe slide-ul de problemă)
+## 0:00–1:00 — Întrebarea + problema
 
-**Textul de deschidere (păstrează-l cuvânt cu cuvânt):**
+- **Prezentator:** `[Prezentator: ___]`
+- **Durată:** 1 min (fără telefon, pe slide)
 
-> „Câte ore ați stat azi pe telefon? … potrivit OMS, România e pe primul loc în Europa la adolescenți dependenți de social media … Noi am construit o aplicație care face exact invers: în loc să-ți ia timpul, ți-l dă înapoi.”
-
-**Cifre de suport (la îndemână pe slide sau pentru tranziție):**
-- **ANCOM:** **4h19m/zi** online; **62%** dintre adolescenți nu folosesc niciun instrument de monitorizare.
-- **OMS 2022:** România pe primul loc în Europa la adolescenți cu utilizare problematică / dependență de social media.
-- **Eurobarometru:** **44%** în România față de **41%** media UE.
+**Note de vorbitor:**
+- Începe direct cu o întrebare către sală (pauză 2–3 secunde ca juriul să se gândească):
+  > „Câte ore ați stat azi pe telefon? … Pentru adolescenții din România, răspunsul e deja o problemă serioasă: România e pe **locul 1 din 44 de țări** la consum problematic de social media la 11–15 ani, potrivit **OMS (HBSC 2021/22)**.”
+- Punctează scurt cifrele de pe slide (folosește **doar** aceste cifre verificate, cu sursa):
+  - **Locul 1 din 44 de țări** la consum problematic de social media la **11–15 ani** *(OMS, HBSC 2021/22)*.
+  - **5h 33m/zi** online la adolescenții de **14–17 ani**, față de **4h 19m** media pe toate vârstele *(ANCOM 2026)*.
+  - **62%** dintre adolescenți nu folosesc niciun instrument de monitorizare a timpului online *(ANCOM 2026)*.
+  - **44%** dintre adolescenții români spun că stau prea mult pe ecrane, față de **41%** media UE *(Eurobarometru, iunie 2026)*.
+- Închide cu problema reală și tranziția:
+  > „Instrumentele actuale îți arată doar grafice reci care îți dau vinovăție și blochează aplicații fără să-ți dea ceva mai bun în loc. Noi am construit **Hermes** pe o idee simplă: **celelalte aplicații vor timpul tău — a noastră vrea să ți-l dea înapoi.**”
 
 ---
 
-## Demo live pas cu pas (0:25–2:55, total ~2 min 55 s)
+## 1:00–2:00 — Soluția + cele două metrici
 
-Datele de mai jos sunt cele exacte din `app/lib/services/demo_data.dart` și din `scripts/seed_demo.py`: 14 zile de istoric, baseline **5h** (media primelor 6 zile), screen time azi **3h**, **Sală** bifat azi, **Citit** nebifat azi (gata pentru check-in live), limită **Max 60 min Instagram** la **42 min**.
+- **Prezentator:** `[Prezentator: ___]`
+- **Durată:** 1 min (pe slide)
 
-### 1. Onboarding cu Hermi (0:25–0:50)
+**Note de vorbitor:**
+- Prezintă soluția pe slide (inclusiv capturile de **onboarding** cu mascota originală **Hermi** — *nu* arătăm onboarding-ul live, deoarece în modul `--dart-define=DEMO=true` aplicația sare peste login și onboarding direct pe **Acasă**):
+  > „Hermes e o aplicație Android de digital wellbeing cu o mascotă originală, **Hermi** — un hamster cu lăstar care reacționează la cât timp stai pe telefon. Pe slide vedeți onboarding-ul interactiv: la prima pornire testezi cum se schimbă starea lui Hermi între *5h de scroll* și *goluri bifate*, apoi alegi o singură oră pe zi pentru check-in.”
+- Explică **cele două tipuri de goluri** și **cele două metrici** (foarte clar, fără să le amesteci):
+  - **Goluri `activity`** (ex. *Sală*, *Citit*): activități reale, bifate de utilizator la check-in (din buton sau în chat).
+  - **Goluri `screen_limit`** (ex. *Max 60 min Instagram*): limite per aplicație verificate **automat** din screen time, fără bifat.
+  - **Timp recâștigat** = `baseline − screen time azi`, minim `0`, unde **baseline-ul** este **media primelor 6 zile cu date (fără ziua de azi, pe ora României)**. Este **măsurat obiectiv de telefon**.
+  - **Timp investit în tine** = suma minutelor din golurile **`activity`** bifate azi. Este **declarat de utilizator**.
+- Spune explicit regula echipei:
+  > „Cele două metrici **nu se adună niciodată**: ora de sală poate fi chiar în interiorul celor două ore în care nu ai stat pe telefon, deci adunarea lor ar număra același timp de două ori. Le afișăm separat, iar aplicația în sine e gândită să o folosești sub un minut pe zi — fără feed-uri, fără scroll infinit.”
+
+---
+
+## 2:00–6:00 — Demo live pe telefon (`--dart-define=DEMO=true`)
+
+- **Prezentator:** `[Prezentator: ___]` *(sau doi prezentatori care își pasează telefonul)*
+- **Durată:** 4 min
+
+**Date exacte active în `app/lib/services/demo_data.dart`:** 14 zile de istoric relativ la ziua de azi (ora României). Primele 6 zile au media exact **5h** (baseline = `300 min`), screen time azi = **3h** (`180 min`) ⇒ **Timp recâștigat: 2h**. Goluri: **Sală** (`1h`, bifat azi, `62% · serie 3 zile`), **Citit** (`20 min`, nebifat azi, `40% · serie 5 zile`), **Max 60 min Instagram** (`42 min` din `1h` folosite, `70%`).
+
+> **Notă de sincronizare pentru pașii 2 și 4:** la pasul 2 bifezi **`Citit`** în **Goluri** ca să arăți animația Salvie + ploaia de frunze. Odată bifat `Citit`, ambele activități din datele demo (`Sală` și `Citit`) sunt deja bifate azi. Ca să arăți și **chip-urile `Da` / `Nu`** la check-in-ul din Chat de la pasul 4, salvează un gol scurt de tip `Activitate` când arăți formularul **`Gol nou`** la pasul 2 (ex. *„Plimbare”*, `15` min, `10` zile). Fără acel gol nou, la pasul 4 Hermi va răspunde direct *„Ai bifat tot pentru azi. Bravo! Acum lasă telefonul jos.”* (fără `?`, deci fără `Da`/`Nu`).
+
+### Pasul 1: Acasă (2:00–2:45 · ~45 s)
+
+- **Prezentator:** `[Prezentator: ___]`
 - **Ce apeși:**
-  - Pe **pagina 1**, apeși o dată direct pe **Hermi** (sare și chicotește), apoi **`Mai departe`**.
-  - Pe **pagina 2**, apeși pe rând chip-urile **`5h de scroll`** → **`o zi normală`** → **`goluri bifate`**, apoi **`Mai departe`**.
-  - Pe **pagina 3**, arăți ora mare **`20:00`** (se poate schimba la tap) și comutatorul **`Trimite-mi notificarea zilnică`**, apoi apeși **`Hai să începem!`** (userul nou aterizează pe **Goluri**, apoi treci pe **Acasă**).
+  - Deschizi aplicația (în `DEMO=true` intră direct pe tab-ul **Acasă**).
+  - Faci un scroll scurt în jos ca să fie vizibilă toată lista **Golurile tale azi** și motto-ul de jos, apoi revii sus.
 - **Ce spui:**
-  > „Când intri prima dată, faci cunoștință cu Hermi — mascota noastră originală, care reacționează direct la cât timp stai pe ecran. Îi alegi o singură oră pe zi pentru un check-in scurt, sub un minut, și gata.”
+  > „Aici suntem direct pe **Acasă** — în modul demo sărim peste onboarding și avem 14 zile de istoric realist. Sus e Hermi în habitatul lui, mulțumit de cum merge ziua. Metrica mare, hero, e **Timp recâștigat: 2h**, cu badge-ul **Măsurat**, calculat față de media ta de 5h. Separat dedesubt avem **Timp investit în tine: 1h** din activitățile bifate și **Screen time azi: 3h**, cu o serie de 6 zile la rând. Jos vedem cele 3 goluri ale zilei: **Sală** e bifat, **Max 60 min Instagram** e verde la 42 min din 1h, iar **Citit** ne mai așteaptă.”
 - **Ce trebuie să se vadă:**
-  - Habitatul cu două straturi (`HabitatScaffold`): cerul de sus își schimbă vremea în timp real după starea lui Hermi (`excited` cu soare pe pagina 1 → `sad` înnorat cu lacrimă la `5h de scroll` → `neutral` pal la `o zi normală` → `excited` cu steluțe la `goluri bifate` → `happy` senin pe pagina 3).
-  - Textele exacte: *„Salut! Eu sunt Hermi.”*, *„Simt cât stai pe telefon”*, *„Vin pe la tine o dată pe zi”*.
-  - *Notă din cod (`config.dart`, `main.dart`):* în modul `--dart-define=DEMO=true`, aplicația sare automat peste login și onboarding și pornește direct pe **Acasă**. Ca să arăți onboarding-ul live, folosești fie prima pornire cu `--dart-define=API_URL=...` (date curățate pe telefon), fie **Laboratorul** (`flutter run -t lib/main_playground.dart` → Onboarding). *(Dacă e configurat și Supabase fără `DEMO=true`, apare mai întâi `LoginScreen`, unde Hermi își acoperă ochii — „Nu mă uit, promit.” — când scrii parola.)*
-
-### 2. Acasă — timp recâștigat vs timp investit (0:50–1:20)
-- **Ce apeși:**
-  - Deschizi tab-ul **Acasă** (faci un mic scroll ca să fie vizibilă și lista **Golurile tale azi**).
-- **Ce spui:**
-  > „Metrica noastră principală e **timpul recâștigat**: față de media lui de 5 ore pe zi, utilizatorul are azi 3 ore pe telefon, deci **2 ore recâștigate** măsurate de sistem. Separat, vedem **1 oră investită în tine** din activitățile bifate — nu le adunăm niciodată, pentru că sunt surse diferite și nu vrem să numărăm aceleași minute de două ori.”
-- **Ce trebuie să se vadă:**
-  - Eticheta discretă **`Date demo`** (doar în mod demo/mock; dispare pe backend-ul real).
-  - **Hermi** în starea **`happy`** cu mesajul: *„Bun început! Mai ai de bifat: Citit.”*
-  - Rândul de două carduri separate: **`Timp recâștigat: 2h`** (*față de media de 5h*) și **`Timp investit în tine: 1h`** (*din golurile bifate azi*).
-  - Sub ele: **`Screen time azi: 3h`** (*serie: 6 zile la rând*).
-  - Secțiunea **`Golurile tale azi`**:
-    - **Sală** — bifat verde, `62% din țintă · serie 3 zile`;
-    - **Citit** — nebifat, `40% din țintă · serie 5 zile`;
-    - **Max 60 min Instagram** — bifat verde, `42 min din 1h folosite`.
+  - Eticheta discretă **`Date demo`** în colțul stânga-sus și **Hermi** în starea **`happy`**, cu mesajul: *„Bun început! Mai ai de bifat: Citit.”*
+  - Cardul hero: **`Timp recâștigat` — `2h`** (badge **`Măsurat`**, subtitlu *`față de media de 5h`*).
+  - Rândul de două carduri separate sub el: **`Timp investit în tine` — `1h`** (*`din golurile bifate azi`*) și **`Screen time azi` — `3h`** (*`serie: 6 zile la rând`*).
+  - Secțiunea **`Golurile tale azi`** cu pastila **`2/3 bifate`**:
+    - **Sală** — bifat verde Salvie, `62% din țintă · serie 3 zile`;
+    - **Citit** — cerc nebifat, `40% din țintă · serie 5 zile`;
+    - **Max 60 min Instagram** — bifat verde Salvie, `42 min din 1h folosite`.
   - Jos: *„Celelalte aplicații vor timpul tău. A noastră vrea să ți-l dea înapoi.”*
 
-### 3. Goluri (1:20–1:40)
-- **Ce apeși:**
-  - Apeși tab-ul **Goluri**. Arăți cardurile fără să bifezi încă `Citit` (îl lăsăm pentru check-in-ul din Chat).
-- **Ce spui:**
-  > „Avem două tipuri de goluri: activități reale, precum Sală și Citit, și limite de aplicații care se verifică automat din screen time. O regulă de arhitectură la noi e că **tot ce face AI-ul poate face și utilizatorul manual** — fiecare activitate are propriul buton `Bifează azi`.”
-- **Ce trebuie să se vadă:**
-  - **Sală** (chip `Activitate`, `1h pe sesiune · 16 sesiuni`, buton **`Bifează azi`**).
-  - **Citit** (chip `Activitate`, `20 min pe sesiune · 25 zile`, buton **`Bifează azi`**).
-  - **Max 60 min Instagram** (chip `Limită de ecran`, `Limită 1h pe zi · com.instagram.android`, text *„Se verifică automat din screen time.”*, fără buton de bifat).
-  - Jos-dreapta: butonul **`Gol nou`**.
+### Pasul 2: Goluri — bifare cu frunze + formular manual (2:45–3:45 · ~1 min)
 
-### 4. Long press pe limita Instagram = nudge (1:40–1:55)
+- **Prezentator:** `[Prezentator: ___]`
 - **Ce apeși:**
-  - Apeși tab-ul **Screen time** și faci **long press** pe rândul **`Max 60 min Instagram`** (`42 din 60 min`) din secțiunea **Limite** *(în cod, trigger-ul ascuns de nudge este pe `_limitRow` din `screen_time_screen.dart`, activ când `DEMO=true` sau în build debug)*.
+  1. Apeși tab-ul **Goluri**.
+  2. Pe cardul **Citit**, apeși pastila **`Bifează azi`** (așteaptă 1–2 secunde să se vadă clar animația).
+  3. Apeși scurt **iconița creion** (`Editează golul`) de pe un card (ex. `Sală`) ca să arăți că editarea și ștergerea (coșul de gunoi din dreapta-sus) sunt manuale, apoi apeși **Înapoi**.
+  4. Apeși butonul **`Gol nou`** din dreapta-jos ca să arăți formularul manual (selector `Activitate` / `Limită de ecran`, câmpuri manuale + opțiunea opțională `Completează cu AI`).
+  5. *(Recomandat pentru pasul 4)* Completezi rapid un gol nou de tip `Activitate` — de ex. `Titlu`: **`Plimbare`**, `Minute pe sesiune`: **`15`**, `Țintă`: **`10`** (`zile`) — și apeși **`Adaugă golul`** *(sau doar arăți formularul și dai Înapoi dacă preferi răspunsul scurt „Ai bifat tot” la pasul 4)*.
 - **Ce spui:**
-  > „Când te apropii de 80% din limita unei aplicații, Hermi îți trimite un nudge local — fără apel AI și fără să te certe, iar dacă depășești limita îți propune direct una dintre activitățile tale nebifate azi.”
+  > „În tab-ul **Goluri** vedem separat activitățile și limitele de ecran — limita pe Instagram nu are buton de bifat, pentru că se verifică automat din screen time. O regulă strictă la noi este că **tot ce face AI-ul poate face și utilizatorul manual**. Bifez acum **Citit**: cercul se umple în verde Salvie și pornește o ploaie scurtă de frunze ca recompensă vizuală calmă. De pe creion pot edita sau șterge orice gol, iar din **Gol nou** am formularul manual complet — unde poți alege Activitate sau Limită de ecran, sau chiar să-i scrii lui Hermi ca să-ți pre-completeze câmpurile, dar decizia și salvarea rămân mereu la tine. Adaug rapid și o **Plimbare** de 15 minute ca să vedeți imediat cum o preia Hermi la check-in.”
 - **Ce trebuie să se vadă:**
-  - Vibrație ușoară și notificare Android reală în partea de sus a ecranului (canal `nudges`):
+  - Antetul **`Goluri`** (*„Pași mici din viața reală, în ritmul tău”*) și cele 3 carduri inițiale: **Sală** (`1h pe sesiune · 16 sesiuni`, `Bifat azi`), **Citit** (`20 min pe sesiune · 25 zile`, `Bifează azi`), **Max 60 min Instagram** (`Limită 1h pe zi · com.instagram.android`, *„Se verifică automat din screen time.”*).
+  - La tap pe **`Bifează azi`** la **Citit**: vibrație ușoară, cercul se umple **Salvie** cu bifă, încolțește o frunzuliță pe margine și pornește **ploaia de 10 frunze botanice** (~800 ms); pastila trece la **`Bifat azi`** și apare SnackBar-ul *„Bravo! 20 de minute pentru tine azi. Tine-o tot asa!”*.
+  - În **`Editează golul`**: câmpurile pre-completate și iconița roșie de ștergere (`Șterge golul`) în bara de sus.
+  - În **`Gol nou`**: secțiunea *„Spune-i lui Hermi ce vrei”* + **`Completează cu AI`**, selectorul **`Activitate`** / **`Limită de ecran`** (cu chip-uri `Instagram`, `TikTok`, `YouTube`, `Facebook` când alegi Limită), câmpurile manuale și butonul **`Adaugă golul`**.
+
+### Pasul 3: Long press pe limita Instagram = nudge (3:45–4:20 · ~35 s)
+
+- **Prezentator:** `[Prezentator: ___]`
+- **Ce apeși:**
+  - Apeși tab-ul **Screen time**.
+  - În secțiunea **Limite**, faci **long press** pe rândul **`Max 60 min Instagram`** (`42 din 60 min`).
+  - *(Nu mai face scroll jos încă — lăsăm analiza graficului cu borcane pentru pasul 5.)*
+- **Ce spui:**
+  > „Când te apropii de 80% din limita zilnică a unei aplicații, Hermi îți trimite un **nudge** blând, calculat 100% local pe telefon — fără apel AI și fără să te certe. Dacă depășești limita, îți propune direct una dintre activitățile tale nebifate azi. Simulăm acum notificarea pe limita de Instagram.”
+- **Ce trebuie să se vadă:**
+  - Rândul **`Max 60 min Instagram`** · **`42 din 60 min`** (bară la 70%).
+  - Vibrație ușoară și **notificare Android reală** în partea de sus a ecranului (canal `nudges`):
     - Titlu: **`Aproape de limită pe Instagram`**
     - Mesaj: **`Mai ai 18 min pe Instagram azi. Hai să le lăsăm pe mâine?`**
-  - *(Nudge-ul de demo forțează pragul „aproape” pe datele 42/60 min și ignoră orele de liniște `23:00–08:00`.)*
+  - *(Notă din cod: trigger-ul ascuns pe `_limitRow` este activ în `DEMO=true` și în build debug; pe datele demo `42/60 min` forțează pragul `near` și ignoră orele de liniște `23:00–08:00`.)*
 
-### 5. Chat: check-in cu Hermi (1:55–2:30)
-- **Ce apeși:**
-  - Revii pe tab-ul **Acasă** și faci **long press pe Hermi** (vibrație medie; activ în `DEMO=true` sau build debug). Aplicația sare singură în tab-ul **Chat** și trimite **`Check-in acum`** *(alternativ, pe un build release live fără scurtătură, apeși tab-ul **Chat** și chip-ul rapid **`Check-in`**)*.
-  - După ce Hermi întreabă de **Citit**, apeși chip-ul rapid **`Da`** (sau scrii `da` în câmpul `Scrie-i lui Hermi` și apeși săgeata `↑`).
-  - Revii scurt (3–4 secunde) pe **Acasă** ca juriul să vadă efectul imediat.
-- **Ce spui:**
-  > „Check-in-ul zilnic durează sub un minut. Hermi știe din context că Sala e bifată și întreabă doar de Citit; când răspund `Da`, AI-ul apelează exact aceeași funcție de check-in ca butonul manual — nu scrie direct în baza de date — și mă trimite afară din aplicație.”
-- **Ce trebuie să se vadă:**
-  - În **Chat**: habitatul lui Hermi sus (expresia `thinking` + punctele animate cât așteaptă răspunsul, `listening` când tastezi), mesajele lui Hermi fără bulă în fontul lui (Bricolage Grotesque), mesajele tale ca pastile verzi pe dreapta.
-  - Chip-ul **`Check-in`** se schimbă automat în **`Da`** / **`Nu`** când mesajul lui Hermi se termină cu `?`.
-  - **În mod `DEMO=true` (offline):** Hermi întreabă *„Hai la check-in! Ai făcut «Citit» azi (20 min)? Răspunde da sau nu.”*, apoi răspunde *„Bravo! Gata pe astăzi. Acum lasă telefonul jos!”*
-  - **Cu AI live (`API_URL`, `POST /chat`):** AI-ul din backend citește situația zilei, întreabă de `Citit`, apelează tool-ul `save_checkin` (`checkin_created: true` în `ChatReply`), răspunde în 2–3 propoziții scurte cu noua `mascot_state` și te trimite afară din aplicație. *(Dacă AI-ul e indisponibil, `POST /chat` întoarce tot `200` cu textul de la `/stats`, fără eroare.)*
-  - La revenirea pe **Acasă**: **Hermi** trece din `happy` în **`excited`** (*„Tot ce ți-ai propus azi e bifat! Ai recâștigat 2h și ai investit 1h 20m în tine.”*), **`Timp investit în tine`** crește la **`1h 20m`**, iar **`Citit`** e bifat verde la **`44% din țintă · serie 6 zile`**.
+### Pasul 4: Check-in cu Hermi (4:20–5:10 · ~50 s)
 
-### 6. Screen time & închidere (2:30–2:55)
+- **Prezentator:** `[Prezentator: ___]`
 - **Ce apeși:**
-  - Apeși tab-ul **Screen time** și faci scroll lent în jos prin **Top aplicații azi** și **Ultimele 7 zile**.
+  1. Revii pe tab-ul **Acasă** (arătând 2–3 secunde că `Citit` e bifat la `44% · serie 6 zile`, iar `Timp investit în tine` a urcat la **`1h 20m`**).
+  2. Faci **long press direct pe Hermi** în habitatul de sus (vibrație medie; aplicația sare automat în tab-ul **Chat** și trimite **`Check-in acum`**).
+  3. Când Hermi întreabă despre activitatea rămasă nebifată (`Plimbare`, 15 min), apeși chip-ul rapid **`Da`**.
+  4. Revii 3 secunde pe **Acasă** ca să arăți starea **`excited`** a lui Hermi și totalul actualizat (`Timp investit în tine: 1h 35m`, toate golurile bifate).
 - **Ce spui:**
-  > „Pe Android citim direct evenimentele de utilizare prin `Usage access` — doar totaluri zilnice pe aplicație, fără conținut din mesaje și fără System UI sau launcher. Vedem exact unde se duce timpul azi și cum scade treptat în ultimele 7 zile, de la 5 ore media inițială la 3 ore azi.”
+  > „O dată pe zi, la ora aleasă de tine, vine check-in-ul scurt cu Hermi — durează sub un minut. Îl pornim acum direct prin long press pe Hermi. Vedeți cum stă pe gânduri cât pregătește mesajul, știe exact ce ai bifat deja și te întreabă doar de activitatea rămasă, cu răspuns rapid dintr-un tap: **Da** sau **Nu**. Când apăs **Da**, salvează check-in-ul prin exact aceeași funcție ca butonul manual și face cel mai important lucru: **mă trimite afară din aplicație**.”
 - **Ce trebuie să se vadă:**
-  - Sus: **`Total azi: 3h`** și **`Timp recâștigat: 2h`**.
-  - **Limite:** `Max 60 min Instagram` · **`42 din 60 min`** (bară de progres la 70%).
-  - **Top aplicații azi:** `Instagram` (`42 min`), `TikTok` (`41 min`), `YouTube` (`41 min`), `WhatsApp` (`28 min`), `Chrome` (`28 min`).
-  - **Ultimele 7 zile:** scădere vizibilă zi de zi: `4h 30m` → `4h 15m` → `3h 55m` → `3h 40m` → `3h 25m` → `3h 10m` → `Azi, până acum: 3h`.
+  - În **Chat**: habitatul lui Hermi sus (expresia `thinking` + punctele animate cât răspunde), mesajele lui Hermi fără bulă în fontul lui (Bricolage Grotesque), mesajele utilizatorului în pastile pe dreapta.
+  - Mesajul trimis automat: **`Check-in acum`**.
+  - Răspunsul lui Hermi (cu golul *Plimbare* adăugat la pasul 2): *„Hai la check-in! Ai făcut «Plimbare» azi (15 min)? Răspunde da sau nu.”* → chip-ul **`Check-in`** se transformă automat în chip-urile **`Da`** și **`Nu`** (pentru că mesajul lui Hermi se termină cu `?`).
+  - După tap pe **`Da`**: *„Bravo! Gata pe astăzi. Acum lasă telefonul jos!”*.
+  - Pe **Acasă** (revenire scurtă): Hermi e **`excited`** (*„Tot ce ți-ai propus azi e bifat! Ai recâștigat 2h și ai investit 1h 35m în tine.”*), pastila verde de bifare e plină (`4/4 bifate`).
+  - *(Dacă la pasul 2 NU ai salvat un gol nou, Hermi răspunde la `Check-in acum` direct „Ai bifat tot pentru azi. Bravo! Acum lasă telefonul jos.” — fără chip-urile `Da`/`Nu` — iar pe Acasă e deja `excited` cu `1h 20m` și `3/3 bifate`.)*
+
+### Pasul 5: Screen time — antet tipografic & borcanele de sticlă (5:10–6:00 · ~50 s)
+
+- **Prezentator:** `[Prezentator: ___]`
+- **Ce apeși:**
+  1. Apeși tab-ul **Screen time**.
+  2. Arăți antetul mare de sus, apoi faci scroll până la secțiunea **`Timp recâștigat, ultimele 7 zile`** (borcanele de sticlă).
+  3. Dai un **tap pe borcanul `Azi`** ca să apară tooltip-ul de detaliu.
+  4. Faci un mic scroll până la **`Top aplicații azi`**.
+- **Ce spui:**
+  > „Încheiem demo-ul pe **Screen time**, unde vedem de unde vin cifrele. Sus avem doar ce contează, fără aglomerație: **3h pe ecran azi** și **Față de media ta de 5h, ai recâștigat 2h**. Dedesubt am transformat evoluția pe ultimele 7 zile într-o grădină cu **borcane de sticlă**: fiecare borcan plin reprezintă media ta inițială de 5 ore, iar planta care crește înăuntru e timpul pe care l-ai recâștigat în ziua respectivă — de la 30 de minute acum șase zile până la 2 ore azi. Când atingi un borcan vezi exact cifrele zilei, iar jos ai **Top aplicații azi**, citit pe Android din `Usage access` — doar totaluri pe aplicație, niciodată conținutul mesajelor.”
+- **Ce trebuie să se vadă:**
+  - Antetul tipografic direct pe fundal (fără card/chenar): **`3h pe ecran azi`** și **`Față de media ta de 5h, ai recâștigat 2h`** (cu **`2h`** evidențiat în Caramel).
+  - Secțiunea **`Timp recâștigat, ultimele 7 zile`**: 7 **borcane cilindrice de sticlă** pe raft, cu plante crescând progresiv (`30m` → `45m` → `1h 5m` → `1h 20m` → `1h 35m` → `1h 50m` → **`2h`** pe borcanul **`Azi`** cu bază Caramel). Sub borcane: **`Borcanul plin = media ta de 5h`**.
+  - La tap pe **`Azi`**, apare banner-ul tooltip: **`Azi, până acum`** · **`Screen time: 3h · Recâștigat: 2h`**.
+  - Secțiunea **`Top aplicații azi`**: `Instagram` (`42 min`), `TikTok` (`41 min`), `YouTube` (`41 min`), `WhatsApp` (`28 min`), `Chrome` (`28 min`).
+
+---
+
+## 6:00–7:30 — Cum funcționează (arhitectură & AI)
+
+- **Prezentator:** `[Prezentator: ___]`
+- **Durată:** 1 min 30 s (pe slide de arhitectură)
+
+**Note de vorbitor:**
+- Prezintă lanțul cap-coadă: **`Flutter (Android)` → `FastAPI pe Render (UE)` → `Supabase (PostgreSQL + Auth)`**.
+- Punctează cele 4 decizii tehnice pe care juriul le apreciază:
+  1. **AI-ul (Gemini) stă exclusiv în backend:** aplicația Flutter nu conține nicio cheie de AI; backend-ul trimite contextul real al zilei (goluri, progres, screen time) și ultimele mesaje către Gemini.
+  2. **Tool calling sigur, fără scrieri directe în bază:** când Hermi creează, editează, șterge un gol sau salvează un check-in, AI-ul apelează prin **tool calling** exact aceleași funcții de serviciu ca endpoint-urile manuale (`/goals`, `/checkin`).
+  3. **Tot ce face AI-ul se poate face și manual:** dacă pică API-ul AI sau expiră cota, aplicația rămâne 100% funcțională (formulare manuale + fallback determinist pe `/stats` pentru chat).
+  4. **Logică centralizată + măsurare curată pe Android:** toate calculele (baseline pe 6 zile, timp recâștigat, timp investit, serii, starea mascotei) stau în backend (`/stats`), deci aplicația și AI-ul văd mereu aceleași cifre. Pe Android citim `UsageStats.queryEvents` (doar totaluri pe aplicație pe zi, excluzând System UI și launcher-ul), iar nudge-urile rulează 100% local (fără costuri AI).
+
+---
+
+## 7:30–8:30 — Impact + ce urmează
+
+- **Prezentator:** `[Prezentator: ___]`
+- **Durată:** 1 min (pe slide)
+
+**Note de vorbitor:**
+- **De ce contează (impact):**
+  > „Într-o țară unde adolescenții de 14–17 ani stau **5h 33m/zi** online, **62%** nu folosesc niciun instrument de monitorizare și **44%** simt deja că stau prea mult pe ecrane, nu lipsa de informație e problema — ci faptul că uneltele existente te fac să te simți vinovat. Hermes mută focusul pe progres pozitiv (**timpul recâștigat**) și pe alternative reale (**timpul investit în tine**).”
+- **Ce urmează după hackathon** *(clar marcat ca plan, nu cod existent)*:
+  - **Widget Android pe ecranul principal:** vezi starea lui Hermi și timpul recâștigat azi fără măcar să deschizi aplicația.
+  - **Pilot de 2 săptămâni** cu liceeni și studenți, plus strat obligatoriu de **siguranță pentru minori** (verificare vârstă, consimțământ parental, GDPR) înainte de lansarea publică.
+  - **Distribuție Google Play** (elimină pasul *Allow restricted settings* din Android pentru `Usage access`) și explorare **iOS** (`FamilyControls` / `DeviceActivity`), păstrând același Flutter + FastAPI.
+  - **Model freemium etic** (zero reclame, zero vânzare de date) și parteneriate cu școli, universități și programe de wellbeing.
+
+---
+
+## 8:30–9:30 — Echipa + cod QR spre APK
+
+- **Prezentator:** `[Prezentator: ___]`
+- **Durată:** 1 min (pe slide final cu cod QR)
+
+**Note de vorbitor:**
+- Prezintă rapid echipa (5 roluri decuplate, integrate prin contract API comun și CI automat):
+  - **Vlad (R1):** frontend goluri, formular manual și detaliu gol
+  - **Darius (R2):** chat, mascota originală Hermi, onboarding, login și notificarea zilnică
+  - **Alex (R3):** backend FastAPI și baza de date Supabase
+  - **Bogdan (R4):** integrare AI (Gemini), personalitatea lui Hermi, tool calling și rezumat săptămânal
+  - **Răzvan (R5):** setup, screen time Android, nudge-uri locale, integrare, deploy pe Render și pitch
+- Invită juriul să scaneze **codul QR** de pe ecran:
+  > „Dacă vreți să încercați aplicația chiar acum pe Android, codul QR de pe ecran vă duce direct la **APK** — aveți atât versiunea demo offline cu cele 14 zile de date, cât și versiunea live conectată la backend-ul nostru.”
+- Propoziția finală (calm și clar):
+  > „Celelalte aplicații vor timpul tău. Hermes vrea să ți-l dea înapoi. Vă mulțumim și așteptăm întrebările voastre!”
+
+---
+
+## 9:30–10:00 — Rezervă (30 s)
+
+- **Prezentator:** `[Prezentator: ___]` *(toată echipa)*
+- **Durată:** 30 s
+
+**Note de vorbitor:**
+- Buffer dedicat predării microfonului și a telefonului între cei 5 vorbitori, eventualelor pauze scurte de tranziție și pornirii sesiunii de **5 minute de Q&A** (răspunsuri pregătite în [`docs/pitch-qa.md`](pitch-qa.md)).
 
 ---
 
 ## Pregătire cu 30 min înainte
 
-1. **Alege varianta de rulare (recomandat: build demo stabil; opțional: backend live pentru AI):**
-   - **Varianta principală (cifre 100% stabile, zero dependență de Wi-Fi):**
-     ```bash
-     cd app
-     flutter run --dart-define=DEMO=true
-     ```
-     Sau instalează din timp APK-ul release de demo (`hermes-demo.apk`):
-     ```bash
-     cd app
-     flutter build apk --release --dart-define=DEMO=true
-     ```
-     *(Atenție: `DEMO=true` are prioritate chiar dacă dai și `API_URL`, sare automat peste login și onboarding, nu citește screen time-ul real și păstrează active scurtăturile long press.)*
-   - **Dacă arătăm chat AI live pe Render (și onboarding la prima pornire):**
-     1. **Trezește backend-ul Render** (planul free adoarme după ~15 min; prima cerere durează 30–60 s):
-        ```powershell
-        Invoke-RestMethod https://hermes-api-ijen.onrender.com/health
-        ```
-     2. **Verifică AI-ul, resetează și încarcă datele demo** pe user-ul `hermes-demo` (detalii: `scripts/README.md`):
-        ```powershell
-        python scripts/smoke_test.py --base-url https://hermes-api-ijen.onrender.com --check-ai
-        # Supabase → SQL Editor: SQL-ul de reset din scripts/README.md (screen time + chat vechi)
-        python scripts/seed_demo.py --reset
-        python scripts/smoke_test.py --base-url https://hermes-api-ijen.onrender.com --demo
-        ```
-        Verifică în rezumatul afișat: `Mascotă: happy`, `Timp recâștigat: 2h`, `Timp investit azi: 1h`, `Sală: 62%`, `Citit: 40% (nebifat azi)`, `Max 60 min Instagram: 70% (42/60 min)`.
-     3. **Rulează aplicația în mod debug** spre backend (în debug rămân active și cele două scurtături long press, `kHiddenToolsEnabled == true`):
-        ```bash
-        cd app
-        flutter run --dart-define=API_URL=https://hermes-api-ijen.onrender.com
-        ```
-        *Capcană:* pe tab-ul **Screen time**, apasă **`Nu acum`** (nu acorda Usage access pe telefonul de demo), altfel telefonul urcă screen time-ul real peste cifrele încărcate de `seed_demo.py`.
-     4. Pentru a revedea onboarding-ul pe același telefon înainte de pitch: *Setări → Aplicații → hermes_app → Stocare → Șterge datele* (sau deschide-l din `flutter run -t lib/main_playground.dart` → Onboarding).
-
-2. **Pregătește telefonul de scenă:**
-   - Activează **Nu deranja (Do Not Disturb)** ca să nu apară mesaje personale pe proiector, **dar permite notificările de la `hermes_app`** în excepțiile DND (altfel banner-ul de nudge nu sare pe ecran la pasul 4!).
-   - Setează **luminozitatea la maxim (100%)** și oprește **auto-rotate**.
-   - Pornește oglindirea ecranului (`scrcpy` pe cablu USB sau HDMI) și verifică în terminal `flutter devices`.
-
-3. **Reset final cu 2 minute înainte să urci pe scenă:**
-   - În mod `DEMO=true` cu laptop atașat: apasă **`Shift+R`** (Hot restart) în terminalul `flutter run`.
-   - Cu backend live: SQL-ul de reset, `python scripts/seed_demo.py --reset`, apoi `python scripts/smoke_test.py --base-url https://hermes-api-ijen.onrender.com --demo` (trebuie să scrie `All good.`; ține și Render treaz).
-   - Verifică pe **Acasă**: Hermi e `happy`, `Timp recâștigat: 2h`, `Timp investit în tine: 1h`, `Screen time azi: 3h`, `Citit` e nebifat (`40%`).
+1. **Trezește backend-ul Render** (planul free adoarme după ~15 min; important pentru oricine scanează QR-ul spre APK-ul live sau pentru verificarea API-ului):
+   ```powershell
+   Invoke-RestMethod https://hermes-api-ijen.onrender.com/health
+   ```
+2. **Pornește / verifică build-ul demo pe telefonul de scenă** (varianta recomandată — cifre 100% stabile, zero dependență de Wi-Fi):
+   ```bash
+   cd app
+   flutter run --dart-define=DEMO=true
+   ```
+   Sau instalează din timp APK-ul release de demo (`hermes-demo.apk`):
+   ```bash
+   cd app
+   flutter build apk --release --dart-define=DEMO=true
+   ```
+   *(Atenție: `DEMO=true` are prioritate chiar dacă dai și `API_URL`, sare automat peste login și onboarding direct pe Acasă, nu citește screen time-ul real și păstrează active ambele scurtături long press.)*
+3. **Verifică ANIMAȚIILE PORNITE pe telefon** *(critic: dacă animațiile de sistem sunt oprite, `MediaQuery.disableAnimations` devine `true` și NU apar ploaia de frunze la bifarea „Citit” și creșterea animată a plantelor în borcane!)*:
+   - `Setări → Accesibilitate → Îmbunătățiri vizibilitate → „Elimină animațiile”` → **OPRIT**
+   - `Opțiuni dezvoltator → Scară durată animator` → **1x**
+4. **Configurează „Nu deranja” (Do Not Disturb) pe telefon:**
+   - Activează **Nu deranja** ca să nu apară mesaje personale pe proiector.
+   - Adaugă **excepție pentru `hermes_app`** în setările DND (altfel notificarea de nudge de la pasul 3 nu sare vizibil în partea de sus a ecranului!).
+   - Verifică și că `hermes_app` are permisiunea de notificări acordată (poți testa o dată long press-ul pe limita Instagram cu 30 min înainte).
+5. **Pregătește afișajul și oglindirea:**
+   - **Luminozitate la 100%**, **auto-rotate OPRIT**, screen timeout setat pe 5–10 min.
+   - Oglindire ecran pe cablu USB (`scrcpy`) sau HDMI; verifică `flutter devices` și claritatea textului pe proiector.
+   - Scanează cu un alt telefon **codul QR** de pe slide-ul final ca să confirmi că link-ul către APK se deschide corect.
+6. **Reset final cu 2 minute înainte să urcați pe scenă:**
+   - Dacă rulezi cu laptop atașat (`flutter run --dart-define=DEMO=true`): apasă **`Shift+R`** (Hot restart) în terminal.
+   - Dacă rulezi din `hermes-demo.apk`: închide complet aplicația din Recents (Force stop / swipe away) și redeschide-o.
+   - Verifică pe **Acasă**: Hermi e `happy`, `Timp recâștigat: 2h`, `Timp investit în tine: 1h`, `Screen time azi: 3h`, `Citit` e nebifat (`40%`), `2/3 bifate`.
 
 ---
 
-## Plan B (dacă pică Wi-Fi, Render sau oglindirea telefonului)
+## Plan B (dacă pică oglindirea, cablul, Wi-Fi-ul sau telefonul)
 
-**Regulă:** nu depana live mai mult de **10 secunde**. Treci calm pe una din cele două rezerve pregătite din timp:
+**Regulă:** nu depana live mai mult de **10 secunde**. Treci calm pe una dintre rezervele pregătite din timp:
 
-1. **Dacă pică Wi-Fi-ul sau Render (când ești pe backend live):**
-   - Treci direct pe **APK-ul demo (`hermes-demo.apk`)** instalat dinainte pe telefon (sau pe telefonul de rezervă al unui coleg — reține că `hermes-demo.apk` și `hermes-live.apk` au același `applicationId`, deci pe un singur telefon poate fi instalat doar unul odată).
-   - `hermes-demo.apk` merge 100% offline, are exact aceleași date pe 14 zile și ambele scurtături ascunse (long press pe limita Instagram = nudge, long press pe Hermi = `Check-in acum`).
-   - *Scurtă explicație:* „Să nu depindem de Wi-Fi-ul din sală, continuăm pe build-ul offline cu exact același set de date de 14 zile.”
-
-2. **Dacă pică oglindirea ecranului, cablul USB sau telefonul:**
-   - Deschide **video-ul de backup** (`demo-backup.mp4`, înregistrat după ghidul din [`docs/video-backup.md`](video-backup.md)), ținut **local** în același folder cu slide-urile și deja încărcat într-o fereastră de player pe **mute**.
-   - Vorbești live peste video, urmând exact pașii 1–6 de mai sus.
-   - *Tranziție scurtă:* „Avem o mică problemă cu oglindirea telefonului, așa că rulez înregistrarea făcută direct de pe telefon și vă explic live ce se întâmplă.”
-
----
-
-## 3 întrebări probabile de la juriu (răspunsuri scurte)
-
-### 1. De ce măsurați „timpul recâștigat” și nu doar screen time-ul zilnic?
-Screen time-ul brut arată doar „cât ai greșit” și creează vinovăție; 3 ore pe zi poate fi mult pentru cineva și un progres mare pentru cineva care stătea 5 ore. **Timpul recâștigat** (`max(0, baseline − azi)`, unde baseline-ul e media primelor 6 zile) măsoară progresul pozitiv față de propriul tău obicei — exact orele pe care le recuperezi pentru viața reală.
-
-### 2. Cum gestionați confidențialitatea datelor de screen time?
-Pe Android, `Usage access` necesită consimțământ explicit în setările sistemului (aplicația explică clar ce citește și ce nu citește înainte să deschidă setările și funcționează și fără permisiune). Citim **doar totaluri zilnice per aplicație** (`app`, `app_label`, `minutes`) — niciodată mesaje, conținut sau ecrane — și excludem `com.android.systemui` și launcher-ele (`screen_time_service.dart`). Aplicația Flutter nu conține chei AI; toate apelurile către Gemini/Claude trec doar prin backend.
-
-### 3. De ce nu adunați „timpul recâștigat” cu „timpul investit în tine”?
-Pentru că sunt două surse diferite care se pot suprapune: **timpul recâștigat** (`2h`) e măsurat obiectiv de telefon, iar **timpul investit în tine** (`1h 20m`) e declarat de utilizator când bifează activitățile. Ora de sală și cele 20 de minute de citit pot fi chiar în interiorul celor 2 ore în care nu ai stat pe telefon — dacă le-am aduna (`3h 20m`), am număra același timp de două ori. Le afișăm separat și îl lăsăm pe Hermi să le lege într-o singură propoziție.
+1. **Dacă pică aplicația sau telefonul principal (baterie, cablu USB slab, restart neașteptat):**
+   - Treci direct pe **telefonul de rezervă** al unui coleg, care are deja instalat **`hermes-demo.apk`** (cu animațiile pornite și DND configurat cu excepție pentru `hermes_app`).
+   - *Scurtă tranziție:* „Trecem pe telefonul de rezervă cu exact același build demo ca să nu pierdem secunde cu cablul.”
+2. **Dacă pică oglindirea ecranului (`scrcpy` / HDMI) pe ambele telefoane:**
+   - Deschide **video-ul de backup** (`demo-backup.mp4`, înregistrat după ghidul din [`docs/video-backup.md`](video-backup.md)), ținut **local** în același folder cu slide-urile și deja deschis într-o fereastră de player pe **mute**.
+   - Prezentatorul de demo vorbește live peste video, urmând exact pașii 1–5 (Acasă → Goluri → Nudge → Check-in cu Hermi → Screen time).
+   - *Scurtă tranziție:* „Avem o problemă cu oglindirea pe proiector, așa că rulăm înregistrarea făcută direct de pe telefon și vă explicăm live fiecare pas.”
+3. **Dacă pică Wi-Fi-ul din sală:**
+   - Demo-ul cu `--dart-define=DEMO=true` (`hermes-demo.apk`) este **100% offline** — nu te afectează deloc. Slide-urile trebuie ținute și **local** (PDF / PowerPoint descărcat), ca să nu depindă de internet.
