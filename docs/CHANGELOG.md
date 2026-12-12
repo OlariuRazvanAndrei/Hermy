@@ -11,6 +11,10 @@ O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 - Teste noi (`api_integration_test.dart` + `http_api_service_test.dart`): selecția mock/demo/real, toate endpoint-urile cu `MockClient`, cold start, cache nudge-uri și upload screen time (`flutter analyze --no-pub` 0 erori, `flutter test --no-pub` 63/63).
 - **De știut:** pentru rulare cu backend-ul live folosiți `flutter run --dart-define=API_URL=https://hermes-api-ijen.onrender.com` (numele flag-ului este `API_URL`, înlocuind vechiul `API_BASE_URL` nefolosit). Semnăturile `ApiService` și contractul din `docs/api-contract.md` sunt neschimbate.
 
+## 2026-12-12 – `.env` citit și din `backend/` (branch feature/env-loading)
+- `backend/main.py` încarcă `backend/.env`, apoi `.env` din rădăcina repo-ului. Variabilele deja setate nu se suprascriu, deci `backend/.env` câștigă, iar pe Render contează doar **Environment** din dashboard.
+- **De știut:** `.env` poate sta în oricare din cele două locuri; nimic de schimbat pe Render.
+
 ## 2026-12-12 – Deploy backend pe Render (branch feature/deploy, #12)
 - Backend-ul este live pe Render la `https://hermes-api-ijen.onrender.com` (creat manual din dashboard: regiune Frankfurt, Python `3.12.8`, plan free, `rootDir: backend`, `branch: dev`, `healthCheckPath: /health`).
 - `render.yaml` în rădăcina repo-ului păstrat ca referință (`region: frankfurt`, `PYTHON_VERSION: 3.12.8`, `DEMO_USER_ID=demo-user`, secrete cu `sync: false`).
