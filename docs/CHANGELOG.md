@@ -3,6 +3,10 @@
 O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 `## AAAA-LL-ZZ – titlu (PR #, issue #)` → ce s-a schimbat → **De știut** pentru ceilalți.
 
+## 2026-12-12 – Script PowerShell pentru build release APK (branch chore/release-script)
+- `scripts/build_release.ps1`: rulează din `app/` `flutter clean`, `flutter pub get` și cele două build-uri release (`--dart-define=DEMO=true` și `--dart-define=API_URL=https://hermes-api-ijen.onrender.com`), copiază APK-urile în `dist/` cu data în nume (`hermes-demo-AAAA-LL-ZZ.apk`, `hermes-live-AAAA-LL-ZZ.apk`), afișează la final căile și dimensiunile și se oprește cu mesaj în română dacă un pas eșuează.
+- `scripts/README.md`: documentație pentru `build_release.ps1` (rulare, fișiere generate, regula că APK-urile nu se comit, livrare către juriu pe Google Drive cu link public + QR). `dist/` era deja în `.gitignore`.
+- **De știut:** rulați `.\scripts\build_release.ps1` în PowerShell pe Windows (sau cu `-ExecutionPolicy Bypass`); APK-urile rămân în `dist/` și nu se adaugă în git.
 ## 2026-12-12 – Pregătire Q&A pentru juriu (branch docs/pitch-qa)
 - `docs/pitch-qa.md`: ghid Q&A în română bazat pe codul și documentația actuală (`README.md`, `docs/api-contract.md`, `docs/demo-script.md`, `backend/services/`, `app/lib/services/screen_time_service.dart`): 14 întrebări probabile de la juriu (grupate pe produs și impact, tehnic, confidențialitate și siguranță, business și viitor, echipă), secțiunea „Slăbiciuni pe care le recunoaștem” cu răspunsuri oneste și secțiunea „Ce am face cu încă o lună” (marcată explicit ca plan).
 - **De știut:** documentație de pregătire pentru pitch; nu s-au modificat codul, contractul API sau cifrele din demo.
