@@ -5,6 +5,7 @@ import 'package:hermes_app/models/mascot_state.dart';
 import 'package:hermes_app/screens/home_screen.dart';
 import 'package:hermes_app/services/screen_time_service.dart' show romaniaDay;
 import 'package:hermes_app/widgets/demo_label.dart';
+import 'package:hermes_app/widgets/goal_tick.dart';
 import 'package:hermes_app/widgets/mascot_view.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -49,7 +50,9 @@ void main() {
         expect(
           find.descendant(
             of: salaTile,
-            matching: find.byIcon(Icons.check_circle),
+            matching: find.byWidgetPredicate(
+              (w) => w is GoalTickBadge && w.done && !w.exceeded,
+            ),
           ),
           findsOneWidget,
         );
@@ -60,7 +63,9 @@ void main() {
         expect(
           find.descendant(
             of: cititTile,
-            matching: find.byIcon(Icons.radio_button_unchecked),
+            matching: find.byWidgetPredicate(
+              (w) => w is GoalTickBadge && !w.done,
+            ),
           ),
           findsOneWidget,
         );
@@ -79,7 +84,9 @@ void main() {
         expect(
           find.descendant(
             of: instagramTile,
-            matching: find.byIcon(Icons.check_circle),
+            matching: find.byWidgetPredicate(
+              (w) => w is GoalTickBadge && w.done && !w.exceeded,
+            ),
           ),
           findsOneWidget,
         );
@@ -123,7 +130,9 @@ void main() {
         expect(
           find.descendant(
             of: cititTile,
-            matching: find.byIcon(Icons.check_circle),
+            matching: find.byWidgetPredicate(
+              (w) => w is GoalTickBadge && w.done && !w.exceeded,
+            ),
           ),
           findsOneWidget,
         );

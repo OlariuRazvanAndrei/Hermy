@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../config.dart';
 import '../models/goal.dart';
@@ -16,6 +17,7 @@ import '../widgets/empty_view.dart';
 import '../widgets/error_view.dart';
 import '../widgets/hermes_motion.dart';
 import '../widgets/loading_view.dart';
+import '../widgets/nature_decor.dart';
 import '../widgets/screen_time_chart.dart';
 import '../widgets/stat_card.dart';
 import '../widgets/usage_access_view.dart';
@@ -113,18 +115,27 @@ class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = HermesTokens.of(context);
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Screen time'),
-        actions: [
-          IconButton(
-            tooltip: 'Reîmprospătează',
-            onPressed: _sync,
-            icon: const Icon(Icons.refresh),
+      body: Column(
+        children: [
+          NaturePageHeader(
+            title: 'Screen time',
+            subtitle: 'Unde s-a dus timpul tău pe ecran',
+            trailing: IconButton(
+              tooltip: 'Reîmprospătează',
+              onPressed: _sync,
+              color: tokens.ink,
+              icon: const PhosphorIcon(
+                PhosphorIconsDuotone.arrowsClockwise,
+                size: 22,
+                duotoneSecondaryOpacity: 0.25,
+              ),
+            ),
           ),
+          Expanded(child: _body()),
         ],
       ),
-      body: _body(),
     );
   }
 
@@ -155,7 +166,7 @@ class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
 
   Widget _content(_ScreenData data) {
     final tokens = HermesTokens.of(context);
-    final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final stats = data.stats;
     final today = romaniaDay(ApiService.instance.now());
     final todayEntries =
@@ -166,15 +177,15 @@ class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
     final isDemo = ApiService.instance.screenTimeIsSimulated;
 
     return RefreshIndicator(
-      color: tokens.action,
+      color: tokens.accentStrong,
       onRefresh: _sync,
       child: HermesContentWidth(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(
             HermesSpace.m,
-            HermesSpace.s,
+            HermesSpace.xs,
             HermesSpace.m,
-            HermesSpace.l,
+            HermesSpace.xl,
           ),
           children: [
             if (isDemo || _access == UsageAccess.denied) _sourceBanner(isDemo),
@@ -183,28 +194,32 @@ class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
                 padding: const EdgeInsets.only(bottom: HermesSpace.m),
                 child: Card(
                   margin: EdgeInsets.zero,
-                  color: colors.errorContainer.withValues(alpha: 0.45),
+                  color: tokens.danger.withValues(alpha: isDark ? 0.18 : 0.11),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(HermesRadius.card),
-                    side: BorderSide(color: colors.error.withValues(alpha: 0.35)),
+                    side: BorderSide(
+                      color: tokens.danger.withValues(alpha: 0.38),
+                    ),
                   ),
                   child: Padding(
-                    padding: const EdgeInsets.all(HermesSpace.m - 2),
+                    padding: const EdgeInsets.all(HermesSpace.m),
                     child: Row(
                       children: [
-                        Icon(
-                          Icons.sync_problem_outlined,
-                          color: colors.error,
+                        PhosphorIcon(
+                          PhosphorIconsDuotone.warningCircle,
+                          color: tokens.danger,
                           size: 20,
+                          duotoneSecondaryOpacity: 0.25,
                         ),
                         const SizedBox(width: HermesSpace.s + 2),
                         Expanded(
                           child: Text(
                             'Nu am putut actualiza datele de pe telefon. '
                             'Apasă pe reîmprospătare.',
-                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                  color: tokens.ink,
-                                ),
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(color: tokens.ink),
                           ),
                         ),
                       ],
@@ -212,45 +227,40 @@ class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
                   ),
                 ),
               ),
-            HermesEntrance(
-              index: 0,
-              child: _summaryRow(stats),
-            ),
+            _summaryRow(stats),
             _sectionTitle('Limite'),
-            HermesEntrance(
-              index: 1,
-              child: limits.isEmpty
-                  ? const EmptyView(
-                      compact: true,
-                      icon: Icons.hourglass_empty_rounded,
-                      title: 'Nu ai nicio limită setată.',
-                      message:
-                          'Adaugă o limită din Goluri sau cere-i lui $kMascotName una în Chat.',
-                    )
-                  : Card(
-                      margin: EdgeInsets.zero,
-                      child: Padding(
-                        padding: const EdgeInsets.all(HermesSpace.m),
-                        child: Column(
-                          children: [
-                            for (var i = 0; i < limits.length; i++) ...[
-                              _limitRow(limits[i], data),
-                              if (i < limits.length - 1)
-                                const Padding(
-                                  padding: EdgeInsets.symmetric(
-                                    vertical: HermesSpace.s + 2,
-                                  ),
-                                  child: Divider(),
+            limits.isEmpty
+                ? const EmptyView(
+                    compact: true,
+                    icon: PhosphorIconsDuotone.hourglassMedium,
+                    title: 'Nu ai nicio limită setată.',
+                    message:
+                        'Adaugă o limită din Goluri sau cere-i lui $kMascotName una în Chat.',
+                  )
+                : Card(
+                    margin: EdgeInsets.zero,
+                    color: tokens.secondarySurface,
+                    child: Padding(
+                      padding: const EdgeInsets.all(HermesSpace.m + 2),
+                      child: Column(
+                        children: [
+                          for (var i = 0; i < limits.length; i++) ...[
+                            _limitRow(limits[i], data),
+                            if (i < limits.length - 1)
+                              const Padding(
+                                padding: EdgeInsets.symmetric(
+                                  vertical: HermesSpace.s + 4,
                                 ),
-                            ],
+                                child: Divider(),
+                              ),
                           ],
-                        ),
+                        ],
                       ),
                     ),
-            ),
+                  ),
             _sectionTitle('Ultimele 7 zile'),
+            // Single calm entrance on this screen's memorable chart element.
             HermesEntrance(
-              index: 2,
               child: ScreenTimeWeekChart(
                 entries: data.entries,
                 today: today,
@@ -258,38 +268,35 @@ class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
               ),
             ),
             _sectionTitle('Top aplicații azi'),
-            HermesEntrance(
-              index: 3,
-              child: topApps.isEmpty
-                  ? const EmptyView(
-                      compact: true,
-                      icon: Icons.apps_outlined,
-                      title: 'Încă nu sunt date pentru azi.',
-                      message:
-                          'Datele apar aici după ce telefonul sincronizează utilizarea.',
-                    )
-                  : Card(
-                      margin: EdgeInsets.zero,
-                      child: Padding(
-                        padding: const EdgeInsets.all(HermesSpace.m),
-                        child: Column(
-                          children: [
-                            for (var i = 0; i < topApps.length; i++) ...[
-                              _barRow(
-                                title: topApps[i].displayName,
-                                value: prettyMinutes(topApps[i].minutes),
-                                fraction:
-                                    topApps[i].minutes / topApps.first.minutes,
-                                color: i == 0 ? tokens.action : tokens.accent,
-                              ),
-                              if (i < topApps.length - 1)
-                                const SizedBox(height: HermesSpace.s + 4),
-                            ],
+            topApps.isEmpty
+                ? const EmptyView(
+                    compact: true,
+                    icon: PhosphorIconsDuotone.squaresFour,
+                    title: 'Încă nu sunt date pentru azi.',
+                    message:
+                        'Datele apar aici după ce telefonul sincronizează utilizarea.',
+                  )
+                : Card(
+                    margin: EdgeInsets.zero,
+                    child: Padding(
+                      padding: const EdgeInsets.all(HermesSpace.m + 2),
+                      child: Column(
+                        children: [
+                          for (var i = 0; i < topApps.length; i++) ...[
+                            _barRow(
+                              title: topApps[i].displayName,
+                              value: prettyMinutes(topApps[i].minutes),
+                              fraction:
+                                  topApps[i].minutes / topApps.first.minutes,
+                              color: i == 0 ? tokens.accentStrong : tokens.sand,
+                            ),
+                            if (i < topApps.length - 1)
+                              const SizedBox(height: HermesSpace.m - 2),
                           ],
-                        ),
+                        ],
                       ),
                     ),
-            ),
+                  ),
           ],
         ),
       ),
@@ -301,16 +308,16 @@ class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
       label: 'Total azi',
       value: prettyMinutes(stats.screenTimeTodayMinutes),
       hint: 'azi, până acum',
-      icon: Icons.phone_android,
+      icon: PhosphorIconsDuotone.deviceMobile,
       emphasis: StatCardEmphasis.standard,
     );
     final reclaimedCard = StatCard(
       label: 'Timp recâștigat',
       value: prettyMinutes(stats.reclaimedMinutes),
       hint: stats.baselineMinutes == 0
-          ? 'încă nu avem o medie'
+          ? 'încă strângem primele zile'
           : 'față de media de ${prettyMinutes(stats.baselineMinutes)}',
-      icon: Icons.volunteer_activism,
+      icon: PhosphorIconsDuotone.sunHorizon,
       emphasis: StatCardEmphasis.positive,
     );
 
@@ -321,7 +328,7 @@ class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               totalCard,
-              const SizedBox(height: HermesSpace.s + HermesSpace.xs),
+              const SizedBox(height: HermesSpace.m - 2),
               reclaimedCard,
             ],
           );
@@ -331,7 +338,7 @@ class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(child: totalCard),
-              const SizedBox(width: HermesSpace.s + HermesSpace.xs),
+              const SizedBox(width: HermesSpace.m - 2),
               Expanded(child: reclaimedCard),
             ],
           ),
@@ -344,7 +351,7 @@ class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
   /// real measurement while access is missing (with the real backend too).
   Widget _sourceBanner(bool isDemo) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: HermesSpace.s + HermesSpace.xs),
+      padding: const EdgeInsets.only(bottom: HermesSpace.m - 2),
       child: Row(
         children: [
           if (isDemo) const DemoLabel(),
@@ -365,11 +372,11 @@ class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
     return Padding(
       padding: const EdgeInsets.only(
         top: HermesSpace.l,
-        bottom: HermesSpace.s + HermesSpace.xs,
+        bottom: HermesSpace.m - 4,
       ),
       child: Text(
         text,
-        style: headline(size: 20).copyWith(color: tokens.ink),
+        style: headline(size: 21).copyWith(color: tokens.ink),
       ),
     );
   }
@@ -384,8 +391,13 @@ class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
           ? 'fără date azi'
           : '$used din ${limit.limitMinutes} min',
       fraction: (limit.percent / 100).clamp(0.0, 1.0),
-      color: exceeded ? Theme.of(context).colorScheme.error : tokens.action,
-      valueColor: exceeded ? Theme.of(context).colorScheme.error : tokens.mutedInk,
+      color: exceeded
+          ? tokens.danger
+          : limit.doneToday
+              ? tokens.success
+              : tokens.accentStrong,
+      valueColor: exceeded ? tokens.danger : tokens.mutedInk,
+      onSecondarySurface: true,
     );
     if (!kHiddenToolsEnabled) return row;
     // Hidden demo trigger: long press sends a mascot nudge right away.
@@ -468,9 +480,15 @@ class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
     required double fraction,
     Color? color,
     Color? valueColor,
+    bool onSecondarySurface = false,
   }) {
     final tokens = HermesTokens.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final textTheme = Theme.of(context).textTheme;
+    final trackColor = onSecondarySurface
+        ? tokens.surface.withValues(alpha: isDark ? 0.45 : 0.72)
+        : tokens.sand.withValues(alpha: isDark ? 0.22 : 0.48);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -495,14 +513,14 @@ class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
             ),
           ],
         ),
-        const SizedBox(height: HermesSpace.s - 1),
+        const SizedBox(height: HermesSpace.s),
         ClipRRect(
           borderRadius: BorderRadius.circular(999),
           child: LinearProgressIndicator(
             value: fraction.clamp(0.0, 1.0),
             minHeight: 8,
-            color: color ?? tokens.action,
-            backgroundColor: tokens.outline.withValues(alpha: 0.45),
+            color: color ?? tokens.accentStrong,
+            backgroundColor: trackColor,
           ),
         ),
       ],

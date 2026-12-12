@@ -34,6 +34,14 @@ void main() {
     );
 
     await tester.pumpWidget(const HermesApp());
+    // Ensure the hamster WebP asset is decoded before the very first golden capture.
+    await tester.runAsync(() async {
+      final element = tester.element(find.byType(HermesApp));
+      await precacheImage(
+        const AssetImage('lib/assets/mascot/happy.webp'),
+        element,
+      );
+    });
     // Let AppGate read onboarding_done from SharedPreferences.
     await tester.pump();
     await pumpUntilLoaded(tester);
@@ -109,6 +117,14 @@ void main() {
         await expectLater(
           find.byType(HermesApp),
           matchesGoldenFile('../goldens/goluri-dark.png'),
+        );
+      });
+
+      testWidgets('Chat (noapte)', tags: 'golden', (tester) async {
+        await pumpApp(tester, tabLabel: 'Chat', themeMode: ThemeMode.dark);
+        await expectLater(
+          find.byType(HermesApp),
+          matchesGoldenFile('../goldens/chat-dark.png'),
         );
       });
 

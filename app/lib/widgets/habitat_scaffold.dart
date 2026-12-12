@@ -5,9 +5,9 @@ import '../theme.dart';
 import 'mascot_habitat.dart';
 import 'mascot_view.dart';
 
-/// The layout of every mascot screen (chat, login, onboarding): the mascot's
-/// sky on top, and the content on a cream sheet that slides over the sky's
-/// bottom edge. Two layers instead of a stack of identical cards.
+/// The layout of every mascot screen (home, chat, login, onboarding): the
+/// mascot's sky on top, and the content on a warm organic sheet that slides
+/// over the sky's bottom edge.
 class HabitatScaffold extends StatelessWidget {
   const HabitatScaffold({
     super.key,
@@ -99,8 +99,8 @@ class HabitatScaffold extends StatelessWidget {
               // sheet need it to show their tap ripples.
               child: Material(
                 color: tokens.sheet,
-                elevation: 3,
-                shadowColor: tokens.accent.withValues(alpha: 0.35),
+                elevation: 2,
+                shadowColor: tokens.ink.withValues(alpha: 0.14),
                 surfaceTintColor: Colors.transparent,
                 clipBehavior: Clip.antiAlias,
                 shape: const RoundedRectangleBorder(

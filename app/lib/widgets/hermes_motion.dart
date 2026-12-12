@@ -1,4 +1,3 @@
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
@@ -6,26 +5,21 @@ import '../theme.dart';
 /// Maximum comfortable reading width on tablets, foldables, or landscape panes.
 const double kHermesMaxContentWidth = 640;
 
-/// Discreet fade + short slide entrance for cards and list sections.
+/// Single, calm entrance for the one focal element on a screen.
 ///
-/// Uses `flutter_animate` with [HermesMotion] durations/curves and skips all
-/// motion when reduced motion (`MediaQuery.disableAnimations`) is active.
-/// Owns its [AnimationController] so no `Future.delayed` timer is ever left
-/// pending if a screen unmounts immediately after mounting.
+/// Uses a single [AnimationController] with [FadeTransition] + [SlideTransition]
+/// (compositor-friendly, under 300 ms, ease-out) and renders [child] directly
+/// when reduced motion (`MediaQuery.disableAnimations`) is active.
 class HermesEntrance extends StatefulWidget {
   const HermesEntrance({
     super.key,
     required this.child,
-    this.index = 0,
-    this.slideOffset = 0.04,
+    this.slideOffset = 0.03,
   });
 
   final Widget child;
 
-  /// Position in a small staggered group; capped so lists never feel sluggish.
-  final int index;
-
-  /// Relative vertical slide distance (fraction of widget height).
+  /// Subtle vertical slide fraction (kept small so motion feels grounded).
   final double slideOffset;
 
   @override
@@ -34,11 +28,19 @@ class HermesEntrance extends StatefulWidget {
 
 class _HermesEntranceState extends State<HermesEntrance>
     with SingleTickerProviderStateMixin {
-  late final Duration _delay = HermesMotion.stagger * widget.index.clamp(0, 6);
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: _delay + HermesMotion.page,
+    duration: HermesMotion.page,
   );
+  late final Animation<double> _opacity = CurvedAnimation(
+    parent: _controller,
+    curve: HermesMotion.easeOut,
+  );
+  late final Animation<Offset> _slide = Tween<Offset>(
+    begin: Offset(0, widget.slideOffset),
+    end: Offset.zero,
+  ).animate(_opacity);
+
   bool _started = false;
 
   @override
@@ -65,20 +67,13 @@ class _HermesEntranceState extends State<HermesEntrance>
     final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     if (reduceMotion) return widget.child;
 
-    return widget.child
-        .animate(controller: _controller, autoPlay: false)
-        .fadeIn(
-          delay: _delay,
-          duration: HermesMotion.quick,
-          curve: HermesMotion.easeOut,
-        )
-        .slideY(
-          delay: _delay,
-          begin: widget.slideOffset,
-          end: 0,
-          duration: HermesMotion.page,
-          curve: HermesMotion.easeOut,
-        );
+    return FadeTransition(
+      opacity: _opacity,
+      child: SlideTransition(
+        position: _slide,
+        child: widget.child,
+      ),
+    );
   }
 }
 

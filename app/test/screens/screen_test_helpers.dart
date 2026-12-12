@@ -135,6 +135,20 @@ Future<bool> loadAppFonts() async {
     await voiceLoader.load();
   }
 
+  // Load Phosphor Duotone icon font from package assets so golden tests render
+  // real duotone glyphs instead of missing-glyph tofu boxes.
+  try {
+    final duotoneBytes = await rootBundle.load(
+      'packages/phosphoricons_flutter/lib/fonts/Phosphor-Duotone.ttf',
+    );
+    final duotoneLoader =
+        FontLoader('packages/phosphoricons_flutter/PhosphorDuotone')
+          ..addFont(Future.value(duotoneBytes));
+    await duotoneLoader.load();
+  } catch (_) {
+    // Non-fatal in minimal unit test environments without package assets.
+  }
+
   _appFontsLoaded = loadedRoboto && loadedIcons;
   return _appFontsLoaded;
 }

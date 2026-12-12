@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../theme.dart';
 
@@ -11,19 +12,24 @@ class DemoLabel extends StatelessWidget {
     final tokens = HermesTokens.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(
-        horizontal: HermesSpace.s + 2,
-        vertical: HermesSpace.xs,
+        horizontal: HermesSpace.s + 4,
+        vertical: HermesSpace.xs + 1,
       ),
       decoration: BoxDecoration(
-        color: tokens.sheet.withValues(alpha: 0.9),
+        color: tokens.surface.withValues(alpha: 0.92),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: tokens.outline.withValues(alpha: 0.8)),
+        border: Border.all(color: tokens.outline.withValues(alpha: 0.85)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.science_outlined, size: 13, color: tokens.mutedInk),
-          const SizedBox(width: HermesSpace.xs),
+          PhosphorIcon(
+            PhosphorIconsDuotone.flask,
+            size: 14,
+            color: tokens.accentStrong,
+            duotoneSecondaryOpacity: 0.25,
+          ),
+          const SizedBox(width: HermesSpace.xs + 1),
           Text(
             'Date demo',
             style: Theme.of(context).textTheme.labelSmall?.copyWith(

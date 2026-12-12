@@ -4,6 +4,7 @@ import 'package:hermes_app/models/mascot_state.dart';
 import 'package:hermes_app/screens/chat_screen.dart';
 import 'package:hermes_app/theme.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import 'screen_test_helpers.dart';
 
@@ -40,7 +41,12 @@ void main() {
       );
       expect(find.text('Check-in'), findsOneWidget);
       expect(find.text('Scrie-i lui $kMascotName'), findsOneWidget);
-      expect(find.byIcon(Icons.arrow_upward), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is PhosphorIcon && w.icon == PhosphorIconsDuotone.paperPlaneTilt,
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('answering "da" during check-in ticks Citit and excites mascot', (
@@ -73,7 +79,7 @@ void main() {
 
       // Reply "da" through the input field and send button.
       await tester.enterText(find.byType(TextField), 'da');
-      await tester.tap(find.byIcon(Icons.arrow_upward));
+      await tester.tap(find.byTooltip('Trimite'));
       await pumpUntilLoaded(tester, steps: 8);
 
       expect(find.text('da'), findsOneWidget);
