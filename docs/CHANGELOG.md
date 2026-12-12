@@ -3,6 +3,22 @@
 O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 `## AAAA-LL-ZZ – titlu (PR #, issue #)` → ce s-a schimbat → **De știut** pentru ceilalți.
 
+## 2026-12-12 – Mascota vie, chat, notificare zilnică, login + onboarding (branch feature/mascot-chat-onboarding, R2: #4, #5, #6, #7, #28)
+- **Mascota** (`mascot_painter.dart`, `mascot_view.dart`): personaj original desenat în cod, 5 stări cu culori și extra-uri proprii (steluțe, lacrimă, „z”), respiră, clipește, sare la schimbarea stării și la tap, se uită la tastatură / se gândește în chat. `MascotView` păstrează semnătura veche.
+- **Chat:** mascota sus, puncte animate cât scrie, butoane rapide `Da` / `Nu` / `Check-in`, listă inversată (ultimul mesaj mereu vizibil), setări (notificare, temă, ieșire din cont) din iconița de sus.
+- **Notificare zilnică** (`daily_checkin_service.dart`): 7 zile programate înainte, ora din setări (implicit 20:00 RO), alt mesaj în fiecare zi, sare ziua de azi dacă totul e bifat; tap → Chat + check-in.
+- **Login + onboarding:** `auth_service.dart` (Supabase, email + parolă, erori în română), `login_screen.dart`, `onboarding_screen.dart` (3 pagini), `AppGate` în `main.dart`. Userul nou ajunge pe Goluri.
+- **Redesign simplu:** `theme.dart` (paletă, fontul mascotei Bricolage Grotesque în `assets/fonts/`, butoane-pastilă, fără umbre), `MascotHabitat` (cerul = starea mascotei) în Chat, Login și Onboarding. Onboarding pagina 2: userul alege o zi („5h de scroll” / „o zi normală” / „goluri bifate”) și vede mascota reacționând; pagina 3: ora e cifra mare pe care o atingi.
+- **Design system zi + noapte** (`theme.dart`): tokens (`HermesTokens` cu variantă light/dark, `HermesSpace`, `HermesRadius`, `HermesMotion`), paletă crem / indigo / mentă / lavandă, `darkTheme` + alegerea temei salvată (`appearance_service.dart`). Chat, Login și Onboarding pe `HabitatScaffold` (cerul sus, foaia crem peste el). Login cu etichete vizibile (nu doar placeholder).
+- **Laborator de test** (`main_playground.dart`, `playground_screen.dart`): `flutter run -t lib/main_playground.dart` → stări/expresii mascotă, temă, login cu conturi de test (`FakeAccounts`), onboarding, chat, notificarea acum / peste 1 minut.
+- Teste: 73/73 (24 noi), `flutter analyze` 0 probleme.
+- **De știut:**
+  - Toți: tema nouă (`buildHermesTheme()` + `darkTheme` în `main.dart`) schimbă aspectul și pe Acasă / Goluri / Screen time (fundal crem, carduri albe cu umbră lavandă discretă, titluri cu fontul mascotei, temă de noapte), fără să le ating codul. Dacă aveți culori fixe (ex. `Colors.black`), pe tema de noapte nu se mai văd: folosiți `HermesTokens.of(context)` sau `Theme.of(context).colorScheme`. `HermesColors.mossInk` / `.action` / `.mintPaper` nu mai există (înlocuite de tokens).
+  - R5: am adăugat în `notification_service.dart` (aditiv) `taps`, `launchPayload()`, `scheduleAt()`, `cancel()`; în `AndroidManifest.xml` `RECEIVE_BOOT_COMPLETED` + 2 receivere; `timezone` devine dependență directă. În `demo_mode_test.dart` mascota se caută după stare (`mascotIn(...)`), nu după emoji. La integrare: `HttpApiService(accessToken: () => AuthService.instance.accessToken)`. Conflict probabil cu `feature/integration` în `chat_screen.dart` (`build`): `_load`/`_deliver` nu le-am atins.
+  - R3: pentru login aplicația are nevoie de `SUPABASE_URL` + cheia **publishable/anon** (nu `service_role`) prin `--dart-define`; recomand „Confirm email” oprit.
+  - R4: numele mascotei e în `kMascotName` (`config.dart`, provizoriu „Hermi”). Chat-ul trimite „Check-in acum” (notificare / long press) și butoanele rapide `Check-in`, `Da`, `Nu` ca mesaje text normale la `POST /chat`: AI-ul trebuie să înceapă check-in-ul la ele.
+  - `SUPABASE_PUBLISHABLE_KEY` nu e secret de backend, dar tot nu intră în cod sau în repo.
+
 ## 2026-12-12 – `.env` citit și din `backend/` (branch feature/env-loading)
 - `backend/main.py` încarcă `backend/.env`, apoi `.env` din rădăcina repo-ului. Variabilele deja setate nu se suprascriu, deci `backend/.env` câștigă, iar pe Render contează doar **Environment** din dashboard.
 - **De știut:** `.env` poate sta în oricare din cele două locuri; nimic de schimbat pe Render.

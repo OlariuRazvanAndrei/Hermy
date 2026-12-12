@@ -30,6 +30,9 @@ cd app
 flutter pub get
 flutter run                          # normal
 flutter run --dart-define=DEMO=true  # mod demo (pentru prezentare)
+# cu login (Supabase); fără ele aplicația merge fără conturi:
+flutter run --dart-define=SUPABASE_URL=https://<proiect>.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=<cheia publishable/anon>
+flutter run -t lib/main_playground.dart  # Laboratorul de test (vezi mai jos)
 ```
 În terminal: `r` = hot reload (păstrează starea), **`R` = hot restart** (repornește de la zero), `q` = stop.
 Primul build durează câteva minute (Gradle). Rulează un singur `flutter run` odată.
@@ -37,8 +40,11 @@ Primul build durează câteva minute (Gradle). Rulează un singur `flutter run` 
 ## Structura
 ```
 lib/
-  main.dart            navigarea de jos: Acasă, Goluri, Chat, Screen time
-  config.dart          kDemoMode (--dart-define=DEMO=true), API_BASE_URL
+  main.dart            AppGate (login → onboarding → aplicație) + navigarea de jos: Acasă, Goluri, Chat, Screen time
+  main_playground.dart Laboratorul de test (alt punct de intrare, nu intră în aplicația normală)
+  config.dart          kDemoMode (--dart-define=DEMO=true), API_BASE_URL, kMascotName, SUPABASE_*
+  theme.dart           design tokens (HermesTokens zi/noapte, HermesSpace, HermesRadius, HermesMotion),
+                       cerul per stare (skyFor), fontul mascotei, buildHermesTheme(brightness:)
   models/              Goal, Checkin, ScreenTimeEntry, MascotState, Stats, ChatMessage
                        = contractul cu backend-ul (cheile din toJson/fromJson)
   services/
@@ -48,9 +54,15 @@ lib/
     nudge_rules.dart             reguli pure pentru nudge-uri (80% / 100%, ore de liniște)
     notification_service.dart    wrapper generic flutter_local_notifications + alreadySent
     nudge_background_service.dart  task periodic la 15 min (workmanager) + cache local goluri
-  screens/             un fișier per ecran
-  widgets/             MascotView, StatCard, DemoLabel, UsageAccessView
-  assets/mascot/       imaginile mascotei (de înregistrat în pubspec.yaml când există)
+    auth_service.dart            login Supabase (email + parolă), accessToken pentru backend
+    onboarding_service.dart      „onboarding văzut” salvat pe telefon
+    daily_checkin_service.dart   notificarea zilnică de la mascotă (programare pe 7 zile, ora din setări)
+    appearance_service.dart      tema aleasă (ca telefonul / zi / noapte), salvată pe telefon
+  screens/             un fișier per ecran (+ login_screen, onboarding_screen, playground_screen)
+  widgets/             MascotView + MascotPainter (mascota desenată în cod), MascotHabitat (cer + deal),
+                       HabitatScaffold (cerul sus + foaia crem peste el), StatCard, DemoLabel,
+                       UsageAccessView, ReminderSettingsSheet, TypingDots
+  assets/mascot/       gol: mascota e desenată în cod (vezi README-ul din folder)
 ```
 
 ## Reguli pentru cod
@@ -81,6 +93,44 @@ lib/
   1. **Demo rapid (imediat):** `flutter run --dart-define=DEMO=true` (sau orice build debug) → tab **Screen time** → **long press** pe cardul limitei (`Max 60 min Instagram`) → vibrație ușoară + notificare imediată (forțează pragul „aproape” pe 42/60 min și ignoră orele de liniște / `alreadySent`). Pe Android 13+, acceptă popup-ul de permisiune notificări la prima încercare.
   2. **Automat pe date reale:** `flutter run` (fără `DEMO=true`), cu **Usage access** acordat și o limită setată → la deschidere, revenire în prim-plan sau refresh (sau la ~15 min din fundal) apare notificarea o singură dată per prag pe zi.
 
+## Mascota (R2)
+- **Design:** mascota stă în „habitatul” ei (`widgets/mascot_habitat.dart`): un cer care e starea ei (`excited` soare, `happy` senin, `neutral` pal, `sad` înnorat, `sleepy` noapte cu lună) și un deal. Când se schimbă starea, se schimbă vremea. E singurul element „îndrăzneț”; restul interfeței e simplu.
+- **Font:** mascota vorbește cu **Bricolage Grotesque** (`assets/fonts/`, licență OFL), userul și interfața cu fontul sistemului. În Chat mesajele mascotei nu au bulă, ale userului sunt pastile verzi. Culorile și fontul: `lib/theme.dart`.
+- **Două straturi** (`widgets/habitat_scaffold.dart`): pe Chat, Login și Onboarding cerul mascotei e sus, iar conținutul stă pe o „foaie” crem cu colțuri mari care urcă peste marginea cerului.
+- **Zi și noapte:** `buildHermesTheme()` și `buildHermesTheme(brightness: Brightness.dark)`. Alegerea: Chat → iconița de setări → „Ca telefonul / Zi / Noapte”. Noaptea cerurile sunt mai stinse.
+- **Design tokens** (`lib/theme.dart`): în ecrane nu se scriu culori hex. Culori: `HermesTokens.of(context).ink / mutedInk / action / accent / sheet / background / outline`; spațieri `HermesSpace.s/m/l`; colțuri `HermesRadius`; durate `HermesMotion`. Paleta: crem `#FBF7F0`, text indigo `#2A2F45`, acțiune mentă `#22806F`, accent lavandă `#B9A8E8`; noaptea fundal `#171A2C`, foaie `#23263B`, acțiune `#7FD8C3`.
+- **Desenată în cod** (`widgets/mascot_painter.dart`), personaj original, fără imagini și fără pachete noi. 5 stări: `happy`, `sad`, `neutral`, `excited`, `sleepy`. Stările triste/obosite au culori mai șterse (#28).
+- **Pare vie** (`widgets/mascot_view.dart`): respiră, clipește, sare când i se schimbă starea; la **tap** chicotește și sare. `excited` țopăie și are steluțe, `sleepy` are „z”-uri, `sad` are o lacrimă.
+- **Reacționează la ce faci** (`MascotExpression`, doar în aplicație, nu vine din backend): în Chat se uită la tastatură cât scrii și „se gândește” cât așteaptă răspunsul; la login închide ochii cât scrii parola.
+- Starea vine mereu din backend (`/stats` pe Acasă, `mascot_state` din `/chat` în Chat). `MascotView(state:, size:, message:)` are aceeași semnătură ca înainte; `animated: false` pentru copii mici statice.
+- Numele e în `kMascotName` (`config.dart`, acum „Hermi”): o singură linie de schimbat când R4 decide personalitatea.
+
+## Login + onboarding (R2, #7)
+- **Fără `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY`** (sau în mod demo): nu există ecran de login, aplicația merge fără cont.
+- **Cu ele:** ecran de login (cont nou / am cont, email + parolă). Dacă proiectul Supabase cere confirmarea emailului, userul e rugat să-l confirme; pentru hackathon e mai simplu să dezactivați „Confirm email” în Supabase → Authentication.
+- **Onboarding** (3 pagini, o singură dată pe telefon): mascota se prezintă, arată cum reacționează la screen time și întreabă ora notificării zilnice. Apoi userul nou ajunge pe tab-ul **Goluri**.
+- Ieșire din cont: Chat → iconița de setări din dreapta sus → „Ieși din cont”.
+- Pentru backend: `HttpApiService(accessToken: () => AuthService.instance.accessToken)` trimite `Authorization: Bearer <token>`.
+- Reset onboarding pe telefon: dezinstalezi aplicația sau ștergi datele ei (Setări → Aplicații → hermes_app → Stocare).
+
+## Chat + notificarea zilnică (R2, #4, #6)
+- **Chat:** mascota animată sus (starea ultimului ei mesaj), avatar în fiecare bulă, „scrie...” cu puncte animate, butoane rapide `Da` / `Nu` când mascota întreabă ceva și `Check-in` altfel (check-in sub un minut).
+- **Notificarea zilnică** (`daily_checkin_service.dart`): implicit la **20:00 ora României**, alt mesaj în fiecare zi. Se programează pe următoarele 7 zile la pornire și după fiecare schimbare de date; dacă toate golurile `activity` sunt bifate azi, cea de azi se sare. Canal Android `daily_checkin` („Check-in zilnic”).
+- **Tap pe notificare** → se deschide Chat și pornește check-in-ul (același drum ca „Check-in acum”), și când aplicația era închisă.
+- **Setări:** Chat → iconița de setări (dreapta sus) → pornit/oprit, ora și tema. Salvate pe telefon (`shared_preferences`), nu în backend.
+- **Cum testezi pe telefon:** Chat → iconița de setări → **„Trimite notificarea acum”** (doar demo/debug) → apasă pe notificare → Chat cu check-in pornit. Pentru programare reală: pune ora la 2 minute în viitor și închide aplicația (poate întârzia câteva minute: alarmă inexactă, fără permisiune de exact alarm).
+- Manifest: `RECEIVE_BOOT_COMPLETED` + receiverele `ScheduledNotificationReceiver` / `ScheduledNotificationBootReceiver` (fără ele notificările programate nu apar / se pierd la restart).
+
+## Laboratorul de test (R2)
+`flutter run -t lib/main_playground.dart` pornește **Laboratorul**, o aplicație separată (același cod, alt `main`) pentru testat părțile R2 fără Supabase și fără backend:
+- **Mascota:** toate cele 5 stări și 5 expresii, live în habitat; tap pe ea = reacția; toate stările una lângă alta; animată / statică.
+- **Temă:** comutare Zi / Noapte / Ca telefonul.
+- **Login cu conturi de test** (în memorie, `FakeAccounts` din `auth_service.dart`): `test@hermes.ro` / `parola123` există deja; un email care începe cu `offline` simulează lipsa internetului; un cont nou cu `confirm` în email cere confirmarea emailului. Erorile trec prin aceeași traducere în română ca la Supabase.
+- **Onboarding** (deschidere + reset), **Chat** (date simulate), **aplicația completă** (login → onboarding → tab-uri).
+- **Notificarea zilnică:** „Trimite-o acum” sau „Programeaz-o peste 1 minut” (drumul real, cu aplicația închisă); tap pe ea → Chat cu check-in.
+- Instalat pe telefon, Laboratorul **înlocuiește** aplicația normală (același package); revii cu `flutter run`.
+- Teste automate: `test/login_test.dart` (conturi de test, login greșit → cer înnorat, ochi închiși la parolă, cont nou → onboarding → Goluri), `test/playground_test.dart`.
+
 ## Mod demo (`--dart-define=DEMO=true`)
 - Folosește doar `demo_data.dart`, nu citește telefonul și nu face upload (datele demo nu se pot șterge).
 - 14 zile: screen time de la ~5h/zi la ~3h azi; goluri Sală (bifat azi), Citit (serie 5 zile, nebifat azi – pentru check-in live), Max 60 min Instagram.
@@ -101,5 +151,6 @@ lib/
 | „Unable to delete directory … build” | alt proces folosește `build/`: `cd android; .\gradlew --stop; cd ..` și/sau `flutter clean` |
 | Avertisment KGP pentru `usage_stats` / `workmanager_android` | inofensiv, se ignoră |
 | Telefonul nu apare | `adb connect IP:PORT` (portul se schimbă la fiecare activare Wireless debugging) |
+| Notificarea zilnică nu apare | Setări → Aplicații → hermes_app → Notificări pornite; la unele telefoane (Xiaomi, Samsung) scoate aplicația din optimizarea bateriei |
 
 Aplicația nu conține chei API. Toate apelurile la AI trec prin backend.
