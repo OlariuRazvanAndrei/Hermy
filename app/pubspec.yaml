@@ -68,6 +68,10 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # The mascot: one picture per mood and reaction (see lib/assets/mascot/README.md).
+  assets:
+    - lib/assets/mascot/
+
   # The mascot's voice (OFL licence in assets/fonts/OFL.txt).
   fonts:
     - family: BricolageGrotesque

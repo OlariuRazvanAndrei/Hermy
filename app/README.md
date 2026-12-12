@@ -62,11 +62,11 @@ lib/
     daily_checkin_service.dart   notificarea zilnică de la mascotă (programare pe 7 zile, ora din setări)
     appearance_service.dart      tema aleasă (ca telefonul / zi / noapte), salvată pe telefon
   screens/             un fișier per ecran (+ login_screen, onboarding_screen, playground_screen)
-  widgets/             MascotView + MascotPainter (mascota desenată în cod), MascotHabitat (cer + deal),
+  widgets/             MascotView (imaginile mascotei + toată mișcarea), MascotHabitat (cer + deal),
                        HabitatScaffold (cerul sus + foaia crem peste el), StatCard, DemoLabel,
                        UsageAccessView, LoadingView, ErrorView, EmptyView, HermesEntrance/HermesPressable/
                        HermesContentWidth, ScreenTimeWeekChart, ReminderSettingsSheet, TypingDots
-  assets/mascot/       gol: mascota e desenată în cod (vezi README-ul din folder)
+  assets/mascot/       mascota: 15 imagini WebP 512×512 (5 stări + clipit + 5 reacții), vezi README-ul din folder
 ```
 
 ## Reguli pentru cod
@@ -115,9 +115,10 @@ Ecranele apelează mereu `ApiService.instance` (semnături neschimbate); sursa d
   - `flutter_animate`: intrări discrete (`fade` + `slide` scurt, `HermesEntrance` din `widgets/hermes_motion.dart`) pentru carduri și secțiuni, cu durate/curbe din `HermesMotion`; oprite automat când `MediaQuery.disableAnimations` este activ.
   - `fl_chart`: graficul cu bare pe ultimele 7 zile (`ScreenTimeWeekChart`) din ecranul Screen time, cu linia punctată de baseline (`Media`) și tooltip la atingere.
   - `confetti`: confetti scurt și discret la bifarea unui gol de tip `activity` în `GoalsScreen` (respectă `MediaQuery.disableAnimations`).
-- **Desenată în cod** (`widgets/mascot_painter.dart`), personaj original, fără imagini și fără pachete noi. 5 stări: `happy`, `sad`, `neutral`, `excited`, `sleepy`. Stările triste/obosite au culori mai șterse (#28).
-- **Pare vie** (`widgets/mascot_view.dart`): respiră, clipește, sare când i se schimbă starea; la **tap** chicotește și sare. `excited` țopăie și are steluțe, `sleepy` are „z”-uri, `sad` are o lacrimă.
-- **Reacționează la ce faci** (`MascotExpression`, doar în aplicație, nu vine din backend): în Chat se uită la tastatură cât scrii și „se gândește” cât așteaptă răspunsul; la login închide ochii cât scrii parola.
+- **Personajul:** un hamster original cu un lăstar în lăbuțe (timp dat înapoi vieții reale), imagini generate cu Gemini, decupate și aliniate (aceeași mărime și poziție în fiecare fișier). 15 imagini WebP în `lib/assets/mascot/` (~400 KB în total): 5 stări (`happy`, `sad`, `neutral`, `excited`, `sleepy`), fiecare cu varianta `_blink`, plus reacțiile `tapped`, `thinking`, `listening`, `shy`, `talking`. Fără pachete noi.
+- **Pare vie** (`widgets/mascot_view.dart`): imaginile sunt statice, mișcarea e în cod. Respiră, clipește, sare când i se schimbă starea; la **tap** chicotește și sare; umbra de sub ea se micșorează când e în aer. `excited` țopăie și are steluțe, `sleepy` are „z”-uri. `sad` și `sleepy` sunt puțin mai șterse (#28).
+- **Reacționează la ce faci** (`MascotExpression`, doar în aplicație, nu vine din backend): în Chat se uită la tastatură cât scrii, „se gândește” cât așteaptă răspunsul și mișcă gura câteva secunde la fiecare mesaj nou al ei (`speech`); la login își acoperă ochii cât scrii parola. Când e `sad` sau `sleepy` își păstrează fața (starea venită din backend rămâne vizibilă) și joacă reacția: bulă de gând cu puncte, dă din cap când asculți, sare pe silabe când vorbește.
+- **Altă imagine:** păstrezi numele fișierului, 512×512, aceeași poziție a personajului; apoi `flutter test test/mascot_view_test.dart` (verifică să existe toate fișierele).
 - Starea vine mereu din backend (`/stats` pe Acasă, `mascot_state` din `/chat` în Chat). `MascotView(state:, size:, message:)` are aceeași semnătură ca înainte; `animated: false` pentru copii mici statice.
 - Numele e în `kMascotName` (`config.dart`, acum „Hermi”): o singură linie de schimbat când R4 decide personalitatea.
 

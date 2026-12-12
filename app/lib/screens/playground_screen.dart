@@ -260,6 +260,8 @@ class _PlaygroundScreenState extends State<PlaygroundScreen> {
         return 'ascultă';
       case MascotExpression.shy:
         return 'nu se uită';
+      case MascotExpression.talking:
+        return 'vorbește';
     }
   }
 }

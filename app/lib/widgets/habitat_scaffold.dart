@@ -17,9 +17,13 @@ class HabitatScaffold extends StatelessWidget {
     this.skyFraction = 0.38,
     this.mascotFraction = 0.5,
     this.overlay,
+    this.speech = 0,
     this.leadingOverlay,
     this.onMascotLongPress,
   });
+
+  /// See [MascotView.speech].
+  final int speech;
 
   final MascotState state;
   final MascotExpression expression;
@@ -58,6 +62,7 @@ class HabitatScaffold extends StatelessWidget {
           overlay: overlay,
           // Feet stay on the hill above the sheet's edge.
           mascotLift: _overlap,
+          speech: speech,
         );
         return Stack(
           children: [

@@ -20,7 +20,11 @@ class MascotHabitat extends StatelessWidget {
     this.overlay,
     this.rounded = false,
     this.mascotLift = 0,
+    this.speech = 0,
   });
+
+  /// See [MascotView.speech].
+  final int speech;
 
   /// Bottom part of the habitat hidden under another layer (the sheet of
   /// [HabitatScaffold]): the hill and the mascot sit above it.
@@ -86,6 +90,7 @@ class MascotHabitat extends StatelessWidget {
                 expression: expression,
                 size: mascotSize,
                 onTap: onMascotTap,
+                speech: speech,
               ),
             ),
           ),
