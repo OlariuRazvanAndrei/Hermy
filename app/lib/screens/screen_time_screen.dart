@@ -10,6 +10,7 @@ import '../models/stats.dart';
 import '../services/api_service.dart';
 import '../services/notification_service.dart';
 import '../services/nudge_rules.dart';
+import '../services/scroll_timer_service.dart';
 import '../services/screen_time_service.dart';
 import '../theme.dart';
 import '../widgets/demo_label.dart';
@@ -20,6 +21,7 @@ import '../widgets/hermes_refresh.dart';
 import '../widgets/loading_view.dart';
 import '../widgets/nature_decor.dart';
 import '../widgets/screen_time_chart.dart';
+import '../widgets/scroll_timer_card.dart';
 import '../widgets/usage_access_view.dart';
 
 /// Screen time: today and the time reclaimed, 7-day trend with baseline,
@@ -73,6 +75,9 @@ class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
       ApiService.instance.getScreenTime(),
       ApiService.instance.getGoals(),
     ).wait;
+    // Turns the anti-scroll timer back on after a phone restart, with the
+    // current screen_limit apps.
+    ScrollTimerService.instance.restoreIfEnabled(goals);
     return (stats: stats, entries: entries, goals: goals);
   }
 
@@ -290,6 +295,10 @@ class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
                       ),
                     ),
                   ),
+            if (ScrollTimerService.instance.isSupported) ...[
+              _sectionTitle('Cronometru anti-scroll'),
+              ScrollTimerCard(goals: data.goals),
+            ],
           ],
         ),
       ),
