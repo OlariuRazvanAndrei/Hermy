@@ -46,7 +46,7 @@ class _GoalsScreenState extends State<GoalsScreen> {
     try {
       final saved = await ApiService.instance.addCheckin(Checkin(
         goalId: goal.id!,
-        date: romaniaDay(DateTime.now()),
+        date: romaniaDay(ApiService.instance.now()),
         done: true,
       ));
       if (!mounted) return;

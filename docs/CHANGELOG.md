@@ -3,6 +3,13 @@
 O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 `## AAAA-LL-ZZ – titlu (PR #, issue #)` → ce s-a schimbat → **De știut** pentru ceilalți.
 
+## 2026-12-12 – Teste de UI pe ecrane și screenshot-uri golden (branch test/screens)
+- `app/test/screens/`: 9 teste widget (câte un fișier pentru Acasă, Goluri, Chat, Screen time + helper comun) în modul demo cu ceas fix (`2026-12-12 14:00` ora României), acoperind datele afișate și interacțiunile cheie (bifare Citit → mascotă `excited` și `44%`, long press pe mascotă → Chat „Check-in acum”, check-in în chat cu „da” → Citit bifat, long press pe limita Instagram fără crash).
+- `app/test/screens/goldens_test.dart` + `app/test/goldens/*.png` + `docs/screenshots/{acasa,goluri,chat,screen-time}.png`: 4 golden tests (`412×915 dp` @2x, temă luminoasă) cu `Roboto` și `MaterialIcons` încărcate din cache-ul Flutter SDK (fără dependențe noi) și toleranță 2% pentru CI Linux/Windows.
+- Hook minim de testabilitate (`ApiService.instanceOverride` și `ApiService.now()` folosit în `GoalsScreen`/`ScreenTimeScreen`), fără modificări de API public; `flutter analyze --no-pub` 0 erori, `flutter test --no-pub` 76/76.
+- Adăugată secțiunea „Teste de UI și screenshot-uri” în `app/README.md`.
+- **De știut:** dacă schimbați UI-ul unui ecran, regenerați golden-urile cu `flutter test --update-goldens test/screens/goldens_test.dart` și copiați PNG-urile din `app/test/goldens/` în `docs/screenshots/`. Emoji-urile placeholder ale mascotei apar ca glif lipsă în `flutter_test` până la adăugarea imaginilor din `assets/mascot/`.
+
  feature/chat
 ## 2026-12-12 – Chat cu mascota + AI (branch feature/chat, R4: #13, #14, #15, #26, #30)
 - `POST /chat` și `GET /chat` după contract. AI-ul (Gemini sau Claude, ales din `AI_PROVIDER`) creează, editează și șterge goluri și bifează check-in-uri prin aceleași funcții ca `/goals` și `/checkin`.

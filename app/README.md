@@ -117,6 +117,19 @@ flutter build apk --release --dart-define=DEMO=true
 flutter build apk --release --dart-define=API_URL=https://hermes-api-ijen.onrender.com
 ```
 
+## Teste de UI și screenshot-uri
+- **Teste widget pe ecrane (`test/screens/`):** `home_screen_test.dart`, `goals_screen_test.dart`, `chat_screen_test.dart` și `screen_time_screen_test.dart` rulează în modul demo cu o dată fixă (`2026-12-12 14:00`, ora României) prin `ApiService.create(demo: true, clock: ...)` și `ApiService.instanceOverride`.
+- **Golden tests (`test/screens/goldens_test.dart`):** generează și verifică 4 capturi PNG (viewport `412×915 dp` @2x, temă luminoasă) în `app/test/goldens/`, cu copii pentru documentație în `docs/screenshots/` (`acasa.png`, `goluri.png`, `chat.png`, `screen-time.png`).
+- **Rulare și regenerare:**
+  ```bash
+  cd app
+  flutter analyze --no-pub
+  flutter test --no-pub                                              # toate testele + verificare goldens
+  flutter test --no-pub --update-goldens test/screens/goldens_test.dart  # regenerează app/test/goldens/*.png
+  ```
+  După regenerare, copiază `app/test/goldens/*.png` în `docs/screenshots/`.
+- **Note și limitări:** fonturile `Roboto` și `MaterialIcons` sunt încărcate direct din cache-ul Flutter SDK (fără dependențe noi); emoji-urile placeholder ale mascotei (`😊`, `🤩`) apar ca glif lipsă (`⊠`) în mediul headless `flutter_test` până la înlocuirea cu imaginile din `assets/mascot/`. Comparatorul golden acceptă o toleranță de 2% pentru diferențele de anti-aliasing între Windows și Linux CI.
+
 ## CI
 - **Ce rulează:** `.github/workflows/flutter-ci.yml` instalează Flutter `3.50.3` (`stable`, cu cache) pe `ubuntu-latest` și rulează în `app/`: `flutter pub get` → `flutter analyze` → `flutter test`. Nu folosește secrete (testele rulează pe date mock/demo).
 - **Când:** automat la fiecare `pull_request` spre `dev` sau `main` și la `push` pe `dev`, doar dacă sunt modificate fișiere din `app/**` sau workflow-ul însuși (un singur run activ per branch).
