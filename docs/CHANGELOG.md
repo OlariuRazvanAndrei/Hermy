@@ -3,6 +3,7 @@
 O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 `## AAAA-LL-ZZ – titlu (PR #, issue #)` → ce s-a schimbat → **De știut** pentru ceilalți.
 
+ feature/chat
 ## 2026-12-12 – Chat cu mascota + AI (branch feature/chat, R4: #13, #14, #15, #26, #30)
 - `POST /chat` și `GET /chat` după contract. AI-ul (Gemini sau Claude, ales din `AI_PROVIDER`) creează, editează și șterge goluri și bifează check-in-uri prin aceleași funcții ca `/goals` și `/checkin`.
 - Mascota vede goluri, bifări, screen time și top aplicații de azi; ține minte ultimele 20 de mesaje; alege starea la fiecare răspuns.
@@ -10,6 +11,18 @@ O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 - Fără cheie sau cu AI-ul căzut, `/chat` răspunde tot, cu mesajul de la `/stats`.
 - 15 teste noi (AI simulat, fără rețea).
 - **De știut:** tabel nou `chat_messages` → R3: rulați din nou `backend/supabase/schema.sql` în Supabase. Variabilă nouă `AI_PROVIDER` în `.env` și în Render. R1: endpoint nou `/chat/goal-draft`, fără metodă în `ApiService` încă. Personalitatea din `services/mascot.py` e ciornă, de aprobat de echipă.
+
+
+## 2026-12-12 – CI Backend cu GitHub Actions (branch ci/backend)
+- `.github/workflows/backend-ci.yml`: rulează `pip install -r requirements.txt` și `python -m pytest -q` în `backend/` pe `ubuntu-latest` (Python `3.12`, cache `pip`, concurrency per branch) la PR spre `dev`/`main` și push pe `dev`, filtrat pe `backend/**` și workflow.
+- Badge CI și notă despre rularea automată `pytest` în `backend/README.md`; actualizat punctul CI din `.claude/agents/reviewer.md` să acopere ambele workflow-uri (`Flutter CI` și `Backend CI`).
+- **De știut:** nu necesită secrete (`conftest.py` folosește `MemoryDb` și șterge `SUPABASE_URL`; 15/15 teste trecute local); verificați ca check-ul „Test” să fie verde înainte de merge pe PR-urile din `backend/`.
+
+## 2026-12-12 – APK-uri instalabile și pre-release v0.1-hackathon (branch chore/release-apk)
+- Construite două APK-uri release din `origin/dev`: `hermes-demo.apk` (49,1 MB, `DEMO=true`) și `hermes-live.apk` (49,2 MB, `API_URL=https://hermes-api-ijen.onrender.com`), publicate ca GitHub pre-release [`v0.1-hackathon`](https://github.com/OlariuRazvanAndrei/hermes-hackathon/releases/tag/v0.1-hackathon) („Hermes – build hackathon”).
+- Verificat `app/android/app/build.gradle.kts` (folosește deja `signingConfigs.getByName("debug")` pentru `release`, fără modificări necesare); adăugat `release/` în `.gitignore` ca APK-urile să nu ajungă în git.
+- Adăugată secțiunea „APK pentru instalare” în `app/README.md` (link Releases, diferența demo/live, pașii de instalare și permisiuni Android 13+).
+- **De știut:** APK-urile sunt semnate cu cheia debug (doar pentru hackathon) și împart același `applicationId` (`com.hermes.hermes_app`); la instalarea pe Android 13+ trebuie permis „Instalare din surse necunoscute” și „Allow restricted settings” înainte de Usage access.
 
 
 ## 2026-12-12 – Smoke test pentru Supabase (#11)

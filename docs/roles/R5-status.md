@@ -15,8 +15,10 @@ Fișier de predare între Claude Code și Antigravity. Actualizat la finalul fie
 - #31 Nudge-uri la limită (PR #41, pe `dev`): `nudge_rules.dart`, `notification_service.dart`, `nudge_background_service.dart` (`workmanager` la 15 min + cache local goluri), long press pe cardul limitei + evaluare la `sync()`.
 - #12 Deploy Render (PR #42, pe `dev`): backend live la `https://hermes-api-ijen.onrender.com` (Frankfurt, Python `3.12.8`).
 - Documentație prezentare (branch `docs/demo-script`): scenariu demo live (`docs/demo-script.md`) și ghid video de backup (`docs/video-backup.md`).
+- APK-uri instalabile & GitHub pre-release `v0.1-hackathon` (branch `chore/release-apk`): `hermes-demo.apk` (49,1 MB) și `hermes-live.apk` (49,2 MB) publicate pe [Releases](https://github.com/OlariuRazvanAndrei/hermes-hackathon/releases/tag/v0.1-hackathon), `release/` în `.gitignore`, secțiune „APK pentru instalare” în `app/README.md`.
 
 ## În lucru
+- CI Backend, branch `ci/backend` (împins pe remote, fără PR încă): `.github/workflows/backend-ci.yml` (`pip install` → `python -m pytest -q`, Python `3.12`, cache `pip`, concurrency per branch, fără secrete; 15/15 teste local), badge + notă în `backend/README.md`, checklist actualizat în `.claude/agents/reviewer.md`.
 - Script seed date demo, branch `feature/seed-demo`: `scripts/seed_demo.py` (Python 3 stdlib, `--base-url`, `--reset`, timeout 60 s cold start, doar prin API `/goals`, `/checkin`, `/screen-time`, `/stats`) + `scripts/README.md`. Testat local pe backend în memorie (`localhost:8000`): mascotă `happy`, 2h recâștigate (baseline 5h → 3h azi), Sală 62%, Citit 40%, Max 60 min Instagram 70% (42/60 min).
 - #19 Integrare app ↔ backend real, branch `feature/integration` (împins pe remote, fără PR încă):
   - `config.dart`: `kApiUrl` (`--dart-define=API_URL=...`) și `kUseRealApi = kApiUrl.isNotEmpty && !kDemoMode` (`DEMO=true` are prioritate).

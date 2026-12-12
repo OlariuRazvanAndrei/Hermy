@@ -1,5 +1,7 @@
 # Backend (Python + FastAPI)
 
+[![Backend CI](https://github.com/OlariuRazvanAndrei/hermes-hackathon/actions/workflows/backend-ci.yml/badge.svg?branch=dev)](https://github.com/OlariuRazvanAndrei/hermes-hackathon/actions/workflows/backend-ci.yml)
+
 Contractul JSON (ce primește și ce întoarce fiecare endpoint): `docs/api-contract.md`.
 
 ## Setup (o singură dată)
@@ -32,6 +34,7 @@ Cheia `service_role` ocolește regulile de securitate (RLS), de aceea stă **doa
 ```bash
 python -m pytest -q          # din backend/, nu au nevoie de Supabase sau internet
 ```
+PR-urile care ating `backend/` rulează `pytest` automat prin GitHub Actions (`.github/workflows/backend-ci.yml`, fără secrete, pe baza în memorie).
 
 ## Structură
 ```
