@@ -12,6 +12,7 @@ import '../models/json_utils.dart';
 import '../models/mascot_state.dart';
 import '../models/screen_time_entry.dart';
 import '../models/stats.dart';
+import 'auth_service.dart';
 import 'demo_data.dart';
 import 'http_api_service.dart';
 import 'nudge_background_service.dart';
@@ -64,7 +65,12 @@ class ApiService {
       ApiService.create(
         demo: demo,
         remote: useRealApi(demo: demo, apiUrl: apiUrl)
-            ? HttpApiService(baseUrl: apiUrl, client: client)
+            ? HttpApiService(
+                baseUrl: apiUrl,
+                client: client,
+                // Null until the user logs in (or when login is off).
+                accessToken: () => AuthService.instance.accessToken,
+              )
             : null,
       );
 

@@ -47,6 +47,8 @@ void main() {
         setPhoneViewport(tester);
 
         await tester.pumpWidget(const HermesApp());
+        // Let AppGate read onboarding_done from SharedPreferences.
+        await tester.pump();
         await pumpUntilLoaded(tester);
 
         // Switch to Goluri tab.
@@ -56,7 +58,8 @@ void main() {
             matching: find.text('Goluri'),
           ),
         );
-        await tester.pumpAndSettle();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
 
         final cititCard = find.ancestor(
           of: find.text('Citit'),
@@ -85,7 +88,7 @@ void main() {
         );
         await pumpUntilLoaded(tester);
 
-        expect(find.text(MascotState.excited.emoji), findsOneWidget);
+        expect(mascotIn(MascotState.excited), findsOneWidget);
         expect(find.text('44% din țintă · serie 6 zile'), findsOneWidget);
       },
     );

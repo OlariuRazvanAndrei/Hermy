@@ -1,10 +1,17 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../config.dart';
 import '../models/chat_message.dart';
+import '../models/mascot_state.dart';
 import '../services/api_service.dart';
+import '../theme.dart';
 import '../widgets/error_view.dart';
+import '../widgets/habitat_scaffold.dart';
 import '../widgets/loading_view.dart';
+import '../widgets/mascot_view.dart';
+import '../widgets/reminder_settings_sheet.dart';
+import '../widgets/typing_dots.dart';
 
 /// Chat with the mascot. The real AI lives in the backend; here we just send the
 /// text through ApiService and show what comes back.
@@ -20,6 +27,7 @@ class ChatScreen extends StatefulWidget {
 
 class _ChatScreenState extends State<ChatScreen> {
   final TextEditingController _controller = TextEditingController();
+  final FocusNode _inputFocus = FocusNode();
   List<ChatMessage> _messages = [];
   bool _loading = true;
   Object? _loadError;
@@ -29,13 +37,24 @@ class _ChatScreenState extends State<ChatScreen> {
   void initState() {
     super.initState();
     widget.checkinRequests?.addListener(_startCheckin);
+    // The mascot looks at the keyboard while the user types.
+    _controller.addListener(_onInputChanged);
+    _inputFocus.addListener(_onInputChanged);
     _load();
+  }
+
+  bool _typing = false;
+
+  void _onInputChanged() {
+    final typing = _inputFocus.hasFocus && _controller.text.isNotEmpty;
+    if (typing != _typing) setState(() => _typing = typing);
   }
 
   @override
   void dispose() {
     widget.checkinRequests?.removeListener(_startCheckin);
     _controller.dispose();
+    _inputFocus.dispose();
     super.dispose();
   }
 
@@ -104,85 +123,170 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  /// The mascot's mood is the one of its last message: it changes during the
+  /// conversation, as the backend decides (`mascot_state` in `/chat`).
+  MascotState get _mascotState {
+    for (final message in _messages.reversed) {
+      if (!message.fromUser && message.mascotState != null) {
+        return message.mascotState!;
+      }
+    }
+    return MascotState.neutral;
+  }
+
+  MascotExpression get _expression {
+    if (_sending) return MascotExpression.thinking;
+    if (_typing) return MascotExpression.listening;
+    return MascotExpression.normal;
+  }
+
+  /// One-tap answers, so the check-in really takes under a minute.
+  List<String> get _quickReplies {
+    if (_sending || _messages.isEmpty) return const ['Check-in'];
+    final last = _messages.last;
+    if (!last.fromUser && last.text.trim().endsWith('?')) return const ['Da', 'Nu'];
+    return const ['Check-in'];
+  }
+
   @override
   Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
     return Scaffold(
-      appBar: AppBar(title: const Text('Chat')),
-      body: Column(
-        children: [
-          Expanded(
-            child: _loading
-                ? const LoadingView()
-                : _loadError != null
-                    ? ErrorView(error: _loadError, onRetry: _load)
-                    : ListView.builder(
-                        padding: const EdgeInsets.all(12),
-                        itemCount: _messages.length,
-                        itemBuilder: (context, index) =>
-                            _bubble(_messages[index]),
-                      ),
-          ),
-          if (_sending)
-            const Padding(
-              padding: EdgeInsets.only(bottom: 8),
-              child: Text('Mascota scrie...'),
-            ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _controller,
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: (_) => _send(),
-                      decoration: const InputDecoration(
-                        hintText: 'Scrie-i mascotei...',
-                        border: OutlineInputBorder(),
-                        isDense: true,
+      body: HabitatScaffold(
+        state: _mascotState,
+        expression: _expression,
+        skyFraction: 0.3,
+        mascotFraction: 0.62,
+        overlay: IconButton(
+          tooltip: 'Notificarea zilnică și setări',
+          color: onSkyFor(_mascotState, brightness: brightness),
+          onPressed: () => ReminderSettingsSheet.show(context),
+          icon: const Icon(Icons.tune),
+        ),
+        child: Column(
+          children: [
+            Expanded(child: _transcript()),
+            _quickReplyRow(),
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                    HermesSpace.m, 0, HermesSpace.s + HermesSpace.xs, HermesSpace.m),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _controller,
+                        focusNode: _inputFocus,
+                        textInputAction: TextInputAction.send,
+                        textCapitalization: TextCapitalization.sentences,
+                        onSubmitted: (_) => _send(),
+                        decoration: const InputDecoration(
+                          hintText: 'Scrie-i lui $kMascotName',
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton.filled(
-                    onPressed: _sending ? null : _send,
-                    icon: const Icon(Icons.send),
-                  ),
-                ],
+                    const SizedBox(width: HermesSpace.s),
+                    IconButton.filled(
+                      tooltip: 'Trimite',
+                      onPressed: _sending ? null : _send,
+                      icon: const Icon(Icons.arrow_upward),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
-  Widget _bubble(ChatMessage message) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+  Widget _transcript() {
+    if (_loading) return const LoadingView();
+    final loadError = _loadError;
+    if (loadError != null) return ErrorView(error: loadError, onRetry: _load);
+    if (_messages.isEmpty && !_sending) {
+      return Padding(
+        padding: const EdgeInsets.all(20),
+        child: Text(
+          'Salut! Apasă pe Check-in și facem bilanțul zilei în mai puțin de un minut.',
+          style: mascotVoice(),
+        ),
+      );
+    }
+    // Reversed: the newest message sits at the bottom, always in view,
+    // like in any chat app.
+    return ListView.builder(
+      reverse: true,
+      padding: const EdgeInsets.fromLTRB(20, 12, 16, 12),
+      itemCount: _messages.length + (_sending ? 1 : 0),
+      itemBuilder: (context, index) {
+        if (_sending && index == 0) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: TypingDots(semanticsLabel: '$kMascotName scrie...'),
+            ),
+          );
+        }
+        final fromEnd = _sending ? index - 1 : index;
+        return _message(_messages[_messages.length - 1 - fromEnd]);
+      },
+    );
+  }
+
+  /// The mascot speaks in its own typeface, without a bubble; the user's
+  /// messages are green pills on the right. Who talks is clear at a glance.
+  Widget _message(ChatMessage message) {
+    if (!message.fromUser) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 8, bottom: 8, right: 40),
+        child: Text(message.text, style: mascotVoice()),
+      );
+    }
+    final tokens = HermesTokens.of(context);
     return Align(
-      alignment: message.fromUser ? Alignment.centerRight : Alignment.centerLeft,
+      alignment: Alignment.centerRight,
       child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        constraints: const BoxConstraints(maxWidth: 280),
+        margin: const EdgeInsets.only(top: 6, bottom: 6, left: 56),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         decoration: BoxDecoration(
-          color: message.fromUser ? colors.primaryContainer : colors.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(14),
+          color: tokens.action,
+          borderRadius: const BorderRadius.only(
+            topLeft: Radius.circular(20),
+            topRight: Radius.circular(20),
+            bottomLeft: Radius.circular(20),
+            bottomRight: Radius.circular(6),
+          ),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (!message.fromUser && message.mascotState != null) ...[
-              Text(message.mascotState!.emoji),
-              const SizedBox(width: 8),
-            ],
-            Flexible(child: Text(message.text)),
+        child: Text(
+          message.text,
+          style: TextStyle(color: tokens.onAction, fontSize: 16),
+        ),
+      ),
+    );
+  }
+
+  Widget _quickReplyRow() {
+    final tokens = HermesTokens.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(HermesSpace.m, 0, HermesSpace.m, HermesSpace.s),
+      child: Row(
+        children: [
+          for (final reply in _quickReplies) ...[
+            ActionChip(
+              label: Text(reply),
+              side: BorderSide(color: tokens.action),
+              labelStyle: TextStyle(color: tokens.action, fontWeight: FontWeight.w600),
+              onPressed: _sending
+                  ? null
+                  : () => _deliver(reply, restoreOnFail: false),
+            ),
+            const SizedBox(width: HermesSpace.s),
           ],
-        ),
+        ],
       ),
     );
   }

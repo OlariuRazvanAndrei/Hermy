@@ -16,7 +16,24 @@ enum MascotState {
     return MascotState.neutral;
   }
 
-  /// Placeholder until the real mascot art lands in `assets/mascot/`.
+  /// Short Romanian description, for screen readers and the onboarding.
+  String get label {
+    switch (this) {
+      case MascotState.happy:
+        return 'fericită';
+      case MascotState.sad:
+        return 'tristă';
+      case MascotState.neutral:
+        return 'liniștită';
+      case MascotState.excited:
+        return 'entuziasmată';
+      case MascotState.sleepy:
+        return 'adormită';
+    }
+  }
+
+  /// Text-only fallback (e.g. in notifications). On screen the mascot is
+  /// drawn by `MascotView`.
   String get emoji {
     switch (this) {
       case MascotState.happy:
@@ -31,7 +48,4 @@ enum MascotState {
         return '😴';
     }
   }
-
-  /// Asset path each state will use once the art exists.
-  String get assetPath => 'assets/mascot/$name.png';
 }

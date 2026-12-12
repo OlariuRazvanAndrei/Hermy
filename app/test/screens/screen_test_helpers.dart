@@ -1,11 +1,13 @@
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_app/models/mascot_state.dart';
 import 'package:hermes_app/services/api_service.dart';
+import 'package:hermes_app/services/appearance_service.dart';
 import 'package:hermes_app/services/notification_service.dart';
 import 'package:hermes_app/services/screen_time_service.dart';
+import 'package:hermes_app/widgets/mascot_view.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -13,31 +15,40 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// 2026-12-12 14:00 Romania time (winter UTC+2 -> 12:00 UTC).
 final DateTime demoFixedNow = DateTime.utc(2026, 12, 12, 12, 0);
 
-/// Configures [ApiService] and [ScreenTimeService] to run strictly on the
-/// deterministic 14-day demo dataset anchored at [demoFixedNow], and restores
-/// global singletons automatically after the test finishes.
+/// Configures [ApiService], [ScreenTimeService], onboarding and theme to run
+/// strictly on the deterministic 14-day demo dataset anchored at
+/// [demoFixedNow], and restores global singletons automatically on teardown.
 ApiService useDemoEnvironment() {
-  SharedPreferences.setMockInitialValues({});
+  // Skip the first-run onboarding screen so AppGate opens RootNavigation directly.
+  SharedPreferences.setMockInitialValues({'onboarding_done': true});
   final api = ApiService.create(demo: true, clock: () => demoFixedNow);
   final previousApiOverride = ApiService.instanceOverride;
   final previousDemo = ScreenTimeService.instance.demo;
   final previousScreenApiOverride = ScreenTimeService.instance.apiOverride;
   final previousNotificationHook = NotificationService.instance.onShowForTest;
+  final previousThemeMode = AppearanceService.instance.mode.value;
 
   ApiService.instanceOverride = api;
   ScreenTimeService.instance.demo = true;
   ScreenTimeService.instance.apiOverride = api;
   NotificationService.instance.onShowForTest = null;
+  AppearanceService.instance.mode.value = ThemeMode.light;
 
   addTearDown(() {
     ApiService.instanceOverride = previousApiOverride;
     ScreenTimeService.instance.demo = previousDemo;
     ScreenTimeService.instance.apiOverride = previousScreenApiOverride;
     NotificationService.instance.onShowForTest = previousNotificationHook;
+    AppearanceService.instance.mode.value = previousThemeMode;
   });
 
   return api;
 }
+
+/// Finds a visible [MascotView] currently displaying [state].
+Finder mascotIn(MascotState state) => find.byWidgetPredicate(
+      (widget) => widget is MascotView && widget.state == state,
+    );
 
 /// Standard phone viewport used for widget and golden tests (412x915 dp).
 const Size demoPhoneLogicalSize = Size(412, 915);
@@ -62,59 +73,70 @@ Future<void> pumpUntilLoaded(WidgetTester tester, {int steps = 6}) async {
   }
 }
 
-bool _materialFontsLoaded = false;
+bool _appFontsLoaded = false;
 
-/// Loads Roboto and MaterialIcons directly from the Flutter SDK cache so
-/// golden screenshots render real glyphs instead of Ahem boxes without adding
-/// any package dependency. Returns true when both font families were loaded.
-Future<bool> loadFlutterMaterialFonts() async {
-  if (_materialFontsLoaded) return true;
+/// Loads Roboto and MaterialIcons from the Flutter SDK cache plus the app's
+/// bundled BricolageGrotesque font so golden screenshots render real glyphs
+/// without adding any package dependency.
+Future<bool> loadAppFonts() async {
+  if (_appFontsLoaded) return true;
   final fontsDir = _findMaterialFontsDir();
-  if (fontsDir == null) return false;
-
-  const robotoFiles = [
-    'roboto-thin.ttf',
-    'roboto-thinitalic.ttf',
-    'roboto-light.ttf',
-    'roboto-lightitalic.ttf',
-    'roboto-regular.ttf',
-    'roboto-italic.ttf',
-    'roboto-medium.ttf',
-    'roboto-mediumitalic.ttf',
-    'roboto-bold.ttf',
-    'roboto-bolditalic.ttf',
-    'roboto-black.ttf',
-    'roboto-blackitalic.ttf',
-  ];
-
-  final robotoLoader = FontLoader('Roboto');
   var loadedRoboto = false;
-  for (final name in robotoFiles) {
-    final file = File('${fontsDir.path}${Platform.pathSeparator}$name');
-    if (file.existsSync()) {
-      final bytes = await file.readAsBytes();
-      robotoLoader.addFont(Future.value(ByteData.sublistView(bytes)));
-      loadedRoboto = true;
+  var loadedIcons = false;
+
+  if (fontsDir != null) {
+    const robotoFiles = [
+      'roboto-thin.ttf',
+      'roboto-thinitalic.ttf',
+      'roboto-light.ttf',
+      'roboto-lightitalic.ttf',
+      'roboto-regular.ttf',
+      'roboto-italic.ttf',
+      'roboto-medium.ttf',
+      'roboto-mediumitalic.ttf',
+      'roboto-bold.ttf',
+      'roboto-bolditalic.ttf',
+      'roboto-black.ttf',
+      'roboto-blackitalic.ttf',
+    ];
+
+    final robotoLoader = FontLoader('Roboto');
+    for (final name in robotoFiles) {
+      final file = File('${fontsDir.path}${Platform.pathSeparator}$name');
+      if (file.existsSync()) {
+        final bytes = await file.readAsBytes();
+        robotoLoader.addFont(Future.value(ByteData.sublistView(bytes)));
+        loadedRoboto = true;
+      }
+    }
+    if (loadedRoboto) {
+      await robotoLoader.load();
+    }
+
+    final iconsFile = File(
+      '${fontsDir.path}${Platform.pathSeparator}materialicons-regular.otf',
+    );
+    if (iconsFile.existsSync()) {
+      final iconsLoader = FontLoader('MaterialIcons');
+      final bytes = await iconsFile.readAsBytes();
+      iconsLoader.addFont(Future.value(ByteData.sublistView(bytes)));
+      await iconsLoader.load();
+      loadedIcons = true;
     }
   }
-  if (loadedRoboto) {
-    await robotoLoader.load();
-  }
 
-  final iconsFile = File(
-    '${fontsDir.path}${Platform.pathSeparator}materialicons-regular.otf',
+  final voiceFile = File(
+    ['assets', 'fonts', 'BricolageGrotesque.ttf'].join(Platform.pathSeparator),
   );
-  var loadedIcons = false;
-  if (iconsFile.existsSync()) {
-    final iconsLoader = FontLoader('MaterialIcons');
-    final bytes = await iconsFile.readAsBytes();
-    iconsLoader.addFont(Future.value(ByteData.sublistView(bytes)));
-    await iconsLoader.load();
-    loadedIcons = true;
+  if (voiceFile.existsSync()) {
+    final voiceLoader = FontLoader('BricolageGrotesque');
+    final bytes = await voiceFile.readAsBytes();
+    voiceLoader.addFont(Future.value(ByteData.sublistView(bytes)));
+    await voiceLoader.load();
   }
 
-  _materialFontsLoaded = loadedRoboto && loadedIcons;
-  return _materialFontsLoaded;
+  _appFontsLoaded = loadedRoboto && loadedIcons;
+  return _appFontsLoaded;
 }
 
 Directory? _findMaterialFontsDir() {
@@ -137,31 +159,4 @@ Directory? _findMaterialFontsDir() {
     current = parent;
   }
   return null;
-}
-
-/// Golden comparator with a small pixel-diff tolerance so font anti-aliasing
-/// differences between Windows and Linux CI do not cause false failures.
-class TolerantGoldenFileComparator extends LocalFileComparator {
-  TolerantGoldenFileComparator(
-    super.testFile, {
-    required this.precisionTolerance,
-  });
-
-  final double precisionTolerance;
-
-  @override
-  Future<bool> compare(Uint8List imageBytes, Uri golden) async {
-    final result = await GoldenFileComparator.compareLists(
-      imageBytes,
-      await getGoldenBytes(golden),
-    );
-    if (!result.passed && result.diffPercent <= precisionTolerance) {
-      return true;
-    }
-    if (!result.passed) {
-      final error = await generateFailureOutput(result, golden, basedir);
-      throw FlutterError(error);
-    }
-    return result.passed;
-  }
 }

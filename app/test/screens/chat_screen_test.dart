@@ -1,21 +1,26 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_app/config.dart';
 import 'package:hermes_app/models/mascot_state.dart';
 import 'package:hermes_app/screens/chat_screen.dart';
+import 'package:hermes_app/theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'screen_test_helpers.dart';
 
 void main() {
   group('ChatScreen (demo mode)', () {
-    testWidgets('displays initial demo conversation and input bar', (
+    testWidgets('displays mascot, initial demo conversation and input bar', (
       tester,
     ) async {
       useDemoEnvironment();
       setPhoneViewport(tester);
 
-      await tester.pumpWidget(const MaterialApp(home: ChatScreen()));
+      await tester.pumpWidget(
+        MaterialApp(theme: buildHermesTheme(), home: const ChatScreen()),
+      );
       await pumpUntilLoaded(tester);
 
+      expect(mascotIn(MascotState.happy), findsOneWidget);
       expect(
         find.text(
           'Salut! Azi ai stat cu 120 de minute mai puțin pe telefon '
@@ -33,8 +38,9 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('Scrie-i mascotei...'), findsOneWidget);
-      expect(find.byIcon(Icons.send), findsOneWidget);
+      expect(find.text('Check-in'), findsOneWidget);
+      expect(find.text('Scrie-i lui $kMascotName'), findsOneWidget);
+      expect(find.byIcon(Icons.arrow_upward), findsOneWidget);
     });
 
     testWidgets('answering "da" during check-in ticks Citit and excites mascot', (
@@ -46,7 +52,10 @@ void main() {
       addTearDown(checkinRequests.dispose);
 
       await tester.pumpWidget(
-        MaterialApp(home: ChatScreen(checkinRequests: checkinRequests)),
+        MaterialApp(
+          theme: buildHermesTheme(),
+          home: ChatScreen(checkinRequests: checkinRequests),
+        ),
       );
       await pumpUntilLoaded(tester);
 
@@ -56,13 +65,15 @@ void main() {
 
       expect(find.text('Check-in acum'), findsOneWidget);
       expect(
-        find.text('Hai la check-in! Ai făcut „Citit” azi (20 min)? Răspunde da sau nu.'),
+        find.text(
+          'Hai la check-in! Ai făcut „Citit” azi (20 min)? Răspunde da sau nu.',
+        ),
         findsOneWidget,
       );
 
       // Reply "da" through the input field and send button.
       await tester.enterText(find.byType(TextField), 'da');
-      await tester.tap(find.byIcon(Icons.send));
+      await tester.tap(find.byIcon(Icons.arrow_upward));
       await pumpUntilLoaded(tester, steps: 8);
 
       expect(find.text('da'), findsOneWidget);

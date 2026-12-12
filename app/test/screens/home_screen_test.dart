@@ -26,8 +26,7 @@ void main() {
         expect(find.text('Date demo'), findsOneWidget);
 
         // Mascot happy + message
-        expect(find.byType(MascotView), findsOneWidget);
-        expect(find.text(MascotState.happy.emoji), findsOneWidget);
+        expect(mascotIn(MascotState.happy), findsOneWidget);
         expect(
           find.text('Bun început! Mai ai de bifat: Citit.'),
           findsOneWidget,
@@ -96,7 +95,7 @@ void main() {
         await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
         await pumpUntilLoaded(tester);
 
-        expect(find.text(MascotState.happy.emoji), findsOneWidget);
+        expect(mascotIn(MascotState.happy), findsOneWidget);
         expect(find.text('40% din țintă · serie 5 zile'), findsOneWidget);
 
         final checkinFuture = api.addCheckin(
@@ -110,8 +109,8 @@ void main() {
         await checkinFuture;
         await pumpUntilLoaded(tester);
 
-        expect(find.text(MascotState.excited.emoji), findsOneWidget);
-        expect(find.text(MascotState.happy.emoji), findsNothing);
+        expect(mascotIn(MascotState.excited), findsOneWidget);
+        expect(mascotIn(MascotState.happy), findsNothing);
         expect(
           find.textContaining('Tot ce ți-ai propus azi e bifat!'),
           findsOneWidget,
@@ -138,10 +137,16 @@ void main() {
         setPhoneViewport(tester);
 
         await tester.pumpWidget(const HermesApp());
+        // Let AppGate read onboarding_done from SharedPreferences.
+        await tester.pump();
         await pumpUntilLoaded(tester);
 
-        expect(find.byType(MascotView), findsOneWidget);
-        await tester.longPress(find.byType(MascotView));
+        final homeMascot = find.descendant(
+          of: find.byType(HomeScreen),
+          matching: find.byType(MascotView),
+        );
+        expect(homeMascot, findsOneWidget);
+        await tester.longPress(homeMascot);
         await pumpUntilLoaded(tester, steps: 8);
 
         expect(find.text('Check-in acum'), findsOneWidget);
