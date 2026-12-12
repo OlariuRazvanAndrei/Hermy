@@ -511,17 +511,39 @@ void main() {
         final chartState = tester.state<ScreenTimeWeekChartState>(
           find.byType(ScreenTimeWeekChart),
         );
+        expect(
+          find.descendant(
+            of: find.byType(ScreenTimeWeekChart),
+            matching: find.byType(Card),
+          ),
+          findsNothing,
+        );
         expect(chartState.isAnimating, isTrue);
 
-        // Advance through the 600 ms growth animation.
-        await tester.pump(const Duration(milliseconds: 650));
+        // Mid-entrance (~200 ms): left jar rises ahead of Today's jar (staggered).
+        await tester.pump(const Duration(milliseconds: 200));
+        final mid = chartState.animationValue;
+        expect(mid, greaterThan(0.0));
+        expect(mid, lessThan(1.0));
+        expect(
+          ScreenTimeWeekChartState.jarProgressAt(0, mid),
+          greaterThan(ScreenTimeWeekChartState.jarProgressAt(6, mid)),
+        );
+
+        // Advance through the rest of the 600 ms coordinated jar + plant rise.
+        await tester.pump(const Duration(milliseconds: 450));
         expect(chartState.animationValue, 1.0);
+        expect(ScreenTimeWeekChartState.jarProgressAt(0, 1.0), 1.0);
+        expect(ScreenTimeWeekChartState.jarProgressAt(6, 1.0), 1.0);
 
         expect(find.text('0m'), findsOneWidget);
         expect(find.text('2h'), findsOneWidget);
         expect(find.text('—'), findsNWidgets(5));
         expect(find.text('Media 5h'), findsNothing);
-        expect(find.text('Borcanul plin = media ta de 5h'), findsOneWidget);
+        expect(
+          find.text('Înălțimea borcanului = timpul recâștigat în ziua aceea'),
+          findsOneWidget,
+        );
         expect(chartState.dayRatios, [
           null,
           null,
@@ -529,19 +551,19 @@ void main() {
           null,
           0.0,
           null,
-          0.4,
+          1.0,
         ]);
 
         // Tap missing-data day -> tooltip says no recorded data.
         await tester.tap(find.text('Lu'));
         await tester.pumpAndSettle();
-        expect(find.text('Fără date înregistrate'), findsOneWidget);
+        expect(find.textContaining('Fără date înregistrate'), findsOneWidget);
 
         // Tap 0-reclaimed day -> tooltip shows both screen time and 0 reclaimed.
         await tester.tap(find.text('0m'));
         await tester.pumpAndSettle();
         expect(
-          find.text('Screen time: 5h 20m · Recâștigat: 0 min'),
+          find.textContaining('Screen time: 5h 20m · Recâștigat: 0 min'),
           findsOneWidget,
         );
       },

@@ -9,19 +9,22 @@ import '../theme.dart';
 
 /// 7-day botanical garden chart showing reclaimed time per day
 /// (`baseline - screen`, minimum 0) as plants growing inside cylindrical glass
-/// bell jars (cloches), drawn entirely in code with [CustomPainter].
+/// bell jars (cloches) resting directly on the warm background shelf, drawn
+/// entirely in code with [CustomPainter].
 ///
-/// Every jar shares the same full height representing the user's baseline
-/// average (first 6 days), so each plant visually reveals what fraction of the
-/// jar was reclaimed:
+/// Every jar represents the user's full baseline average (first 6 days), so
+/// each plant visually reveals what fraction of the jar was reclaimed:
 /// - 0 reclaimed minutes -> a tiny emerging bud at the base.
 /// - More reclaimed time -> a taller curved stem with leaves + a delicate
 ///   dotted level mark on the glass at the plant's tip.
 /// - Days without recorded screen time -> an empty glass jar on a dotted base.
-/// - Today ("Azi") -> caramel wooden base and brighter glass.
+/// - Today ("Azi") -> slightly larger cloche (~9% wider/taller), thicker
+///   caramel contour, soft warm halo behind the glass, caramel pill label with
+///   cream text, while the 6 past jars stay gently muted.
 ///
-/// Plays a single staggered growth animation (~600 ms) on entrance and renders
-/// at full height immediately under `MediaQuery.disableAnimations`.
+/// Plays a single staggered entrance (~600 ms, left-to-right, ease-out) where
+/// each glass cloche rises from the shelf together with its plant, and renders
+/// immediately at full height under `MediaQuery.disableAnimations`.
 class ScreenTimeWeekChart extends StatefulWidget {
   const ScreenTimeWeekChart({
     super.key,
@@ -51,6 +54,24 @@ class ScreenTimeWeekChartState extends State<ScreenTimeWeekChart>
     'Du',
   ];
 
+  static const double _staggerStep = 0.055;
+
+  /// Eased `[0..1]` rise progress for jar [index] (left-to-right, Today last)
+  /// from the single 600 ms controller value [progress].
+  @visibleForTesting
+  static double jarProgressAt(int index, double progress, {int count = 7}) {
+    final start = index * _staggerStep;
+    final span = 1.0 - (count - 1) * _staggerStep;
+    final raw = ((progress - start) / span).clamp(0.0, 1.0);
+    return HermesMotion.easeOut.transform(raw);
+  }
+
+  static double _jarRawLocal(int index, double progress, {int count = 7}) {
+    final start = index * _staggerStep;
+    final span = 1.0 - (count - 1) * _staggerStep;
+    return ((progress - start) / span).clamp(0.0, 1.0);
+  }
+
   late final AnimationController _growController = AnimationController(
     vsync: this,
     duration: HermesMotion.plantGrow,
@@ -79,7 +100,9 @@ class ScreenTimeWeekChartState extends State<ScreenTimeWeekChart>
     if (reduceMotion) {
       _growController.value = 1.0;
       _started = true;
-    } else if (!_started) {
+    } else if (!_started && TickerMode.valuesOf(context).enabled) {
+      // Wait until the tab is actually visible (IndexedStack keeps offstage
+      // tabs muted) so the user sees the jars and plants rise together once.
       _started = true;
       _growController.forward();
     }
@@ -118,11 +141,9 @@ class ScreenTimeWeekChartState extends State<ScreenTimeWeekChart>
       }
     }
 
-    // Every jar height equals the user's baseline (falling back to at least
-    // 60 min only when baseline hasn't been established yet).
-    final jarCeiling = widget.baselineMinutes > 0
-        ? widget.baselineMinutes
-        : math.max(maxReclaimed, 60);
+    // Y axis: whole hours, from 0 to the best day rounded up (at least 1h).
+    // Every jar is as tall as its own plant, so the jars read as bars.
+    final jarCeiling = axisMaxMinutesFor(maxReclaimed);
 
     return [
       for (var i = 0; i < rawDays.length; i++)
@@ -140,6 +161,13 @@ class ScreenTimeWeekChartState extends State<ScreenTimeWeekChart>
         ),
     ];
   }
+
+  /// Top of the Y axis in minutes: the best day rounded up to a whole hour.
+  @visibleForTesting
+  static int axisMaxMinutesFor(int maxReclaimedMinutes) =>
+      math.max(1, (maxReclaimedMinutes / 60).ceil()) * 60;
+
+  static const double _axisWidth = 34.0;
 
   static String _shortReclaimed(int? minutes) {
     if (minutes == null) return '—';
@@ -175,140 +203,145 @@ class ScreenTimeWeekChartState extends State<ScreenTimeWeekChart>
     final pastLeafColor = Color.lerp(
       tokens.success,
       tokens.sand,
-      isDark ? 0.30 : 0.34,
+      isDark ? 0.34 : 0.38,
     )!;
 
     final semanticsSummary = widget.baselineMinutes > 0
         ? 'Grafic cu borcane de sticlă pentru timpul recâștigat în ultimele '
-            '7 zile. Borcanul plin reprezintă media ta de '
-            '${prettyMinutes(widget.baselineMinutes)}.'
+            '7 zile. Fiecare borcan e cât timpul recâștigat în ziua aceea; '
+            'media ta e ${prettyMinutes(widget.baselineMinutes)}.'
         : 'Grafic cu borcane de sticlă pentru timpul recâștigat în ultimele '
             '7 zile.';
 
     return Semantics(
       label: semanticsSummary,
-      child: Card(
-        margin: EdgeInsets.zero,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            HermesSpace.m - 2,
-            HermesSpace.m,
-            HermesSpace.m - 2,
-            HermesSpace.m,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: HermesSpace.m,
+            runSpacing: HermesSpace.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Wrap(
-                spacing: HermesSpace.m,
-                runSpacing: HermesSpace.xs,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  _legendDot(context, todayAccent, 'Azi'),
-                  _legendDot(context, pastLeafColor, 'Zile trecute'),
-                ],
-              ),
-              AnimatedSwitcher(
-                duration: reduceMotion ? Duration.zero : HermesMotion.press,
-                switchInCurve: HermesMotion.easeOut,
-                switchOutCurve: HermesMotion.easeOut,
-                child: selectedDay == null
-                    ? const SizedBox(
-                        key: ValueKey('no-tooltip'),
-                        height: HermesSpace.s + 2,
-                      )
-                    : Padding(
-                        key: ValueKey('tooltip-${selectedDay.date}'),
-                        padding: const EdgeInsets.only(
-                          top: HermesSpace.s + 2,
-                          bottom: HermesSpace.xs,
-                        ),
-                        child: _tooltipBanner(context, selectedDay),
-                      ),
-              ),
-              SizedBox(
-                height: 192,
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: RepaintBoundary(
-                        child: CustomPaint(
-                          painter: _GlassJarGardenPainter(
-                            days: days,
-                            progressListenable: _growController,
-                            selectedIndex: _selectedIndex,
-                            tokens: tokens,
-                            isDark: isDark,
-                          ),
+              _legendDot(context, todayAccent, 'Azi'),
+              _legendDot(context, pastLeafColor, 'Zile trecute'),
+            ],
+          ),
+          const SizedBox(height: HermesSpace.s + 2),
+          SizedBox(
+            height: 220,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: RepaintBoundary(
+                    child: CustomPaint(
+                      painter: _GlassJarGardenPainter(
+                        days: days,
+                        progressListenable: _growController,
+                        selectedIndex: _selectedIndex,
+                        tokens: tokens,
+                        isDark: isDark,
+                        axisMaxMinutes: _axisMax(days),
+                        axisWidth: _axisWidth,
+                        axisLabelStyle: theme.textTheme.labelSmall?.copyWith(
+                          fontSize: 10.5,
+                          color: tokens.mutedInk,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
-                    ),
-                    // Transparent hit targets aligned 1:1 with the 7 glass jars.
-                    Positioned.fill(
-                      child: Row(
-                        children: [
-                          for (var i = 0; i < days.length; i++)
-                            Expanded(
-                              child: Semantics(
-                                button: true,
-                                selected: _selectedIndex == i,
-                                label: _daySemantics(days[i]),
-                                child: GestureDetector(
-                                  behavior: HitTestBehavior.opaque,
-                                  onTap: () => _toggleDay(i),
-                                  child: const SizedBox.expand(),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: HermesSpace.s),
-              Row(
-                children: [
-                  for (var i = 0; i < days.length; i++)
-                    Expanded(
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => _toggleDay(i),
-                        child: _dayFooter(
-                          context,
-                          day: days[i],
-                          selected: _selectedIndex == i,
-                          todayAccent: todayAccent,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              if (widget.baselineMinutes > 0)
-                Padding(
-                  padding: const EdgeInsets.only(top: HermesSpace.s + 4),
-                  child: Text(
-                    'Borcanul plin = media ta de ${prettyMinutes(widget.baselineMinutes)}',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: tokens.mutedInk,
                     ),
                   ),
                 ),
-              if (!hasAnyData)
-                Padding(
-                  padding: const EdgeInsets.only(top: HermesSpace.s + 2),
-                  child: Text(
-                    'Încă nu sunt date pentru ultimele 7 zile.',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: tokens.mutedInk,
+                // Transparent hit targets aligned 1:1 with the 7 glass jars.
+                Positioned.fill(
+                  left: _axisWidth,
+                  child: Row(
+                    children: [
+                      for (var i = 0; i < days.length; i++)
+                        Expanded(
+                          child: Semantics(
+                            button: true,
+                            selected: _selectedIndex == i,
+                            label: _daySemantics(days[i]),
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => _toggleDay(i),
+                              child: const SizedBox.expand(),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: HermesSpace.s),
+          Padding(
+            padding: const EdgeInsets.only(left: _axisWidth),
+            child: Row(
+            children: [
+              for (var i = 0; i < days.length; i++)
+                Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => _toggleDay(i),
+                    child: _dayFooter(
+                      context,
+                      day: days[i],
+                      selected: _selectedIndex == i,
+                      todayAccent: todayAccent,
                     ),
                   ),
                 ),
             ],
           ),
-        ),
+          ),
+          // Plain text under the chart, no box: what the jars mean, or the
+          // details of the jar the user tapped.
+          Padding(
+            padding: const EdgeInsets.only(top: HermesSpace.s + 4),
+            child: AnimatedSwitcher(
+              duration: reduceMotion ? Duration.zero : HermesMotion.press,
+              child: Text(
+                selectedDay == null
+                    ? 'Înălțimea borcanului = timpul recâștigat în ziua aceea'
+                    : _detailText(selectedDay),
+                key: ValueKey(selectedDay?.date),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: selectedDay == null ? tokens.mutedInk : tokens.ink,
+                  fontWeight:
+                      selectedDay == null ? FontWeight.w400 : FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+          if (!hasAnyData)
+            Padding(
+              padding: const EdgeInsets.only(top: HermesSpace.s + 2),
+              child: Text(
+                'Încă nu sunt date pentru ultimele 7 zile.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: tokens.mutedInk,
+                ),
+              ),
+            ),
+        ],
       ),
     );
+  }
+
+  int _axisMax(List<_JarDay> days) => axisMaxMinutesFor(
+        days.fold<int>(0, (m, d) => math.max(m, d.reclaimedMinutes ?? 0)),
+      );
+
+  String _detailText(_JarDay day) {
+    final title = day.isToday ? 'Azi' : dateToJson(day.date);
+    final details = day.screenMinutes == null
+        ? 'Fără date înregistrate'
+        : 'Screen time: ${prettyMinutes(day.screenMinutes!)} · '
+            'Recâștigat: ${prettyMinutes(day.reclaimedMinutes!)}';
+    return '$title  ·  $details';
   }
 
   String _daySemantics(_JarDay day) {
@@ -316,49 +349,6 @@ class ScreenTimeWeekChartState extends State<ScreenTimeWeekChart>
     if (day.screenMinutes == null) return '$prefix: fără date';
     return '$prefix: screen time ${prettyMinutes(day.screenMinutes!)}, '
         'recâștigat ${prettyMinutes(day.reclaimedMinutes!)}';
-  }
-
-  Widget _tooltipBanner(BuildContext context, _JarDay day) {
-    final theme = Theme.of(context);
-    final tokens = HermesTokens.of(context);
-    final title = day.isToday ? 'Azi, până acum' : dateToJson(day.date);
-    final details = day.screenMinutes == null
-        ? 'Fără date înregistrate'
-        : 'Screen time: ${prettyMinutes(day.screenMinutes!)} · '
-            'Recâștigat: ${prettyMinutes(day.reclaimedMinutes!)}';
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: HermesSpace.s + 4,
-        vertical: HermesSpace.s,
-      ),
-      decoration: BoxDecoration(
-        color: tokens.ink,
-        borderRadius: BorderRadius.circular(HermesRadius.badge),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            title,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: tokens.background.withValues(alpha: 0.80),
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            details,
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: tokens.background,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-    );
   }
 
   Widget _dayFooter(
@@ -369,29 +359,55 @@ class ScreenTimeWeekChartState extends State<ScreenTimeWeekChart>
   }) {
     final theme = Theme.of(context);
     final tokens = HermesTokens.of(context);
-    final dayColor = day.isToday || selected ? todayAccent : tokens.ink;
+    final isDark = theme.brightness == Brightness.dark;
+    final dayColor = day.isToday
+        ? tokens.onAccent
+        : selected
+            ? todayAccent
+            : tokens.mutedInk;
     final valueColor = day.isToday
         ? todayAccent
         : day.reclaimedMinutes == null
-            ? tokens.mutedInk.withValues(alpha: 0.6)
-            : tokens.mutedInk;
+            ? tokens.mutedInk.withValues(alpha: 0.55)
+            : tokens.mutedInk.withValues(alpha: isDark ? 0.80 : 0.84);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 1),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            day.weekdayLabel,
-            maxLines: 1,
-            softWrap: false,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: dayColor,
-              fontWeight:
-                  day.isToday || selected ? FontWeight.w700 : FontWeight.w600,
+          // Keep every weekday label inside an identical pill box height so all
+          // 7 labels and values align on the same horizontal baselines.
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+            decoration: day.isToday
+                ? BoxDecoration(
+                    color: tokens.accentStrong,
+                    borderRadius: BorderRadius.circular(999),
+                  )
+                : selected
+                    ? BoxDecoration(
+                        color: tokens.sand.withValues(
+                          alpha: isDark ? 0.22 : 0.45,
+                        ),
+                        borderRadius: BorderRadius.circular(999),
+                      )
+                    : null,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                day.weekdayLabel,
+                maxLines: 1,
+                softWrap: false,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: dayColor,
+                  fontWeight:
+                      day.isToday || selected ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
             ),
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 3),
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
@@ -460,7 +476,14 @@ class _GlassJarGardenPainter extends CustomPainter {
     required this.selectedIndex,
     required this.tokens,
     required this.isDark,
+    required this.axisMaxMinutes,
+    required this.axisWidth,
+    required this.axisLabelStyle,
   }) : super(repaint: progressListenable);
+
+  final int axisMaxMinutes;
+  final double axisWidth;
+  final TextStyle? axisLabelStyle;
 
   final List<_JarDay> days;
   final Animation<double> progressListenable;
@@ -473,35 +496,23 @@ class _GlassJarGardenPainter extends CustomPainter {
     if (days.isEmpty || size.width <= 0 || size.height <= 0) return;
 
     final progress = progressListenable.value;
-    final colWidth = size.width / days.length;
-    final jarWidth = (colWidth * 0.78).clamp(24.0, 42.0);
-    final halfW = jarWidth / 2;
-    final domeRadius = halfW;
+    final plotLeft = axisWidth;
+    final colWidth = (size.width - plotLeft) / days.length;
+    final pastJarWidth = (colWidth * 0.68).clamp(22.0, 38.0);
+    final todayJarWidth = (pastJarWidth * 1.10).clamp(24.0, 43.0);
 
-    const jarTop = 10.0;
-    final baseTopY = size.height - 19.0;
-    final baseBottomY = size.height - 6.0;
+    final baseTopY = size.height - 20.0;
+    final baseBottomY = size.height - 7.0;
     final plantBaseY = baseTopY - 1.5;
-    final plantMaxTopY = jarTop + domeRadius * 0.70;
-    final interiorHeight = (plantBaseY - plantMaxTopY).clamp(56.0, 160.0);
+    const plotTopY = 30.0; // room for the tallest jar's dome above its plant
+    double yFor(int minutes) =>
+        plantBaseY - (minutes / axisMaxMinutes) * (plantBaseY - plotTopY);
 
-    // Subtle wooden shelf ledge anchoring all 7 glass cloches.
-    final shelfRect = RRect.fromRectAndRadius(
-      Rect.fromLTRB(0, baseBottomY - 5, size.width, size.height - 1),
-      const Radius.circular(10),
-    );
-    canvas.drawRRect(
-      shelfRect,
-      Paint()..color = tokens.sand.withValues(alpha: isDark ? 0.08 : 0.24),
-    );
-    canvas.drawLine(
-      Offset(6, baseBottomY),
-      Offset(size.width - 6, baseBottomY),
-      Paint()
-        ..color = tokens.outline.withValues(alpha: isDark ? 0.40 : 0.60)
-        ..strokeWidth = 1.0
-        ..strokeCap = StrokeCap.round,
-    );
+    _drawAxis(canvas, size: size, plotLeft: plotLeft, yFor: yFor);
+
+    // Warm, tapered shelf resting directly on the Crem / dark Petrol background
+    // so the 7 glass cloches feel grounded without a card box around them.
+    _drawShelf(canvas, size: size, baseBottomY: baseBottomY);
 
     final todayAccent = isDark ? tokens.accent : tokens.accentStrong;
     final todayLeaf = tokens.success;
@@ -509,26 +520,75 @@ class _GlassJarGardenPainter extends CustomPainter {
     final pastLeaf = Color.lerp(
       tokens.success,
       tokens.sand,
-      isDark ? 0.30 : 0.34,
-    )!;
+      isDark ? 0.38 : 0.40,
+    )!
+        .withValues(alpha: isDark ? 0.80 : 0.82);
     final pastStem = Color.lerp(
       isDark ? tokens.success : tokens.successInk,
       tokens.sand,
-      isDark ? 0.42 : 0.28,
-    )!;
+      isDark ? 0.48 : 0.36,
+    )!
+        .withValues(alpha: isDark ? 0.82 : 0.84);
 
     for (var i = 0; i < days.length; i++) {
       final day = days[i];
-      final cx = colWidth * (i + 0.5);
+      final cx = plotLeft + colWidth * (i + 0.5);
       final isSelected = selectedIndex == i;
       final isEmpty = day.heightRatio == null;
 
-      // Subtle accent halo only when the user taps a jar to inspect it.
-      if (isSelected) {
+      final jarWidth = day.isToday ? todayJarWidth : pastJarWidth;
+      final halfW = jarWidth / 2;
+      final domeRadius = halfW;
+      // The jar wraps its plant: plant tip at the day's value on the Y axis,
+      // dome just above it. Empty days and 0-reclaimed days get a short jar.
+      final tipY = yFor(day.reclaimedMinutes ?? 0);
+      final minJarTop = baseTopY - (domeRadius * 2 + 14.0);
+      final fullJarTop = math.min(tipY - domeRadius * 0.85 - 4.0, minJarTop);
+      final fullJarHeight = baseTopY - fullJarTop;
+      final interiorHeight = plantBaseY - yFor(axisMaxMinutes);
+
+      // Coordinated staggered entrance: glass cloche, pedestal, halo, and plant
+      // all rise together left-to-right (Today last) from the shelf upward.
+      final rawLocal = ScreenTimeWeekChartState._jarRawLocal(
+        i,
+        progress,
+        count: days.length,
+      );
+      final growT = ScreenTimeWeekChartState.jarProgressAt(
+        i,
+        progress,
+        count: days.length,
+      );
+      if (growT <= 0.001) continue;
+
+      final baseT = HermesMotion.easeOut.transform(
+        (rawLocal / 0.28).clamp(0.0, 1.0),
+      );
+      final glassAlpha = (rawLocal / 0.18).clamp(0.0, 1.0);
+      final currentJarHeight = fullJarHeight * growT;
+      final currentJarTop = baseTopY - currentJarHeight;
+      final currentDomeRadius = math.min(domeRadius, currentJarHeight);
+
+      // Soft warm caramel halo behind Today's jar so it draws the eye calmly
+      // without feeling loud or boxy.
+      if (day.isToday) {
+        _drawTodayHalo(
+          canvas,
+          cx: cx,
+          halfW: halfW,
+          jarTop: currentJarTop,
+          baseBottomY: baseBottomY,
+          opacity: growT,
+        );
+      }
+
+      // Subtle selection ring only when the user taps a jar to inspect it.
+      if (isSelected && growT > 0.35) {
+        final selOpacity = ((growT - 0.35) / 0.65).clamp(0.0, 1.0);
         final glowRect = RRect.fromRectAndRadius(
           Rect.fromLTRB(
             cx - halfW - 4.0,
-            jarTop - 6.0,
+            currentJarTop - 5.5,
             cx + halfW + 4.0,
             baseBottomY + 2.5,
           ),
@@ -537,12 +597,14 @@ class _GlassJarGardenPainter extends CustomPainter {
         canvas.drawRRect(
           glowRect,
           Paint()
-            ..color = tokens.sand.withValues(alpha: isDark ? 0.14 : 0.26),
+            ..color = tokens.sand.withValues(
+              alpha: (isDark ? 0.14 : 0.24) * selOpacity,
+            ),
         );
         canvas.drawRRect(
           glowRect,
           Paint()
-            ..color = todayAccent.withValues(alpha: 0.60)
+            ..color = todayAccent.withValues(alpha: 0.62 * selOpacity)
             ..style = PaintingStyle.stroke
             ..strokeWidth = 1.4,
         );
@@ -551,7 +613,7 @@ class _GlassJarGardenPainter extends CustomPainter {
       final glassPath = _buildClochePath(
         cx: cx,
         halfW: halfW,
-        jarTop: jarTop,
+        jarHeight: currentJarHeight,
         domeRadius: domeRadius,
         baseTopY: baseTopY,
       );
@@ -562,18 +624,12 @@ class _GlassJarGardenPainter extends CustomPainter {
         glassPath: glassPath,
         cx: cx,
         halfW: halfW,
-        jarTop: jarTop,
+        jarTop: currentJarTop,
         baseTopY: baseTopY,
         isToday: day.isToday,
         isEmpty: isEmpty,
+        opacity: glassAlpha,
       );
-
-      // Short stagger across the 7 jars inside the single 600 ms controller.
-      const staggerStep = 0.055;
-      final start = i * staggerStep;
-      final span = 1.0 - (days.length - 1) * staggerStep;
-      final rawLocal = ((progress - start) / span).clamp(0.0, 1.0);
-      final growT = HermesMotion.easeOut.transform(rawLocal);
 
       // Layer 2: Clipped interior soil mound, plant, and dotted level mark.
       final ratio = day.heightRatio;
@@ -585,7 +641,7 @@ class _GlassJarGardenPainter extends CustomPainter {
         canvas.drawOval(
           Rect.fromCenter(
             center: Offset(cx, baseTopY + 1.0),
-            width: jarWidth * 0.72,
+            width: jarWidth * 0.72 * (0.85 + 0.15 * baseT),
             height: 6.5,
           ),
           Paint()
@@ -594,68 +650,75 @@ class _GlassJarGardenPainter extends CustomPainter {
               tokens.successInk,
               0.45,
             )!
-                .withValues(alpha: isDark ? 0.36 : 0.22),
+                .withValues(
+                  alpha: (isDark
+                          ? (day.isToday ? 0.42 : 0.28)
+                          : (day.isToday ? 0.26 : 0.16)) *
+                      baseT,
+                ),
         );
 
         final leafColor = day.isToday ? todayLeaf : pastLeaf;
         final stemColor = day.isToday ? todayStem : pastStem;
         final veinColor = day.isToday
-            ? tokens.onSuccess.withValues(alpha: isDark ? 0.42 : 0.32)
-            : tokens.ink.withValues(alpha: isDark ? 0.24 : 0.18);
+            ? tokens.onSuccess.withValues(alpha: isDark ? 0.44 : 0.34)
+            : tokens.ink.withValues(alpha: isDark ? 0.18 : 0.14);
 
-        if (growT > 0.001) {
-          if (ratio <= 0.0) {
-            _drawTinyBud(
+        if (ratio <= 0.0) {
+          _drawTinyBud(
+            canvas,
+            base: Offset(cx, plantBaseY),
+            growT: growT,
+            stemColor: stemColor,
+            budColor: day.isToday ? todayAccent : leafColor,
+          );
+        } else {
+          final targetHeight = math.max(interiorHeight * ratio, 12.0);
+          final currentTipY = plantBaseY - targetHeight * growT;
+
+          // Delicate dotted level line + glass rim ticks aligned to plant tip.
+          if (growT > 0.08) {
+            _drawLevelMark(
               canvas,
-              base: Offset(cx, plantBaseY),
-              growT: growT,
-              stemColor: stemColor,
-              budColor: day.isToday ? todayAccent : leafColor,
-            );
-          } else {
-            final targetHeight = math.max(interiorHeight * ratio, 12.0);
-            final currentTipY = plantBaseY - targetHeight * growT;
-
-            // Delicate dotted level line + glass rim ticks aligned to plant tip.
-            if (growT > 0.06) {
-              _drawLevelMark(
-                canvas,
-                cx: cx,
-                halfW: halfW,
-                levelY: currentTipY,
-                opacity: ((growT - 0.06) / 0.30).clamp(0.0, 1.0),
-                isToday: day.isToday,
-                todayAccent: todayAccent,
-              );
-            }
-
-            _drawPlant(
-              canvas,
-              base: Offset(cx, plantBaseY),
-              targetHeight: targetHeight,
-              maxHalfSpan: halfW - 3.2,
-              growT: growT,
-              swaySign: i.isEven ? 1.0 : -1.0,
+              cx: cx,
+              halfW: halfW,
+              levelY: currentTipY,
+              opacity: ((growT - 0.08) / 0.28).clamp(0.0, 1.0),
               isToday: day.isToday,
-              stemColor: stemColor,
-              leafColor: leafColor,
-              veinColor: veinColor,
-              crownColor: todayAccent,
+              todayAccent: todayAccent,
             );
           }
+
+          _drawPlant(
+            canvas,
+            base: Offset(cx, plantBaseY),
+            targetHeight: targetHeight,
+            maxHalfSpan: halfW - 3.2,
+            growT: growT,
+            swaySign: i.isEven ? 1.0 : -1.0,
+            isToday: day.isToday,
+            stemColor: stemColor,
+            leafColor: leafColor,
+            veinColor: veinColor,
+            crownColor: todayAccent,
+          );
         }
         canvas.restore();
       }
 
-      // Layer 3: Front glass specular reflections, dome finial, and fine contour.
+      // Layer 3: Front glass specular reflections, dome finial, and contour.
       _drawGlassFront(
         canvas,
         glassPath: glassPath,
         cx: cx,
         halfW: halfW,
-        jarTop: jarTop,
-        domeRadius: domeRadius,
+        jarTop: currentJarTop,
+        jarHeight: currentJarHeight,
+        domeRadius: currentDomeRadius,
+        fullDomeRadius: domeRadius,
         baseTopY: baseTopY,
+        growT: growT,
+        opacity: glassAlpha,
         isToday: day.isToday,
         isEmpty: isEmpty,
         todayAccent: todayAccent,
@@ -666,31 +729,170 @@ class _GlassJarGardenPainter extends CustomPainter {
         _drawEmptyDottedBase(
           canvas,
           cx: cx,
-          halfW: halfW,
+          halfW: halfW * (0.90 + 0.10 * baseT),
           topY: baseTopY,
           bottomY: baseBottomY,
+          opacity: baseT,
         );
       } else {
         _drawWoodenBase(
           canvas,
           cx: cx,
-          halfW: halfW,
+          halfW: halfW * (0.90 + 0.10 * baseT),
           topY: baseTopY,
           bottomY: baseBottomY,
           isToday: day.isToday,
           todayAccent: todayAccent,
+          opacity: baseT,
         );
       }
     }
   }
 
-  Path _buildClochePath({
+  /// Y axis on the left: hour labels and faint dashed grid lines behind the
+  /// jars, so the jars read as a chart with a scale.
+  void _drawAxis(
+    Canvas canvas, {
+    required Size size,
+    required double plotLeft,
+    required double Function(int minutes) yFor,
+  }) {
+    final hours = axisMaxMinutes ~/ 60;
+    final gridPaint = Paint()
+      ..color = tokens.mutedInk.withValues(alpha: isDark ? 0.22 : 0.20)
+      ..strokeWidth = 1.0;
+    for (var h = 0; h <= hours; h++) {
+      final y = yFor(h * 60);
+      // Dashed grid line across the plot.
+      var x = plotLeft;
+      while (x < size.width) {
+        canvas.drawLine(
+          Offset(x, y),
+          Offset(math.min(x + 4, size.width), y),
+          gridPaint,
+        );
+        x += 8;
+      }
+      final label = TextPainter(
+        text: TextSpan(text: h == 0 ? '0' : '${h}h', style: axisLabelStyle),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      label.paint(
+        canvas,
+        Offset(plotLeft - 8 - label.width, y - label.height / 2),
+      );
+    }
+    // Solid Y axis line.
+    canvas.drawLine(
+      Offset(plotLeft - 2, yFor(axisMaxMinutes) - 6),
+      Offset(plotLeft - 2, yFor(0)),
+      Paint()
+        ..color = tokens.mutedInk.withValues(alpha: isDark ? 0.40 : 0.36)
+        ..strokeWidth = 1.2,
+    );
+  }
+
+  void _drawShelf(
+    Canvas canvas, {
+    required Size size,
+    required double baseBottomY,
+  }) {
+    // Soft tapered warm shelf surface beneath the pedestals (no hard box).
+    final shelfRect = Rect.fromLTRB(0, baseBottomY - 2.5, size.width, size.height);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(shelfRect, const Radius.circular(8)),
+      Paint()
+        ..shader = LinearGradient(
+          stops: const [0.0, 0.08, 0.92, 1.0],
+          colors: [
+            tokens.sand.withValues(alpha: 0.0),
+            tokens.sand.withValues(alpha: isDark ? 0.12 : 0.34),
+            tokens.sand.withValues(alpha: isDark ? 0.12 : 0.34),
+            tokens.sand.withValues(alpha: 0.0),
+          ],
+        ).createShader(shelfRect),
+    );
+
+    // Subtle tapered shelf edge line right where the wooden bases rest.
+    final lineRect = Rect.fromLTRB(0, baseBottomY - 0.5, size.width, baseBottomY + 1.0);
+    canvas.drawLine(
+      Offset(2, baseBottomY + 0.2),
+      Offset(size.width - 2, baseBottomY + 0.2),
+      Paint()
+        ..shader = LinearGradient(
+          stops: const [0.0, 0.08, 0.92, 1.0],
+          colors: [
+            tokens.outline.withValues(alpha: 0.0),
+            (isDark ? tokens.sand : tokens.accent).withValues(
+              alpha: isDark ? 0.32 : 0.36,
+            ),
+            (isDark ? tokens.sand : tokens.accent).withValues(
+              alpha: isDark ? 0.32 : 0.36,
+            ),
+            tokens.outline.withValues(alpha: 0.0),
+          ],
+        ).createShader(lineRect)
+        ..strokeWidth = 1.2
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  void _drawTodayHalo(
+    Canvas canvas, {
     required double cx,
     required double halfW,
     required double jarTop,
+    required double baseBottomY,
+    required double opacity,
+  }) {
+    final haloRect = Rect.fromLTRB(
+      cx - halfW - 7.0,
+      jarTop - 9.0,
+      cx + halfW + 7.0,
+      baseBottomY + 3.0,
+    );
+    if (haloRect.height <= 4) return;
+
+    canvas.drawOval(
+      haloRect,
+      Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(0, 0.08),
+          radius: 0.54,
+          stops: const [0.0, 0.52, 1.0],
+          colors: [
+            tokens.accent.withValues(alpha: (isDark ? 0.28 : 0.24) * opacity),
+            tokens.accent.withValues(alpha: (isDark ? 0.11 : 0.09) * opacity),
+            tokens.accent.withValues(alpha: 0.0),
+          ],
+        ).createShader(haloRect),
+    );
+  }
+
+  Path _buildClochePath({
+    required double cx,
+    required double halfW,
+    required double jarHeight,
     required double domeRadius,
     required double baseTopY,
   }) {
+    // While the jar height is still below its semicircular dome radius, inflate
+    // an elliptical dome smoothly out of the base; once taller, keep a true
+    // semicircular dome atop straight cylindrical walls.
+    if (jarHeight <= domeRadius + 0.5) {
+      final domeRect = Rect.fromLTWH(
+        cx - halfW,
+        baseTopY - jarHeight,
+        halfW * 2,
+        jarHeight * 2,
+      );
+      return Path()
+        ..moveTo(cx - halfW, baseTopY)
+        ..arcTo(domeRect, math.pi, math.pi, false)
+        ..close();
+    }
+
+    final jarTop = baseTopY - jarHeight;
     final domeRect = Rect.fromLTWH(
       cx - halfW,
       jarTop,
@@ -714,53 +916,57 @@ class _GlassJarGardenPainter extends CustomPainter {
     required double baseTopY,
     required bool isToday,
     required bool isEmpty,
+    required double opacity,
   }) {
     final bounds = Rect.fromLTRB(cx - halfW, jarTop, cx + halfW, baseTopY);
+    if (bounds.height <= 0.5) return;
+
+    final sheen = isDark ? tokens.ink : tokens.surface;
     final List<Color> gradientColors;
     if (isDark) {
       if (isEmpty) {
         gradientColors = [
-          Colors.white.withValues(alpha: 0.05),
-          Colors.white.withValues(alpha: 0.015),
-          Colors.white.withValues(alpha: 0.02),
-          Colors.white.withValues(alpha: 0.045),
+          sheen.withValues(alpha: 0.07 * opacity),
+          sheen.withValues(alpha: 0.025 * opacity),
+          sheen.withValues(alpha: 0.025 * opacity),
+          sheen.withValues(alpha: 0.06 * opacity),
         ];
       } else if (isToday) {
         gradientColors = [
-          Colors.white.withValues(alpha: 0.22),
-          Colors.white.withValues(alpha: 0.11),
-          Colors.white.withValues(alpha: 0.05),
-          tokens.accent.withValues(alpha: 0.18),
+          sheen.withValues(alpha: 0.25 * opacity),
+          sheen.withValues(alpha: 0.13 * opacity),
+          sheen.withValues(alpha: 0.07 * opacity),
+          tokens.accent.withValues(alpha: 0.24 * opacity),
         ];
       } else {
         gradientColors = [
-          Colors.white.withValues(alpha: 0.11),
-          Colors.white.withValues(alpha: 0.045),
-          Colors.white.withValues(alpha: 0.025),
-          Colors.white.withValues(alpha: 0.085),
+          sheen.withValues(alpha: 0.12 * opacity),
+          sheen.withValues(alpha: 0.05 * opacity),
+          sheen.withValues(alpha: 0.03 * opacity),
+          sheen.withValues(alpha: 0.095 * opacity),
         ];
       }
     } else {
       if (isEmpty) {
         gradientColors = [
-          tokens.ink.withValues(alpha: 0.04),
-          Colors.white.withValues(alpha: 0.20),
-          Colors.white.withValues(alpha: 0.08),
-          tokens.ink.withValues(alpha: 0.04),
+          tokens.ink.withValues(alpha: 0.035 * opacity),
+          sheen.withValues(alpha: 0.28 * opacity),
+          sheen.withValues(alpha: 0.10 * opacity),
+          tokens.ink.withValues(alpha: 0.035 * opacity),
         ];
       } else if (isToday) {
         gradientColors = [
-          tokens.accent.withValues(alpha: 0.13),
-          Colors.white.withValues(alpha: 0.78),
-          Colors.white.withValues(alpha: 0.44),
-          tokens.accent.withValues(alpha: 0.11),
+          tokens.accent.withValues(alpha: 0.16 * opacity),
+          sheen.withValues(alpha: 0.88 * opacity),
+          sheen.withValues(alpha: 0.56 * opacity),
+          tokens.accent.withValues(alpha: 0.14 * opacity),
         ];
       } else {
         gradientColors = [
-          tokens.ink.withValues(alpha: 0.095),
-          Colors.white.withValues(alpha: 0.45),
-          Colors.white.withValues(alpha: 0.16),
-          tokens.ink.withValues(alpha: 0.085),
+          tokens.ink.withValues(alpha: 0.075 * opacity),
+          sheen.withValues(alpha: 0.44 * opacity),
+          sheen.withValues(alpha: 0.18 * opacity),
+          tokens.ink.withValues(alpha: 0.065 * opacity),
         ];
       }
     }
@@ -783,92 +989,116 @@ class _GlassJarGardenPainter extends CustomPainter {
     required double cx,
     required double halfW,
     required double jarTop,
+    required double jarHeight,
     required double domeRadius,
+    required double fullDomeRadius,
     required double baseTopY,
+    required double growT,
+    required double opacity,
     required bool isToday,
     required bool isEmpty,
     required Color todayAccent,
   }) {
     final jarWidth = halfW * 2;
+    final sheen = isDark ? tokens.ink : tokens.surface;
 
     // Subtle vertical specular reflection on the left curve of the cylinder.
-    final highlightAlpha = isEmpty
-        ? (isDark ? 0.10 : 0.36)
-        : isToday
-            ? (isDark ? 0.34 : 0.88)
-            : (isDark ? 0.19 : 0.68);
+    final highlightAlpha = (isEmpty
+            ? (isDark ? 0.12 : 0.34)
+            : isToday
+                ? (isDark ? 0.40 : 0.94)
+                : (isDark ? 0.18 : 0.56)) *
+        opacity;
     final highlightX = cx - halfW + jarWidth * 0.21;
-    canvas.drawLine(
-      Offset(highlightX, jarTop + domeRadius + 2.5),
-      Offset(highlightX, baseTopY - 7.5),
-      Paint()
-        ..color = Colors.white.withValues(alpha: highlightAlpha)
-        ..strokeWidth = (jarWidth * 0.075).clamp(2.0, 3.0)
-        ..strokeCap = StrokeCap.round,
-    );
+    final cylinderTop = jarTop + fullDomeRadius + 2.5;
+    final cylinderBottom = baseTopY - 7.5;
+    if (cylinderBottom > cylinderTop + 3.0) {
+      canvas.drawLine(
+        Offset(highlightX, cylinderTop),
+        Offset(highlightX, cylinderBottom),
+        Paint()
+          ..color = sheen.withValues(alpha: highlightAlpha)
+          ..strokeWidth = (jarWidth * 0.075).clamp(1.8, 3.0)
+          ..strokeCap = StrokeCap.round,
+      );
+    }
 
     // Curved specular glint kissing the upper-left glass dome.
-    final domeHighlightRect = Rect.fromLTWH(
-      cx - halfW + jarWidth * 0.16,
-      jarTop + jarWidth * 0.15,
-      jarWidth * 0.68,
-      domeRadius * 2 - jarWidth * 0.30,
-    );
-    canvas.drawArc(
-      domeHighlightRect,
-      -math.pi * 0.84,
-      math.pi * 0.26,
-      false,
-      Paint()
-        ..color = Colors.white.withValues(alpha: highlightAlpha * 0.88)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = (jarWidth * 0.055).clamp(1.5, 2.2)
-        ..strokeCap = StrokeCap.round,
-    );
+    if (domeRadius > 6.0) {
+      final insetX = jarWidth * 0.16;
+      final insetY = math.min(jarWidth * 0.15, domeRadius * 0.35);
+      final domeHighlightRect = Rect.fromLTWH(
+        cx - halfW + insetX,
+        jarTop + insetY,
+        jarWidth - insetX * 2,
+        math.max(2.0, domeRadius * 2 - insetY * 2),
+      );
+      canvas.drawArc(
+        domeHighlightRect,
+        -math.pi * 0.84,
+        math.pi * 0.26,
+        false,
+        Paint()
+          ..color = sheen.withValues(alpha: highlightAlpha * 0.88)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = (jarWidth * 0.055).clamp(1.4, 2.2)
+          ..strokeCap = StrokeCap.round,
+      );
+    }
 
     // Whisper-thin right rim highlight for cylindrical depth.
-    canvas.drawLine(
-      Offset(cx + halfW - 3.0, jarTop + domeRadius + 6),
-      Offset(cx + halfW - 3.0, baseTopY - 9),
-      Paint()
-        ..color = Colors.white.withValues(alpha: highlightAlpha * 0.34)
-        ..strokeWidth = 1.0
-        ..strokeCap = StrokeCap.round,
-    );
+    final rightTop = jarTop + fullDomeRadius + 6.0;
+    final rightBottom = baseTopY - 9.0;
+    if (rightBottom > rightTop + 3.0) {
+      canvas.drawLine(
+        Offset(cx + halfW - 3.0, rightTop),
+        Offset(cx + halfW - 3.0, rightBottom),
+        Paint()
+          ..color = sheen.withValues(alpha: highlightAlpha * 0.34)
+          ..strokeWidth = 1.0
+          ..strokeCap = StrokeCap.round,
+      );
+    }
 
-    // Fine glass contour around dome and cylinder walls.
+    // Glass contour: thicker warm Caramel on Today, delicate muted contour on
+    // the 6 past jars so both light (Crem) and dark (Petrol) stay legible.
     final strokeColor = isEmpty
-        ? tokens.mutedInk.withValues(alpha: isDark ? 0.30 : 0.28)
+        ? tokens.mutedInk.withValues(alpha: (isDark ? 0.34 : 0.26) * opacity)
         : isToday
-            ? Color.lerp(todayAccent, tokens.ink, isDark ? 0.18 : 0.32)!
-                .withValues(alpha: isDark ? 0.68 : 0.58)
-            : tokens.ink.withValues(alpha: isDark ? 0.30 : 0.24);
+            ? todayAccent.withValues(alpha: (isDark ? 0.90 : 0.88) * opacity)
+            : tokens.ink.withValues(alpha: (isDark ? 0.28 : 0.21) * opacity);
     final outlinePaint = Paint()
       ..color = strokeColor
       ..style = PaintingStyle.stroke
-      ..strokeWidth = isToday ? 1.45 : 1.1;
+      ..strokeWidth = isToday ? 2.1 : 1.05;
     canvas.drawPath(glassPath, outlinePaint);
 
-    // Delicate rounded glass knob/finial perched atop the dome.
-    final knobRect = Rect.fromCenter(
-      center: Offset(cx, jarTop - 1.8),
-      width: (jarWidth * 0.20).clamp(5.4, 7.6),
-      height: 4.0,
-    );
-    canvas.drawOval(
-      knobRect,
-      Paint()
-        ..color = Colors.white.withValues(
-          alpha: isDark ? (isToday ? 0.22 : 0.12) : (isToday ? 0.66 : 0.45),
-        ),
-    );
-    canvas.drawOval(
-      knobRect,
-      Paint()
-        ..color = strokeColor.withValues(alpha: strokeColor.a * 0.85)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.0,
-    );
+    // Delicate rounded glass knob/finial perched atop the rising dome.
+    final knobT = ((growT - 0.12) / 0.30).clamp(0.0, 1.0);
+    if (knobT > 0.01 && jarHeight > 6.0) {
+      final knobRect = Rect.fromCenter(
+        center: Offset(cx, jarTop - 1.8),
+        width: (jarWidth * 0.20).clamp(5.2, 8.0) * (0.65 + 0.35 * knobT),
+        height: 4.0 * (0.65 + 0.35 * knobT),
+      );
+      canvas.drawOval(
+        knobRect,
+        Paint()
+          ..color = sheen.withValues(
+            alpha: (isDark
+                    ? (isToday ? 0.28 : 0.13)
+                    : (isToday ? 0.78 : 0.44)) *
+                knobT,
+          ),
+      );
+      canvas.drawOval(
+        knobRect,
+        Paint()
+          ..color = strokeColor.withValues(alpha: strokeColor.a * 0.90 * knobT)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = isToday ? 1.35 : 0.95,
+      );
+    }
   }
 
   void _drawLevelMark(
@@ -924,27 +1154,36 @@ class _GlassJarGardenPainter extends CustomPainter {
     required double bottomY,
     required bool isToday,
     required Color todayAccent,
+    required double opacity,
   }) {
     final collarHalf = halfW + 1.4;
     final plinthHalf = halfW + 3.0;
     final collarBottom = topY + 3.8;
+    final sheen = isDark ? tokens.ink : tokens.surface;
 
     final bodyColor = isToday
-        ? tokens.accent.withValues(alpha: isDark ? 0.94 : 0.96)
-        : Color.lerp(tokens.sand, tokens.accent, isDark ? 0.28 : 0.22)!
-            .withValues(alpha: isDark ? 0.64 : 0.92);
+        ? tokens.accent.withValues(alpha: (isDark ? 0.96 : 0.98) * opacity)
+        : Color.lerp(tokens.sand, tokens.accent, isDark ? 0.24 : 0.20)!
+            .withValues(alpha: (isDark ? 0.50 : 0.78) * opacity);
     final collarColor = isToday
-        ? todayAccent
-        : Color.lerp(tokens.sand, tokens.accent, isDark ? 0.42 : 0.45)!;
+        ? todayAccent.withValues(alpha: opacity)
+        : Color.lerp(tokens.sand, tokens.accent, isDark ? 0.38 : 0.40)!
+            .withValues(alpha: (isDark ? 0.66 : 0.84) * opacity);
 
     // Grounded contact shadow beneath the wooden pedestal.
     canvas.drawOval(
       Rect.fromCenter(
-        center: Offset(cx, bottomY + 0.5),
+        center: Offset(cx, bottomY + 0.6),
         width: plinthHalf * 1.85,
         height: 3.4,
       ),
-      Paint()..color = tokens.ink.withValues(alpha: isDark ? 0.35 : 0.14),
+      Paint()
+        ..color = tokens.ink.withValues(
+          alpha: (isDark
+                  ? (isToday ? 0.42 : 0.26)
+                  : (isToday ? 0.18 : 0.11)) *
+              opacity,
+        ),
     );
 
     // Lower rounded wooden plinth.
@@ -974,7 +1213,7 @@ class _GlassJarGardenPainter extends CustomPainter {
       Offset(cx - plinthHalf + 4.0, collarBottom + 2.2),
       Offset(cx - plinthHalf * 0.10, collarBottom + 2.2),
       Paint()
-        ..color = Colors.white.withValues(alpha: isToday ? 0.28 : 0.22)
+        ..color = sheen.withValues(alpha: (isToday ? 0.30 : 0.18) * opacity)
         ..strokeWidth = 1.1
         ..strokeCap = StrokeCap.round,
     );
@@ -986,10 +1225,13 @@ class _GlassJarGardenPainter extends CustomPainter {
     required double halfW,
     required double topY,
     required double bottomY,
+    required double opacity,
   }) {
     final plinthHalf = halfW + 2.5;
     final strokePaint = Paint()
-      ..color = tokens.mutedInk.withValues(alpha: isDark ? 0.52 : 0.46)
+      ..color = tokens.mutedInk.withValues(
+        alpha: (isDark ? 0.50 : 0.42) * opacity,
+      )
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.25
       ..strokeCap = StrokeCap.round;
@@ -1041,7 +1283,7 @@ class _GlassJarGardenPainter extends CustomPainter {
       length: 6.2 * scale,
       width: 3.4 * scale,
       angle: -math.pi * 0.72,
-      fillColor: budColor.withValues(alpha: budT),
+      fillColor: budColor.withValues(alpha: budColor.a * budT),
       veinColor: Colors.transparent,
     );
     _drawBotanicalLeaf(
@@ -1050,13 +1292,13 @@ class _GlassJarGardenPainter extends CustomPainter {
       length: 6.2 * scale,
       width: 3.4 * scale,
       angle: -math.pi * 0.28,
-      fillColor: budColor.withValues(alpha: budT),
+      fillColor: budColor.withValues(alpha: budColor.a * budT),
       veinColor: Colors.transparent,
     );
     canvas.drawCircle(
       Offset(tip.dx, tip.dy - 1.0 * scale),
       2.1 * scale,
-      Paint()..color = budColor.withValues(alpha: budT),
+      Paint()..color = budColor.withValues(alpha: budColor.a * budT),
     );
   }
 
@@ -1145,8 +1387,8 @@ class _GlassJarGardenPainter extends CustomPainter {
         length: leafLen * scale,
         width: leafWid * scale,
         angle: -math.pi * 0.76 - spread,
-        fillColor: leafColor.withValues(alpha: leafT),
-        veinColor: veinColor.withValues(alpha: leafT),
+        fillColor: leafColor.withValues(alpha: leafColor.a * leafT),
+        veinColor: veinColor.withValues(alpha: veinColor.a * leafT),
       );
       _drawBotanicalLeaf(
         canvas,
@@ -1154,8 +1396,8 @@ class _GlassJarGardenPainter extends CustomPainter {
         length: leafLen * scale,
         width: leafWid * scale,
         angle: -math.pi * 0.24 + spread,
-        fillColor: leafColor.withValues(alpha: leafT),
-        veinColor: veinColor.withValues(alpha: leafT),
+        fillColor: leafColor.withValues(alpha: leafColor.a * leafT),
+        veinColor: veinColor.withValues(alpha: veinColor.a * leafT),
       );
     }
 
@@ -1165,6 +1407,8 @@ class _GlassJarGardenPainter extends CustomPainter {
       final tipScale = 0.40 + 0.60 * HermesMotion.easeOut.transform(tipT);
       final tip = metric.getTangentForOffset(metric.length * growT)?.position ??
           p3;
+      final crownFill = isToday ? crownColor : leafColor;
+      final blossomHighlight = isDark ? tokens.ink : tokens.surface;
 
       _drawBotanicalLeaf(
         canvas,
@@ -1172,8 +1416,8 @@ class _GlassJarGardenPainter extends CustomPainter {
         length: crownLen * tipScale,
         width: crownLen * 0.56 * tipScale,
         angle: -math.pi * 0.5 + swaySign * 0.06,
-        fillColor: (isToday ? crownColor : leafColor).withValues(alpha: tipT),
-        veinColor: veinColor.withValues(alpha: tipT),
+        fillColor: crownFill.withValues(alpha: crownFill.a * tipT),
+        veinColor: veinColor.withValues(alpha: veinColor.a * tipT),
       );
 
       // Warm caramel blossom highlight on today's plant inside its bell jar.
@@ -1181,7 +1425,7 @@ class _GlassJarGardenPainter extends CustomPainter {
         canvas.drawCircle(
           Offset(tip.dx + swaySign * 0.6, tip.dy - crownLen * 0.45 * tipScale),
           2.0 * tipScale,
-          Paint()..color = tokens.surface.withValues(alpha: 0.78 * tipT),
+          Paint()..color = blossomHighlight.withValues(alpha: 0.80 * tipT),
         );
       }
     }
@@ -1257,6 +1501,7 @@ class _GlassJarGardenPainter extends CustomPainter {
       old.selectedIndex != selectedIndex ||
       old.isDark != isDark ||
       old.tokens != tokens ||
+      old.axisMaxMinutes != axisMaxMinutes ||
       old.days.length != days.length ||
       _daysChanged(old.days, days);
 
