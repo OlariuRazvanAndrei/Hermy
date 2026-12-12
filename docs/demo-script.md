@@ -117,9 +117,12 @@ Datele de mai jos sunt cele exacte din `app/lib/services/demo_data.dart` și din
         ```powershell
         Invoke-RestMethod https://hermes-api-ijen.onrender.com/health
         ```
-     2. **Resetează și încarcă datele demo** pe user-ul `hermes-demo`:
+     2. **Verifică AI-ul, resetează și încarcă datele demo** pe user-ul `hermes-demo` (detalii: `scripts/README.md`):
         ```powershell
+        python scripts/smoke_test.py --base-url https://hermes-api-ijen.onrender.com --check-ai
+        # Supabase → SQL Editor: SQL-ul de reset din scripts/README.md (screen time + chat vechi)
         python scripts/seed_demo.py --reset
+        python scripts/smoke_test.py --base-url https://hermes-api-ijen.onrender.com --demo
         ```
         Verifică în rezumatul afișat: `Mascotă: happy`, `Timp recâștigat: 2h`, `Timp investit azi: 1h`, `Sală: 62%`, `Citit: 40% (nebifat azi)`, `Max 60 min Instagram: 70% (42/60 min)`.
      3. **Rulează aplicația în mod debug** spre backend (în debug rămân active și cele două scurtături long press, `kHiddenToolsEnabled == true`):
@@ -137,7 +140,7 @@ Datele de mai jos sunt cele exacte din `app/lib/services/demo_data.dart` și din
 
 3. **Reset final cu 2 minute înainte să urci pe scenă:**
    - În mod `DEMO=true` cu laptop atașat: apasă **`Shift+R`** (Hot restart) în terminalul `flutter run`.
-   - Cu backend live: rulează încă o dată `python scripts/seed_demo.py --reset` și dă un ping la `/health` cu 2–3 minute înainte.
+   - Cu backend live: SQL-ul de reset, `python scripts/seed_demo.py --reset`, apoi `python scripts/smoke_test.py --base-url https://hermes-api-ijen.onrender.com --demo` (trebuie să scrie `All good.`; ține și Render treaz).
    - Verifică pe **Acasă**: Hermi e `happy`, `Timp recâștigat: 2h`, `Timp investit în tine: 1h`, `Screen time azi: 3h`, `Citit` e nebifat (`40%`).
 
 ---

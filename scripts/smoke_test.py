@@ -13,6 +13,12 @@ Steps:
    and reads it back. The team's data is never modified or deleted.
    If there is no row yet, it writes nothing unless --allow-test-row is given, which adds
    a 0-minute row for today under the app "hermes.smoke_test".
+
+Before the demo (see docs/demo-script.md, "Checklist backend"):
+--check-ai  sends one chat message and fails if the mascot answered with the fallback text, i.e. the
+            AI key or model is broken. It saves that message in the chat history, so run it BEFORE
+            the reset SQL, never after the final seed.
+--demo      checks that GET /stats shows exactly the numbers from the demo script (after seed_demo.py).
 """
 
 import argparse
@@ -26,6 +32,24 @@ FAKE_TOKEN = "smoke-test-not-a-real-token"
 TEST_APP = "hermes.smoke_test"
 WAKE_UP_TIMEOUT_SECONDS = 90
 REQUEST_TIMEOUT_SECONDS = 20
+CHAT_TIMEOUT_SECONDS = 60  # same as the app: the AI may call tools 2-3 times
+AI_CHECK_MESSAGE = "Salut! Cum stau azi?"
+# Must match AI_DOWN_REPLY in backend/services/chat.py.
+AI_DOWN_REPLY = "Am o mică pană de inspirație. Până îmi revin, bifează din Goluri și lasă telefonul jos!"
+
+# The numbers docs/demo-script.md promises after `seed_demo.py --reset`.
+EXPECTED_DEMO_STATS = {
+    "mascot_state": "happy",
+    "screen_time_today_minutes": 180,
+    "baseline_minutes": 300,
+    "reclaimed_minutes": 120,
+    "invested_minutes": 60,
+}
+EXPECTED_DEMO_GOALS = {
+    "Sală": {"percent": 62, "done_today": True},
+    "Citit": {"percent": 40, "done_today": False},
+    "Max 60 min Instagram": {"percent": 70, "today_minutes": 42, "limit_minutes": 60},
+}
 
 
 def call(base_url: str, method: str, path: str, body: object = None, token: str | None = None,
@@ -95,6 +119,42 @@ def check_round_trip(base_url: str, allow_test_row: bool) -> None:
     print(f"   OK: {row['app']} on {row['date']}, {row['minutes']} min")
 
 
+def check_ai(base_url: str) -> None:
+    print("4. AI: one chat message (can take up to 60 s)...")
+    status, reply = call(base_url, "POST", "/chat", body={"text": AI_CHECK_MESSAGE}, timeout=CHAT_TIMEOUT_SECONDS)
+    if status != 200:
+        fail(f"POST /chat answered {status}: {reply}")
+    _, stats = call(base_url, "GET", "/stats")
+    # Without a working AI the backend answers 200 anyway, with one of these fixed texts.
+    if reply["reply"] in (AI_DOWN_REPLY, (stats or {}).get("mascot_message")):
+        fail("the mascot answered WITHOUT the AI (fixed text). Check AI_API_KEY / AI_PROVIDER / AI_MODEL "
+             "on Render and the error in Render -> Logs.")
+    print(f"   OK: [{reply['mascot_state']}] {reply['reply']}")
+
+
+def check_demo_numbers(base_url: str) -> None:
+    print("5. Demo numbers in GET /stats...")
+    status, stats = call(base_url, "GET", "/stats")
+    if status != 200:
+        fail(f"GET /stats answered {status}: {stats}")
+    differences = [
+        f"{field}: expected {expected}, got {stats.get(field)}"
+        for field, expected in EXPECTED_DEMO_STATS.items()
+        if stats.get(field) != expected
+    ]
+    goals = {goal["title"]: goal for goal in stats["goals"]}
+    if set(goals) != set(EXPECTED_DEMO_GOALS):
+        differences.append(f"goals: expected {sorted(EXPECTED_DEMO_GOALS)}, got {sorted(goals)}")
+    for title, expected_fields in EXPECTED_DEMO_GOALS.items():
+        for field, expected in expected_fields.items():
+            if title in goals and goals[title].get(field) != expected:
+                differences.append(f"{title} {field}: expected {expected}, got {goals[title].get(field)}")
+    if differences:
+        fail("the data is not the demo data. Run the reset SQL from scripts/README.md, then "
+             "`python scripts/seed_demo.py --reset`.\n   - " + "\n   - ".join(differences))
+    print("   OK: happy, 2h reclaimed (5h -> 3h), 1h invested, Sală 62%, Citit 40% open, Instagram 42/60")
+
+
 def fail(message: str) -> None:
     print(f"   FAIL: {message}")
     sys.exit(1)
@@ -105,13 +165,22 @@ def main() -> None:
     parser.add_argument("--base-url", required=True, help="e.g. https://hermes-api-ijen.onrender.com")
     parser.add_argument("--allow-test-row", action="store_true",
                         help=f"if there is no screen time yet, add a 0-minute row for '{TEST_APP}' today")
+    parser.add_argument("--check-ai", action="store_true",
+                        help="send one chat message and fail if the AI is not answering (writes chat history)")
+    parser.add_argument("--demo", action="store_true", help="check the demo-script numbers in GET /stats")
     args = parser.parse_args()
     base_url = args.base_url.rstrip("/")
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # Romanian text on the Windows console
 
     check_health(base_url)
     check_database_mode(base_url)
     check_round_trip(base_url, args.allow_test_row)
-    print("All good: screen time is saved in Supabase. Double-check in Supabase -> Table Editor -> screen_time.")
+    if args.check_ai:
+        check_ai(base_url)
+    if args.demo:
+        check_demo_numbers(base_url)
+    print("All good.")
 
 
 if __name__ == "__main__":
