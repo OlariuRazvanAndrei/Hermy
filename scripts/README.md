@@ -34,14 +34,28 @@ python scripts/seed_demo.py --base-url http://localhost:8000 --reset
 
 ## `smoke_test.py`
 
-Verifică un backend pornit (#11): `/health`, dacă folosește **Supabase sau baza în memorie** (un token fals primește 401 doar de la Supabase) și că `POST /screen-time` se citește înapoi. Retrimite un rând existent neschimbat (upsert): nu șterge și nu modifică date. Doar biblioteca standard.
+Verifică un backend pornit: `/health`, dacă folosește **Supabase sau baza în memorie** (un token fals primește 401 doar de la Supabase) și că `POST /screen-time` se citește înapoi (retrimite un rând existent neschimbat). Doar biblioteca standard.
 
 ```bash
-python scripts/smoke_test.py --base-url https://hermes-api-ijen.onrender.com
+python scripts/smoke_test.py --base-url https://hermes-api-ijen.onrender.com              # Supabase (#11)
+python scripts/smoke_test.py --base-url https://hermes-api-ijen.onrender.com --check-ai   # AI-ul răspunde?
+python scripts/smoke_test.py --base-url https://hermes-api-ijen.onrender.com --demo       # cifrele din demo
 ```
 - `IN-MEMORY` → lipsesc `SUPABASE_URL` / `SUPABASE_KEY` în Render → Environment.
 - 500 la POST → tabelul `screen_time` nu e ca în `backend/supabase/schema.sql`.
 - Tabel gol → nu scrie nimic; cu `--allow-test-row` adaugă un rând de 0 minute azi pentru `hermes.smoke_test`.
+- `--check-ai` trimite un mesaj în chat și pică dacă mascota a răspuns cu textul fix (cheie AI greșită, model, cotă). **Scrie în istoricul chat-ului**: rulează-l înainte de SQL-ul de reset, nu după seed.
+- `--demo` compară `GET /stats` cu cifrele din `docs/demo-script.md` (happy, 2h recâștigate, 1h investită, Sală 62%, Citit 40% nebifat, Instagram 42/60) și listează fiecare diferență.
+
+### Reset complet înainte de demo (Supabase → SQL Editor)
+`seed_demo.py --reset` șterge doar golurile. Rândurile de screen time din zilele vechi rămân și mută baseline-ul (o zi în plus → 5h 2m în loc de 5h), iar istoricul chat-ului rămâne memoria AI-ului (repetițiile de check-in). **Anunță echipa înainte**, apoi:
+```sql
+-- Only the Render demo user (DEMO_USER_ID=hermes-demo); Alex's local tests use demo-user.
+delete from goals         where user_id = 'hermes-demo';  -- check-ins go too (on delete cascade)
+delete from screen_time   where user_id = 'hermes-demo';
+delete from chat_messages where user_id = 'hermes-demo';
+```
+Apoi `python scripts/seed_demo.py` și `python scripts/smoke_test.py --base-url https://hermes-api-ijen.onrender.com --demo`.
 
 ## `build_release.ps1`
 
