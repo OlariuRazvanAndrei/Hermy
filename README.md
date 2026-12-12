@@ -16,11 +16,11 @@ Aplicația însăși e gândită să fie folosită puțin: fără feed-uri, făr
 ## Echipa
 | Nume | GitHub | Rol |
 |------|--------|-----|
-| Olariu Răzvan | [@OlariuRazvanAndrei](https://github.com/OlariuRazvanAndrei) | R5: setup, screen time, integrare, deploy, pitch |
-| Darius | [@DARIUSQS](https://github.com/DARIUSQS) | Frontend |
-| Vlad | [@VladCosteaSi](https://github.com/VladCosteaSi) | |
+| Darius | [@DARIUSQS](https://github.com/DARIUSQS) | R1: frontend, ecranele de goluri |
+| Vlad | [@VladCosteaSi](https://github.com/VladCosteaSi) | R2: chat, mascota, notificări |
 | Popescu Alexandru-Augustin | [@alexaugustinp](https://github.com/alexaugustinp) | R3: backend (FastAPI + Supabase) |
 | Bogdan | [@Griamo](https://github.com/Griamo) | R4: AI + personalitatea mascotei |
+| Olariu Răzvan | [@OlariuRazvanAndrei](https://github.com/OlariuRazvanAndrei) | R5: setup, screen time, integrare, deploy, pitch |
 
 ## Stack
 | Parte | Tehnologie |
