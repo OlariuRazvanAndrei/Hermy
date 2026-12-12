@@ -3,6 +3,10 @@
 O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 `## AAAA-LL-ZZ – titlu (PR #, issue #)` → ce s-a schimbat → **De știut** pentru ceilalți.
 
+## 2026-12-12 – Roluri corectate în README (branch docs/team-roles)
+- Tabelul echipei din `README.md`: **Vlad = R1** (frontend, ecranele de goluri), **Darius = R2** (chat, mascota, notificări). Erau inversate.
+- **De știut:** issue-urile `[R1]` sunt ale lui Vlad, cele `[R2]` (#4, #5, #6, #7, #28) ale lui Darius.
+
 ## 2026-12-12 – Teste de UI pe ecrane și screenshot-uri golden (branch test/screens)
 - `app/test/screens/`: 9 teste widget (câte un fișier pentru Acasă, Goluri, Chat, Screen time + helper comun) în modul demo cu ceas fix (`2026-12-12 14:00` ora României), adaptate la noul UI cu mascotă desenată, chat redesenat și onboarding (`onboarding_done: true` în setup).
 - `app/test/screens/goldens_test.dart` + `app/test/goldens/*.png` + `docs/screenshots/{acasa,goluri,chat,screen-time}.png`: 4 golden tests (`412×915 dp` @2x, temă luminoasă) marcate cu tag-ul `golden` și sărite automat când `CI` este setat (diferențe de randare Windows vs Linux); încarcă `Roboto`, `MaterialIcons` și `BricolageGrotesque` fără dependențe noi.
