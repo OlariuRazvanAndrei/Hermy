@@ -3,6 +3,7 @@
 The fake plays a script: the tool calls it should make, then its final answer.
 """
 
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -11,6 +12,7 @@ from main import app
 from services.ai import AiError, get_ai
 from services.chat import split_state
 from services.dates import today_romania
+from services.mascot import MASCOT_NAME, chat_system_prompt
 
 TODAY = today_romania().isoformat()
 GYM = {"title": "Sala", "type": "activity", "minutes": 90, "target": 3, "unit": "sesiuni", "start_date": TODAY}
@@ -149,3 +151,10 @@ def test_goal_draft_errors_are_readable(client, use_ai):
 def test_split_state():
     assert split_state("[Excited]  Super!", "neutral") == ("Super!", "excited")
     assert split_state("Fără stare", "sad") == ("Fără stare", "sad")
+
+
+def test_the_ai_knows_hermi_by_the_same_name_as_the_app():
+    assert f"Ești {MASCOT_NAME}" in chat_system_prompt("azi")
+    config = Path(__file__).resolve().parents[2] / "app" / "lib" / "config.dart"
+    if config.exists():  # the backend can be deployed without app/
+        assert f"kMascotName = '{MASCOT_NAME}'" in config.read_text(encoding="utf-8")

@@ -47,7 +47,7 @@ services/
   chat.py           /chat: contextul pentru AI, uneltele (tool calling), istoricul; text liber → gol
   ai.py             apelul la Gemini sau Claude (HTTP simplu cu httpx)
   weekly.py         rezumatul săptămânal: timp recâștigat/investit pe 7 zile, cel mai bun și cel mai slab gol
-  mascot.py         ce i se spune AI-ului: personalitatea mascotei (ciornă) și regulile
+  mascot.py         ce i se spune AI-ului: personalitatea lui Hermi și regulile
   db.py             singurul fișier care vorbește cu baza: SupabaseDb sau MemoryDb
   auth.py           cine face cererea (token Supabase sau DEMO_USER_ID)
   dates.py          „azi” = ziua din România
@@ -84,7 +84,8 @@ Backend-ul este live la `https://hermes-api-ijen.onrender.com` (regiune **Frankf
   dacă lipsește, rămâne cea de la `/stats`.
 - Rezumatul săptămânal: cifrele (ultimele 7 zile, azi inclus) se calculează în `services/weekly.py` și intră în contextul AI-ului.
   Userul scrie „Rezumat săptămânal” în chat; fără AI răspunde `weekly_message()`.
-- Personalitatea e în `services/mascot.py` → `PERSONALITY` (ciornă, fără nume). Restul fișierului sunt regulile aplicației.
+- Personalitatea e în `services/mascot.py` → `PERSONALITY` (Hermi, hamsterul cu lăstar). `MASCOT_NAME` trebuie să fie același cu `kMascotName` din `app/lib/config.dart` (un test verifică).
+- Check-in-ul întreabă de o singură activitate pe mesaj, cu o întrebare care se termină cu „?”, ca butoanele „Da” / „Nu” din chat să aibă un singur sens.
 - Testare fără telefon: `/docs` → `POST /chat` → „Try it out”. Erorile AI-ului apar doar în logul serverului.
 - Supabase: rulează din nou `supabase/schema.sql` (are tabelul nou `chat_messages`; `create table if not exists` nu strică nimic).
 
