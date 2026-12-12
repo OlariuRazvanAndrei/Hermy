@@ -46,3 +46,15 @@ create table if not exists screen_time (
 alter table goals       enable row level security;
 alter table checkins    enable row level security;
 alter table screen_time enable row level security;
+
+-- The chat with the mascot (R4). The AI reads the last messages back as its memory.
+create table if not exists chat_messages (
+    id            bigint generated always as identity primary key,
+    user_id       text        not null,
+    from_user     boolean     not null,
+    text          text        not null,
+    mascot_state  text check (mascot_state in ('happy', 'sad', 'neutral', 'excited', 'sleepy')),
+    sent_at       timestamptz not null default now()
+);
+create index if not exists chat_messages_user_id_idx on chat_messages (user_id, id);
+alter table chat_messages enable row level security;

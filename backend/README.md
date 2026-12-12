@@ -40,10 +40,13 @@ PR-urile care ating `backend/` rulează `pytest` automat prin GitHub Actions (`.
 ```
 main.py             aplicația: include routerele, transformă erorile în 400/404
 models.py           modelele Pydantic = JSON-ul din docs/api-contract.md
-routers/            goals.py, checkins.py, stats.py, screen_time.py: doar HTTP → apel în services/
+routers/            goals.py, checkins.py, stats.py, screen_time.py, chat.py: doar HTTP → apel în services/
 services/
   goals.py, checkins.py, screen_time.py   regulile (validare, un check-in pe zi, upsert)
   stats.py          serii, procente, starea mascotei, timp recâștigat / investit
+  chat.py           /chat: contextul pentru AI, uneltele (tool calling), istoricul; text liber → gol
+  ai.py             apelul la Gemini sau Claude (HTTP simplu cu httpx)
+  mascot.py         ce i se spune AI-ului: personalitatea mascotei (ciornă) și regulile
   db.py             singurul fișier care vorbește cu baza: SupabaseDb sau MemoryDb
   auth.py           cine face cererea (token Supabase sau DEMO_USER_ID)
   dates.py          „azi” = ziua din România
@@ -69,10 +72,22 @@ Backend-ul este live la `https://hermes-api-ijen.onrender.com` (regiune **Frankf
 - **Planul free (cold start):** serviciul adoarme după ~15 minute de inactivitate; prima cerere după pauză durează **30–60 s**. Înainte de demo, trezește-l cu un apel la `/health`.
 - **Date în memorie:** cât timp `SUPABASE_URL` / `SUPABASE_KEY` lipsesc (sau sunt goale) din **Environment**, backend-ul folosește baza în memorie — **la fiecare redeploy, restart sau adormire datele se pierd**, până se pun cheile Supabase în Environment.
 
+## AI-ul (chat-ul cu mascota)
+- În `.env`: `AI_API_KEY`, `AI_PROVIDER` (`gemini` sau `claude`, implicit `gemini`), opțional `AI_MODEL`.
+- Fără `AI_API_KEY` totul merge, dar mascota răspunde cu textul de la `/stats` și `/chat/goal-draft` dă 400.
+- AI-ul nu scrie în bază: uneltele din `services/chat.py` (`create_goal`, `update_goal`, `delete_goal`, `save_checkin`)
+  apelează aceleași funcții ca `/goals` și `/checkin`. Erorile lor (ex: „Golul nu există.”) se întorc la AI ca text.
+- AI-ul primește în system prompt situația de azi (goluri cu id-uri, bifat/nebifat, screen time, top 5 aplicații)
+  și ultimele 20 de mesaje ca memorie. Starea mascotei o alege AI-ul (`[happy] ...` la începutul răspunsului);
+  dacă lipsește, rămâne cea de la `/stats`.
+- Personalitatea e în `services/mascot.py` → `PERSONALITY` (ciornă, fără nume). Restul fișierului sunt regulile aplicației.
+- Testare fără telefon: `/docs` → `POST /chat` → „Try it out”. Erorile AI-ului apar doar în logul serverului.
+- Supabase: rulează din nou `supabase/schema.sql` (are tabelul nou `chat_messages`; `create table if not exists` nu strică nimic).
+
 ## Ce lipsește
-- `/chat` și `services/ai.py` (R4). AI-ul apelează funcțiile din `services/goals.py` și `services/checkins.py`, nu baza direct.
-- `ai_reply` la check-in e un text fix (`checkin_reply` în `services/checkins.py`), până îl înlocuiește R4.
-- Istoricul chat-ului nu are tabel: de decis cu R4.
+- `ai_reply` la check-in e un text fix (`checkin_reply` în `services/checkins.py`). Un apel la AI aici ar încetini fiecare bifare.
+- Rezumatul săptămânal (#16).
+- Testat doar cu AI simulat: formatul cererilor e cel din documentația Gemini/Claude, dar nu a rulat încă cu o cheie reală.
 
 ## Capcane
 - Windows cu MSYS2 (`C:\msys64\...\python.exe`): `python` nu are pip și nu poate instala `pydantic`. Instalează Python 3.13 de pe python.org și folosește `py -3.13 -m venv .venv`.
