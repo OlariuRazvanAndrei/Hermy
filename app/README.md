@@ -1,22 +1,87 @@
-# App (Flutter)
+# App (Flutter, Android)
+
+Ghid pentru oricine lucrează în `app/`. Regulile generale sunt în `../AGENTS.md` și `AGENTS.md`.
 
 ## Setup (o singură dată)
-1. Instalează Flutter: https://docs.flutter.dev/get-started/install
-2. Rulează `flutter doctor` până nu mai sunt erori (Android toolchain inclus)
-3. Pe telefon: activează Developer options și USB debugging
+1. **Flutter 3.50.x** (verifică cu `flutter --version`). Cel mai simplu: extensia Flutter din VS Code → „Download SDK”.
+2. **Android Studio** (pentru Android SDK). În SDK Manager → SDK Tools → bifează **Show Package Details**:
+   - **NDK (Side by side) → doar 28.2.13676358** (fără el pică build-ul)
+   - **Android SDK Command-line Tools (latest)**
+3. `flutter doctor` → trebuie verde la **Flutter** și **Android toolchain** (Visual Studio nu contează).
+4. Telefonul (vezi mai jos).
+
+## Conectarea telefonului
+- **Cu cablu:** Developer options → USB debugging → la conectare alegi „Transfer fișiere” și accepți „Permiți depanarea USB?”. La Samsung poate fi nevoie de driverul Samsung USB.
+- **Fără cablu (recomandat, Android 11+), laptop și telefon pe același Wi-Fi:**
+  1. Telefon: Opțiuni dezvoltator → Wireless debugging → Pair device with pairing code
+  2. Laptop:
+     ```powershell
+     $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
+     & $adb pair IP:PORT_DE_PAIRING      # codul de 6 cifre de pe telefon
+     & $adb connect IP:PORT_PRINCIPAL    # portul de pe ecranul principal Wireless debugging
+     ```
+  3. `flutter devices` → telefonul apare ca „(wireless)”. Data viitoare ajunge doar `adb connect`.
 
 ## Rulare
 ```bash
 cd app
 flutter pub get
-flutter run
+flutter run                          # normal
+flutter run --dart-define=DEMO=true  # mod demo (pentru prezentare)
+```
+În terminal: `r` = hot reload (păstrează starea), **`R` = hot restart** (repornește de la zero), `q` = stop.
+Primul build durează câteva minute (Gradle). Rulează un singur `flutter run` odată.
+
+## Structura
+```
+lib/
+  main.dart            navigarea de jos: Acasă, Goluri, Chat, Screen time
+  config.dart          kDemoMode (--dart-define=DEMO=true), API_BASE_URL
+  models/              Goal, Checkin, ScreenTimeEntry, MascotState, Stats, ChatMessage
+                       = contractul cu backend-ul (cheile din toJson/fromJson)
+  services/
+    api_service.dart   SINGURUL loc prin care ecranele iau/trimit date (acum mock)
+    demo_data.dart     datele pentru modul demo (14 zile)
+    screen_time_service.dart  citirea screen time-ului de pe telefon
+  screens/             un fișier per ecran
+  widgets/             MascotView, StatCard, DemoLabel, UsageAccessView
+  assets/mascot/       imaginile mascotei (de înregistrat în pubspec.yaml când există)
 ```
 
-## Ce conține
-- Ecranele de goluri (listă, adaugă gol, tab per gol cu progres)
-- Chat-ul cu mascota (check-in zilnic)
-- Mascota și stările ei (fericită, tristă, neutră, entuziasmată, adormită)
-- Notificarea zilnică
-- Screen time (Android, permisiunea „Usage access”)
+## Reguli pentru cod
+- **Import:** `package:material_ui/material_ui.dart`, NU `package:flutter/material.dart` (schimbare din Flutter 3.50).
+- **Ecranele nu fac HTTP direct.** Totul trece prin `ApiService`.
+- **Semnăturile din `ApiService` sunt înghețate.** Cine le schimbă anunță echipa pe Discord.
+- Metodele care modifică date cresc `dataVersion` → ecranele se reîncarcă singure.
+- Pentru orice acțiune a mascotei/AI există și buton sau formular manual.
+- Calculele (serie, procente, timp recâștigat, starea mascotei) se fac în backend (`/stats`). Mock-ul le imită doar până la integrare.
+
+## Backend: mock acum, real mai târziu
+- Acum `ApiService` e un **mock** (date simulate în memorie). Eticheta „Date demo” apare cât datele sunt simulate.
+- `HttpApiService` (branch `feature/real-api`) face apelurile reale. Contractul exact: `docs/api-contract.md`.
+- Adresa backend-ului pe telefon: `flutter run --dart-define=API_BASE_URL=http://<IP-laptop>:8000` (`10.0.2.2` merge doar pe emulator).
+
+## Screen time (cum funcționează)
+- Permisiunea **Usage access** nu are popup: utilizatorul e trimis în setări din ecranul Screen time („Deschide setările”). La revenire se reverifică singur.
+- **Android 15+:** dacă comutatorul e gri/blocat → Setări → Aplicații → hermes_app → ⋮ → **Allow restricted settings**, apoi din nou Usage access.
+- Citire cu `queryEvents` (nu `queryUsageStats`), pe ultimele 8 zile, pe ora României. Se exclud launcherul și System UI.
+- Sync la pornire, la revenirea în aplicație și la refresh (`ScreenTimeService.sync()` → `ApiService.uploadScreenTime`). Fără muncă în fundal.
+- Primul upload real șterge datele simulate de screen time din mock.
+
+## Mod demo (`--dart-define=DEMO=true`)
+- Folosește doar `demo_data.dart`, nu citește telefonul și nu face upload (datele demo nu se pot șterge).
+- 14 zile: screen time de la ~5h/zi la ~3h azi; goluri Sală (bifat azi), Citit (serie 5 zile, nebifat azi – pentru check-in live), Max 60 min Instagram.
+- **Check-in ascuns:** long press pe mascota de pe Acasă → deschide Chat și pornește check-in-ul (doar în demo/debug).
+- Pentru reset: `R` (hot restart).
+- APK pentru telefonul de demo: `flutter build apk --dart-define=DEMO=true`
+
+## Probleme cunoscute
+| Problemă | Soluție |
+|---|---|
+| Lipsește NDK 28.2.13676358 | Android Studio → SDK Manager → SDK Tools → Show Package Details → bifezi doar versiunea asta |
+| „compile against Android SDK 37” | deja rezolvat în `android/app/build.gradle.kts` (compileSdk 37 + desugaring) |
+| „Unable to delete directory … build” | alt proces folosește `build/`: `cd android; .\gradlew --stop; cd ..` și/sau `flutter clean` |
+| Avertisment KGP pentru `usage_stats` | inofensiv, se ignoră |
+| Telefonul nu apare | `adb connect IP:PORT` (portul se schimbă la fiecare activare Wireless debugging) |
 
 Aplicația nu conține chei API. Toate apelurile la AI trec prin backend.

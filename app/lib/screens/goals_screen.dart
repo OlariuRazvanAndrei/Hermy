@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/checkin.dart';
 import '../models/goal.dart';
 import '../services/api_service.dart';
+import '../services/screen_time_service.dart' show romaniaDay;
 
 /// The goals list. The add/edit form and the richer check-in flow belong to
 /// another role; this screen only shows the data and the manual check-in button,
@@ -35,7 +36,7 @@ class _GoalsScreenState extends State<GoalsScreen> {
     try {
       final saved = await ApiService.instance.addCheckin(Checkin(
         goalId: goal.id!,
-        date: DateTime.now(),
+        date: romaniaDay(DateTime.now()),
         done: true,
       ));
       if (!mounted) return;
