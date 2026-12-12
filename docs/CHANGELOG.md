@@ -3,9 +3,10 @@
 O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 `## AAAA-LL-ZZ – titlu (PR #, issue #)` → ce s-a schimbat → **De știut** pentru ceilalți.
 
-## 2026-12-12 – Mascota nouă: hamsterul (branch feature/custom-mascot, R2: #5, #28)
+## 2026-12-12 – Mascota nouă: hamsterul (PR #62, R2: #5, #28)
 - Mascota desenată în cod a fost înlocuită cu un hamster original cu un lăstar (generat cu Gemini): 15 imagini WebP aliniate în `app/lib/assets/mascot/` (5 stări + clipit + reacțiile `tapped` / `thinking` / `listening` / `shy` / `talking`), ~400 KB, înregistrate în `pubspec.yaml`.
 - `mascot_view.dart` alege imaginea și face toată mișcarea în cod (respirat, clipit, săritură, umbră, steluțe, „z”-uri, gura care se mișcă la mesaj nou). Șters `mascot_painter.dart`; `MascotExpression` stă acum în `mascot_view.dart` (+ valoarea nouă `talking`).
+- Când e `sad` / `sleepy` (fără imagini proprii de reacție) își păstrează fața și joacă reacția: bulă de gând cu puncte, dă din cap la „ascultă”, sare pe silabe la „vorbește”.
 - `MascotView` / `MascotHabitat` / `HabitatScaffold` au parametrul nou opțional `speech`; semnăturile vechi rămân valabile.
 - **De știut:**
   - Toți: mascota arată altfel peste tot (Acasă, Chat, Login, Onboarding), fără schimbări în ecranele voastre.
