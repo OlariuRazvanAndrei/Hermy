@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
+import '../config.dart';
 import '../models/chat_message.dart';
 import '../models/checkin.dart';
 import '../models/goal.dart';
@@ -9,7 +10,8 @@ import '../models/json_utils.dart';
 import '../models/mascot_state.dart';
 import '../models/screen_time_entry.dart';
 import '../models/stats.dart';
-import 'screen_time_service.dart' show romaniaDay;
+import 'demo_data.dart';
+import 'screen_time_service.dart' show romaniaDay, romaniaHour;
 
 /// All backend calls go through here. Screens never call HTTP directly.
 ///
@@ -18,10 +20,25 @@ import 'screen_time_service.dart' show romaniaDay;
 /// these methods changes (http -> FastAPI); the signatures stay as they are.
 /// Do not change a signature without telling the team.
 class ApiService {
-  ApiService._();
+  ApiService._(this._demo, this._now, MockData data, this._demoDay)
+      : _goals = data.goals,
+        _checkins = data.checkins,
+        _screenTime = data.screenTime,
+        _chat = data.chat;
+
+  /// [demo] true = the 14-day demo data (see `demo_data.dart`) and no real
+  /// screen time upload. Screens use [instance]; tests can build their own
+  /// with a fixed [clock].
+  @visibleForTesting
+  factory ApiService.create({required bool demo, DateTime Function()? clock}) {
+    final nowFn = clock ?? DateTime.now;
+    final now = nowFn();
+    final data = demo ? buildDemoData(now) : _legacyMockData(now);
+    return ApiService._(demo, nowFn, data, romaniaDay(now));
+  }
 
   /// Single instance used by the screens.
-  static final ApiService instance = ApiService._();
+  static final ApiService instance = ApiService.create(demo: kDemoMode);
 
   /// Flip to false once the backend is up.
   static const bool useMockData = true;
@@ -36,27 +53,65 @@ class ApiService {
 
   // ---------------------------------------------------------------- mock state
 
-  final List<Goal> _goals = _mockGoals();
-  final List<Checkin> _checkins = _mockCheckins();
-  final List<ScreenTimeEntry> _screenTime = _mockScreenTime();
-  final List<ChatMessage> _chat = _mockChat();
+  final bool _demo;
+  final DateTime Function() _now;
+  DateTime _demoDay;
+  final List<Goal> _goals;
+  final List<Checkin> _checkins;
+  final List<ScreenTimeEntry> _screenTime;
+  final List<ChatMessage> _chat;
 
   /// False while [_screenTime] still holds the simulated entries.
   bool _hasRealScreenTime = false;
   int _nextId = 100;
 
+  /// True while the numbers shown are simulated (no real backend yet, or demo
+  /// mode). Screens use it to show the small "Date demo" label.
+  bool get isSimulated => _demo || useMockData;
+
+  /// Same, but only for screen time: in mock mode it becomes real as soon as
+  /// the phone's measurement was uploaded. Never real in demo mode.
+  bool get screenTimeIsSimulated =>
+      _demo || (useMockData && !_hasRealScreenTime);
+
   /// Pretend the network takes a moment, so loading states get exercised.
   Future<void> _delay([int ms = 250]) => Future.delayed(Duration(milliseconds: ms));
+
+  /// Keeps demo data anchored to today (Romania) if the app stays open or is
+  /// hot-reloaded across midnight.
+  void _refreshDemoIfDayChanged() {
+    if (!_demo) return;
+    final now = _now();
+    final today = romaniaDay(now);
+    if (today == _demoDay) return;
+    final fresh = buildDemoData(now);
+    _goals
+      ..clear()
+      ..addAll(fresh.goals);
+    _checkins
+      ..clear()
+      ..addAll(fresh.checkins);
+    _screenTime
+      ..clear()
+      ..addAll(fresh.screenTime);
+    _chat
+      ..clear()
+      ..addAll(fresh.chat);
+    _askedGoalId = null;
+    _demoDay = today;
+  }
 
   // --------------------------------------------------------------------- goals
 
   Future<List<Goal>> getGoals() async {
     await _delay();
+    _refreshDemoIfDayChanged();
     return List.unmodifiable(_goals);
   }
 
   Future<Goal> addGoal(Goal goal) async {
     await _delay();
+    _refreshDemoIfDayChanged();
     final saved = goal.copyWith(id: '${_nextId++}', userId: 'demo-user');
     _goals.add(saved);
     dataVersion.value++;
@@ -65,6 +120,7 @@ class ApiService {
 
   Future<Goal> updateGoal(Goal goal) async {
     await _delay();
+    _refreshDemoIfDayChanged();
     final index = _goals.indexWhere((g) => g.id == goal.id);
     if (index == -1) throw Exception('Goal ${goal.id} not found');
     _goals[index] = goal;
@@ -74,6 +130,7 @@ class ApiService {
 
   Future<void> deleteGoal(String goalId) async {
     await _delay();
+    _refreshDemoIfDayChanged();
     _goals.removeWhere((g) => g.id == goalId);
     _checkins.removeWhere((c) => c.goalId == goalId);
     dataVersion.value++;
@@ -84,6 +141,7 @@ class ApiService {
   /// All check-ins, newest first. Pass [goalId] to filter by goal.
   Future<List<Checkin>> getCheckins({String? goalId}) async {
     await _delay();
+    _refreshDemoIfDayChanged();
     final list = _checkins.where((c) => goalId == null || c.goalId == goalId).toList()
       ..sort((a, b) => b.date.compareTo(a.date));
     return List.unmodifiable(list);
@@ -93,6 +151,7 @@ class ApiService {
   /// One check-in per goal per day: a second one replaces the first.
   Future<Checkin> addCheckin(Checkin checkin) async {
     await _delay();
+    _refreshDemoIfDayChanged();
     final goal = _goals.firstWhere(
       (g) => g.id == checkin.goalId,
       orElse: () => throw Exception('Goal ${checkin.goalId} not found'),
@@ -124,8 +183,10 @@ class ApiService {
   /// Here we fake the same shape.
   Future<Stats> getStats() async {
     await _delay();
-    final today = dayOnly(DateTime.now());
-    final screenDay = romaniaDay(DateTime.now());
+    _refreshDemoIfDayChanged();
+    final now = _now();
+    final screenDay = romaniaDay(now);
+    final today = screenDay;
     final screenToday = _minutesOn(screenDay);
     final baseline = _baselineMinutes(screenDay);
     // No data today means "unknown", not "zero minutes used".
@@ -137,17 +198,42 @@ class ApiService {
         .map((c) => _goalById(c.goalId)?.minutes ?? 0)
         .fold<int>(0, (a, b) => a + b);
 
+    final progress = _goals.map((g) => _progressFor(g, screenDay)).toList();
+    final activities = progress.where((p) => p.type == GoalType.activity);
+    final limits = progress.where((p) => p.type == GoalType.screenLimit);
+    final mood = mascotMoodFor(
+      activitiesTotal: activities.length,
+      activitiesDone: activities.where((p) => p.doneToday).length,
+      // A limit is broken only when we know it: no data yet is not a violation.
+      limitsRespected: limits.every(
+          (p) => p.todayMinutes == null || p.todayMinutes! <= p.limitMinutes!),
+      hasDataToday: _hasDataOn(screenDay),
+      todayMinutes: screenToday,
+      baselineMinutes: baseline,
+      romaniaHour: romaniaHour(now),
+    );
+    final pendingTitles =
+        activities.where((p) => !p.doneToday).map((p) => p.title).join(', ');
+
     return Stats(
-      mascotState: reclaimed > 60 ? MascotState.excited : MascotState.neutral,
-      mascotMessage: reclaimed > 60
-          ? 'Ai recastigat ${prettyMinutes(reclaimed)} azi. Du-te si fa ceva cu ele!'
-          : 'Mai e timp azi. Ce zici de o plimbare?',
-      streakDays: 4,
+      mascotState: mood,
+      mascotMessage: switch (mood) {
+        MascotState.excited => 'Tot ce ți-ai propus azi e bifat! '
+            'Ai recâștigat ${prettyMinutes(reclaimed)} și ai investit '
+            '${prettyMinutes(invested)} în tine.',
+        MascotState.happy => 'Bun început! Mai ai de bifat: $pendingTitles.',
+        MascotState.sad => 'Azi e mai mult ecran decât de obicei. '
+            'Ce zici de o plimbare?',
+        MascotState.sleepy => 'Se face târziu și nu ai bifat nimic azi. '
+            'Un pas mic și apoi somn ușor.',
+        MascotState.neutral => 'Mai e timp azi. Ce zici de o plimbare?',
+      },
+      streakDays: _overallStreak(screenDay),
       screenTimeTodayMinutes: screenToday,
       baselineMinutes: baseline,
       reclaimedMinutes: reclaimed,
       investedMinutes: invested,
-      goals: _goals.map(_progressFor).toList(),
+      goals: progress,
     );
   }
 
@@ -155,22 +241,24 @@ class ApiService {
 
   Future<List<ChatMessage>> getChatHistory() async {
     await _delay();
+    _refreshDemoIfDayChanged();
     return List.unmodifiable(_chat);
   }
 
   /// Sends a message to the mascot. The backend runs the AI and calls the same
   /// functions as /goals and /checkin; it tells us what changed so the UI refreshes.
   Future<ChatReply> sendChatMessage(String text) async {
-    _chat.add(ChatMessage(fromUser: true, text: text, sentAt: DateTime.now()));
+    _refreshDemoIfDayChanged();
+    _chat.add(ChatMessage(fromUser: true, text: text, sentAt: _now()));
     await _delay(600);
     final reply = ChatReply(
-      reply: _fakeReplyFor(text),
+      reply: await _replyFor(text),
       mascotState: MascotState.happy,
     );
     _chat.add(ChatMessage(
       fromUser: false,
       text: reply.reply,
-      sentAt: DateTime.now(),
+      sentAt: _now(),
       mascotState: reply.mascotState,
     ));
     return reply;
@@ -181,7 +269,8 @@ class ApiService {
   /// Screen time per app for the last [days] days (today = day 0).
   Future<List<ScreenTimeEntry>> getScreenTime({int days = 7}) async {
     await _delay();
-    final today = romaniaDay(DateTime.now());
+    _refreshDemoIfDayChanged();
+    final today = romaniaDay(_now());
     final from = DateTime(today.year, today.month, today.day - (days - 1));
     final list = _screenTime.where((e) => !dayOnly(e.date).isBefore(from)).toList()
       ..sort((a, b) => b.minutes.compareTo(a.minutes));
@@ -191,6 +280,8 @@ class ApiService {
   /// Sends what the phone measured (Android usage access) to the backend.
   Future<void> uploadScreenTime(List<ScreenTimeEntry> entries) async {
     await _delay();
+    // Demo mode: the phone's numbers must never replace the demo data.
+    if (_demo) return;
     if (!_hasRealScreenTime) {
       // Never mix simulated numbers with measured ones.
       _screenTime.clear();
@@ -258,10 +349,52 @@ class ApiService {
     return streak;
   }
 
-  GoalProgress _progressFor(Goal goal) {
-    final today = dayOnly(DateTime.now());
+  /// A day counts for the overall streak when at least one goal was respected:
+  /// an activity ticked, or a screen limit with data and under the limit.
+  bool _dayRespected(DateTime day) => _goals.any((g) {
+        if (day.isBefore(dayOnly(g.startDate))) return false;
+        if (g.isScreenLimit) {
+          final used = _limitUsage(g, day);
+          return used != null && used <= g.minutes;
+        }
+        return _doneOn(g, day);
+      });
+
+  bool _doneOn(Goal goal, DateTime day) => _checkins.any((c) =>
+      c.goalId == goal.id && c.done && dayOnly(c.date) == dayOnly(day));
+
+  /// Days in a row with at least one goal respected. Today may still be open,
+  /// so an empty today doesn't break the streak.
+  int _overallStreak(DateTime today) {
+    if (_goals.isEmpty) return 0;
+    final first = _goals.map((g) => dayOnly(g.startDate)).reduce(
+        (a, b) => a.isBefore(b) ? a : b);
+    var streak = 0;
+    var day = today;
+    if (!_dayRespected(day)) day = DateTime(day.year, day.month, day.day - 1);
+    while (!day.isBefore(first) && _dayRespected(day)) {
+      streak++;
+      day = DateTime(day.year, day.month, day.day - 1);
+    }
+    return streak;
+  }
+
+  /// Days with the activity ticked, counted back from today. If today isn't
+  /// ticked yet the count starts from yesterday (the day is not over).
+  int _activityStreak(Goal goal, DateTime today) {
+    var day = today;
+    if (!_doneOn(goal, day)) day = DateTime(day.year, day.month, day.day - 1);
+    var streak = 0;
+    while (!day.isBefore(dayOnly(goal.startDate)) && _doneOn(goal, day)) {
+      streak++;
+      day = DateTime(day.year, day.month, day.day - 1);
+    }
+    return streak;
+  }
+
+  GoalProgress _progressFor(Goal goal, DateTime today) {
+    final screenDay = today;
     if (goal.isScreenLimit) {
-      final screenDay = romaniaDay(DateTime.now());
       final used = _limitUsage(goal, screenDay);
       return GoalProgress(
         goalId: goal.id ?? '',
@@ -276,16 +409,87 @@ class ApiService {
         limitMinutes: goal.minutes,
       );
     }
-    final done = _checkins.where((c) => c.goalId == goal.id && c.done).length;
+    // Contract: percent = done check-ins since the goal started / target.
+    final start = dayOnly(goal.startDate);
+    final done = _checkins
+        .where((c) =>
+            c.goalId == goal.id && c.done && !dayOnly(c.date).isBefore(start))
+        .length;
     return GoalProgress(
       goalId: goal.id ?? '',
       title: goal.title,
       type: goal.type,
       percent: goal.target == 0 ? 0 : min(100, (done * 100) ~/ goal.target),
-      streakDays: done,
+      streakDays: _activityStreak(goal, today),
       doneToday: _checkins
           .any((c) => c.goalId == goal.id && c.done && dayOnly(c.date) == today),
     );
+  }
+
+  /// The goal the mascot just asked about during a check-in started in chat.
+  String? _askedGoalId;
+
+  /// Fake mascot brain. A check-in conversation works like the real AI would:
+  /// the mascot asks about each open activity goal and, on "da"/"nu", calls the
+  /// same [addCheckin] the Goals screen uses (rule 2 in AGENTS.md).
+  Future<String> _replyFor(String text) async {
+    final words = _plain(text).split(RegExp(r'[^a-z0-9]+'));
+    final today = romaniaDay(_now());
+    String ask(Goal g) =>
+        'Ai făcut „${g.title}” azi (${g.minutes} min)? Răspunde da sau nu.';
+
+    final starts = words.contains('check') || words.contains('checkin');
+    if (starts) {
+      final open = _goals
+          .where((g) => g.isActivity && !_doneOn(g, today))
+          .toList();
+      if (open.isEmpty) {
+        _askedGoalId = null;
+        return 'Ai bifat tot pentru azi. Bravo! Acum lasă telefonul jos.';
+      }
+      _askedGoalId = open.first.id;
+      return 'Hai la check-in! ${ask(open.first)}';
+    }
+
+    final asked = _askedGoalId == null ? null : _goalById(_askedGoalId!);
+    if (asked != null) {
+      final answer = _yesNo(words);
+      if (answer == null) {
+        return 'Nu am înțeles. ${ask(asked)}';
+      }
+      await addCheckin(Checkin(goalId: asked.id!, date: today, done: answer));
+      final open = _goals
+          .where((g) =>
+              g.isActivity &&
+              g.id != asked.id &&
+              !_checkins.any(
+                  (c) => c.goalId == g.id && dayOnly(c.date) == today))
+          .toList();
+      _askedGoalId = open.isEmpty ? null : open.first.id;
+      final lead =
+          answer ? 'Bravo!' : 'E ok, mâine o luăm de la capăt.';
+      return open.isEmpty
+          ? '$lead Gata pe astăzi. Acum lasă telefonul jos!'
+          : '$lead ${ask(open.first)}';
+    }
+    return _fakeReplyFor(text);
+  }
+
+  /// Lowercase without Romanian diacritics, for simple keyword matching.
+  String _plain(String text) => text
+      .toLowerCase()
+      .replaceAll(RegExp('[ăâ]'), 'a')
+      .replaceAll('î', 'i')
+      .replaceAll(RegExp('[șş]'), 's')
+      .replaceAll(RegExp('[țţ]'), 't');
+
+  /// true = yes, false = no, null = unclear.
+  bool? _yesNo(List<String> words) {
+    const no = {'nu', 'n', 'nope', 'uitat', 'adormit'};
+    const yes = {'da', 'daa', 'sigur', 'gata', 'bifat', 'facut', 'citit', 'fost', 'ok', 'yes'};
+    if (words.any(no.contains)) return false;
+    if (words.any(yes.contains)) return true;
+    return null;
   }
 
   /// The fake mascot changes no data, so it must not claim that it did.
@@ -301,6 +505,34 @@ class ApiService {
   }
 }
 
+/// Which state the mascot is in today. Checked in this order:
+/// - sleepy: after 23:00 (Romania) with no activity ticked today;
+/// - excited: every activity ticked and every screen limit respected;
+/// - happy: at least one activity ticked, but not everything is done;
+/// - sad: nothing ticked and screen time above the baseline;
+/// - neutral: nothing ticked, screen time not above the baseline.
+///
+/// Pure function, so it can be tested with any hour.
+MascotState mascotMoodFor({
+  required int activitiesTotal,
+  required int activitiesDone,
+  required bool limitsRespected,
+  required bool hasDataToday,
+  required int todayMinutes,
+  required int baselineMinutes,
+  required int romaniaHour,
+}) {
+  if (activitiesDone == 0 && romaniaHour >= 23) return MascotState.sleepy;
+  if (activitiesTotal > 0 && activitiesDone == activitiesTotal && limitsRespected) {
+    return MascotState.excited;
+  }
+  if (activitiesDone > 0) return MascotState.happy;
+  if (hasDataToday && baselineMinutes > 0 && todayMinutes > baselineMinutes) {
+    return MascotState.sad;
+  }
+  return MascotState.neutral;
+}
+
 /// `135` -> `2h 15m`. Used all over the UI.
 String prettyMinutes(int minutes) {
   final h = minutes ~/ 60;
@@ -312,8 +544,16 @@ String prettyMinutes(int minutes) {
 
 // ------------------------------------------------------------------ mock data
 
-List<Goal> _mockGoals() {
-  final start = dayOnly(DateTime.now()).subtract(const Duration(days: 6));
+MockData _legacyMockData(DateTime now) => MockData(
+      goals: _mockGoals(now),
+      checkins: _mockCheckins(now),
+      screenTime: _mockScreenTime(now),
+      chat: _mockChat(now),
+    );
+
+List<Goal> _mockGoals(DateTime now) {
+  final today = romaniaDay(now);
+  final start = DateTime(today.year, today.month, today.day - 6);
   return [
     Goal(
       id: '1',
@@ -349,13 +589,14 @@ List<Goal> _mockGoals() {
   ];
 }
 
-List<Checkin> _mockCheckins() {
-  final today = dayOnly(DateTime.now());
+List<Checkin> _mockCheckins(DateTime now) {
+  final today = romaniaDay(now);
+  DateTime ago(int n) => DateTime(today.year, today.month, today.day - n);
   return [
     Checkin(
       id: '11',
       goalId: '1',
-      date: today.subtract(const Duration(days: 4)),
+      date: ago(4),
       done: true,
       note: 'Picioare, greu dar bine',
       aiReply: 'Prima sesiune din saptamana, bravo!',
@@ -363,14 +604,14 @@ List<Checkin> _mockCheckins() {
     Checkin(
       id: '12',
       goalId: '2',
-      date: today.subtract(const Duration(days: 3)),
+      date: ago(3),
       done: true,
       aiReply: '20 de minute fara ecran. Asa da.',
     ),
     Checkin(
       id: '13',
       goalId: '1',
-      date: today.subtract(const Duration(days: 2)),
+      date: ago(2),
       done: true,
       note: 'Spate + biceps',
       aiReply: 'Doua din trei. Mai ai una!',
@@ -378,7 +619,7 @@ List<Checkin> _mockCheckins() {
     Checkin(
       id: '14',
       goalId: '2',
-      date: today.subtract(const Duration(days: 1)),
+      date: ago(1),
       done: false,
       note: 'Am adormit',
       aiReply: 'Se intampla. Azi o recuperam.',
@@ -393,7 +634,7 @@ List<Checkin> _mockCheckins() {
   ];
 }
 
-List<ScreenTimeEntry> _mockScreenTime() {
+List<ScreenTimeEntry> _mockScreenTime(DateTime now) {
   // package -> minutes per day, index 0 = 6 days ago ... index 6 = today.
   const data = <String, List<int>>{
     'com.instagram.android': [95, 88, 76, 64, 58, 51, 42],
@@ -409,7 +650,7 @@ List<ScreenTimeEntry> _mockScreenTime() {
     'com.whatsapp': 'WhatsApp',
     'com.android.chrome': 'Chrome',
   };
-  final today = romaniaDay(DateTime.now());
+  final today = romaniaDay(now);
   final entries = <ScreenTimeEntry>[];
   data.forEach((app, minutes) {
     for (var i = 0; i < minutes.length; i++) {
@@ -426,8 +667,7 @@ List<ScreenTimeEntry> _mockScreenTime() {
   return entries;
 }
 
-List<ChatMessage> _mockChat() {
-  final now = DateTime.now();
+List<ChatMessage> _mockChat(DateTime now) {
   return [
     ChatMessage(
       fromUser: false,

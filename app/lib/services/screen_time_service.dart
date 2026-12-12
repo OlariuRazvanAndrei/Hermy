@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:usage_stats/usage_stats.dart';
 
+import '../config.dart';
 import '../models/screen_time_entry.dart';
 import 'api_service.dart';
 
@@ -25,6 +26,11 @@ class ScreenTimeService {
   /// mock ApiService still serves simulated numbers.
   bool get hasUploaded => _hasUploaded;
   bool _hasUploaded = false;
+
+  /// Demo mode: no real sync at all, so the demo data stays untouched.
+  /// Only tests change this.
+  @visibleForTesting
+  bool demo = kDemoMode;
 
   Future<UsageAccess> checkAccess() async {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
@@ -70,6 +76,8 @@ class ScreenTimeService {
       _syncInFlight ??= _sync().whenComplete(() => _syncInFlight = null);
 
   Future<UsageAccess> _sync() async {
+    // Demo mode: don't even ask for the permission or read the phone.
+    if (demo) return UsageAccess.unsupported;
     final access = await checkAccess();
     if (access != UsageAccess.granted) return access;
     final entries = await readLastDays();
@@ -218,6 +226,12 @@ DateTime romaniaDay(DateTime instant) {
   final utc = instant.toUtc();
   final local = utc.add(_romaniaOffset(utc));
   return DateTime(local.year, local.month, local.day);
+}
+
+/// The hour of the day (0-23) in Romania at [instant].
+int romaniaHour(DateTime instant) {
+  final utc = instant.toUtc();
+  return utc.add(_romaniaOffset(utc)).hour;
 }
 
 /// The instant when the given day starts in Romania. [day] may overflow the month.

@@ -5,6 +5,7 @@ import '../models/screen_time_entry.dart';
 import '../models/stats.dart';
 import '../services/api_service.dart';
 import '../services/screen_time_service.dart';
+import '../widgets/demo_label.dart';
 import '../widgets/stat_card.dart';
 import '../widgets/usage_access_view.dart';
 
@@ -143,8 +144,7 @@ class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
           ..sort((a, b) => b.minutes.compareTo(a.minutes));
     final topApps = todayEntries.take(5).toList();
     final limits = stats.goals.where((g) => g.limitMinutes != null).toList();
-    final isDemo =
-        ApiService.useMockData && !ScreenTimeService.instance.hasUploaded;
+    final isDemo = ApiService.instance.screenTimeIsSimulated;
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -195,19 +195,21 @@ class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
     );
   }
 
+  /// Small label; with a way to turn on the real data when access is missing.
   Widget _demoBanner() {
-    return Card(
-      color: Theme.of(context).colorScheme.tertiaryContainer,
-      child: ListTile(
-        leading: const Icon(Icons.science_outlined),
-        title: const Text('Date demo'),
-        subtitle: const Text('Cifrele de mai jos nu sunt de pe telefonul tău.'),
-        trailing: _access == UsageAccess.denied
-            ? TextButton(
-                onPressed: _openSettings,
-                child: const Text('Activează'),
-              )
-            : null,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        children: [
+          const DemoLabel(),
+          if (_access == UsageAccess.denied) ...[
+            const Spacer(),
+            TextButton(
+              onPressed: _openSettings,
+              child: const Text('Activează datele reale'),
+            ),
+          ],
+        ],
       ),
     );
   }
