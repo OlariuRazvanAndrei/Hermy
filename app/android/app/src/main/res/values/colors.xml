@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Hermes palette (same as lib/theme.dart). -->
+    <color name="ic_launcher_background">#DEF2E9</color>
+    <color name="splash_background">#FDEEDB</color>
+    <color name="splash_background_night">#1E4D5B</color>
+</resources>
