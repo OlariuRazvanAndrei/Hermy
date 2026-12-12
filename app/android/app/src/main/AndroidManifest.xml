@@ -2,6 +2,8 @@
     xmlns:tools="http://schemas.android.com/tools">
     <!-- Needed in release builds too: the app talks to the backend. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Runtime permission on Android 13+ (API 33+) for mascot nudges & reminders. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <!-- Screen time. Not a runtime permission: the user grants it in Settings > Usage access. -->
     <uses-permission
         android:name="android.permission.PACKAGE_USAGE_STATS"
