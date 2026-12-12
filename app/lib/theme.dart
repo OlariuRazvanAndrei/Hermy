@@ -246,6 +246,15 @@ class HermesMotion {
   /// Tiny leaf sprout emerging after the tick fills (~400 ms ease-out).
   static const leafSprout = Duration(milliseconds: 400);
 
+  /// Minimal opacity-only feedback for goal check-ins when reduced motion is on.
+  static const reducedTickFade = Duration(milliseconds: 150);
+
+  /// Calm, linear rotation cycle for pull-to-refresh and refresh buttons.
+  static const refreshRotation = Duration(milliseconds: 1200);
+
+  /// Single staggered botanical growth entrance for the 7-day reclaimed chart.
+  static const plantGrow = Duration(milliseconds: 600);
+
   /// Kept for mascot_habitat sky transitions (owned by Darius).
   static const mood = Duration(milliseconds: 600);
 

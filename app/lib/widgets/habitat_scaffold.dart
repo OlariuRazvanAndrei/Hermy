@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../models/mascot_state.dart';
@@ -8,7 +10,12 @@ import 'mascot_view.dart';
 /// The layout of every mascot screen (home, chat, login, onboarding): the
 /// mascot's sky on top, and the content on a warm organic sheet that slides
 /// over the sky's bottom edge.
-class HabitatScaffold extends StatelessWidget {
+///
+/// Locks the habitat's height while the soft keyboard is visible so
+/// [MascotHabitat] never receives per-frame height changes (which would trigger
+/// its internal 600 ms height animation and make the mascot jump relative to
+/// the hill). Only the sheet content moves above the keyboard.
+class HabitatScaffold extends StatefulWidget {
   const HabitatScaffold({
     super.key,
     required this.state,
@@ -44,74 +51,168 @@ class HabitatScaffold extends StatelessWidget {
   /// Optional hidden long-press handler over the mascot habitat.
   final VoidCallback? onMascotLongPress;
 
+  @override
+  State<HabitatScaffold> createState() => _HabitatScaffoldState();
+}
+
+class _HabitatScaffoldState extends State<HabitatScaffold>
+    with WidgetsBindingObserver {
   /// How far the sheet covers the bottom of the sky.
   static const double _overlap = HermesRadius.sheet;
+
+  /// Minimum height kept for the interactive sheet when the keyboard is open
+  /// on very compact or landscape screens.
+  static const double _minKeyboardSheetHeight = 180.0;
+
+  static const Duration _compactShiftDuration = Duration(milliseconds: 250);
+
+  double? _stableHeight;
+  double? _stableWidth;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeMetrics() {
+    // Re-evaluate live keyboard insets even when an ancestor Scaffold consumed
+    // MediaQuery.viewInsets before calling our build method.
+    if (mounted) setState(() {});
+  }
+
+  double _keyboardInset(BuildContext context) {
+    final mqInset = MediaQuery.maybeViewInsetsOf(context)?.bottom ?? 0.0;
+    final view = View.maybeOf(context);
+    final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0;
+    final viewInset =
+        view == null || dpr <= 0 ? 0.0 : view.viewInsets.bottom / dpr;
+    return math.max(mqInset, viewInset);
+  }
 
   @override
   Widget build(BuildContext context) {
     final tokens = HermesTokens.of(context);
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final viewportHeight = MediaQuery.sizeOf(context).height;
+
     return LayoutBuilder(
-      builder: (context, constraints) {
-        // Short screens (landscape, split screen) keep a usable sheet.
-        final skyHeight = (constraints.maxHeight * skyFraction).clamp(160.0, 420.0);
+      builder: (builderContext, constraints) {
+        // Read live insets inside LayoutBuilder so a parent Scaffold resizing
+        // constraints never sees a stale keyboardInset == 0.
+        final keyboardInset = _keyboardInset(builderContext);
+        final widthChanged = _stableWidth == null ||
+            (_stableWidth! - constraints.maxWidth).abs() > 0.5;
+        if (keyboardInset <= 0 ||
+            _stableHeight == null ||
+            widthChanged ||
+            constraints.maxHeight > _stableHeight!) {
+          _stableWidth = constraints.maxWidth;
+          if (keyboardInset > 0 && (_stableHeight == null || widthChanged)) {
+            // Mounted while keyboard is already open: reconstruct the resting
+            // height so the habitat never starts shrunken.
+            _stableHeight = math.min(
+              viewportHeight,
+              constraints.maxHeight + keyboardInset,
+            );
+          } else {
+            _stableHeight = constraints.maxHeight;
+          }
+        }
+
+        // Fixed habitat height derived from the resting viewport (independent
+        // of soft keyboard insets), so MascotHabitat never resizes mid-IME.
+        final fullSkyHeight =
+            (_stableHeight! * widget.skyFraction).clamp(160.0, 420.0);
+
+        // On portrait phones the sheet has ample room and the habitat stays
+        // completely fixed (offset 0). Only on tight/landscape screens does
+        // the rigid habitat+sheet pair shift smoothly up once to prevent cramp.
+        final visibleSkyHeight = keyboardInset > 0
+            ? math.min(
+                fullSkyHeight,
+                math.max(110.0, constraints.maxHeight - _minKeyboardSheetHeight),
+              )
+            : fullSkyHeight;
+        final habitatTop = visibleSkyHeight - fullSkyHeight;
+        final shiftDuration =
+            reduceMotion ? Duration.zero : _compactShiftDuration;
+
         final Widget habitat = MascotHabitat(
-          state: state,
-          expression: expression,
-          height: skyHeight + _overlap,
-          mascotSize: skyHeight * mascotFraction,
-          overlay: overlay,
+          state: widget.state,
+          expression: widget.expression,
+          height: fullSkyHeight + _overlap,
+          mascotSize: fullSkyHeight * widget.mascotFraction,
+          overlay: widget.overlay,
           // Feet stay on the hill above the sheet's edge.
           mascotLift: _overlap,
-          speech: speech,
+          speech: widget.speech,
         );
-        return Stack(
-          children: [
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: onMascotLongPress == null
-                  ? habitat
-                  : GestureDetector(
-                      behavior: HitTestBehavior.translucent,
-                      onLongPress: onMascotLongPress,
-                      child: habitat,
-                    ),
-            ),
-            if (leadingOverlay != null)
-              Positioned(
-                top: 0,
+
+        return ClipRect(
+          child: Stack(
+            children: [
+              AnimatedPositioned(
+                duration: shiftDuration,
+                curve: HermesMotion.easeOut,
+                top: habitatTop,
                 left: 0,
-                child: SafeArea(
-                  bottom: false,
-                  child: Padding(
-                    padding: const EdgeInsets.only(
-                      left: HermesSpace.m,
-                      top: HermesSpace.s,
+                right: 0,
+                child: widget.onMascotLongPress == null
+                    ? habitat
+                    : GestureDetector(
+                        behavior: HitTestBehavior.translucent,
+                        onLongPress: widget.onMascotLongPress,
+                        child: habitat,
+                      ),
+              ),
+              if (widget.leadingOverlay != null)
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  child: SafeArea(
+                    bottom: false,
+                    child: Padding(
+                      padding: const EdgeInsets.only(
+                        left: HermesSpace.m,
+                        top: HermesSpace.s,
+                      ),
+                      child: widget.leadingOverlay!,
                     ),
-                    child: leadingOverlay!,
                   ),
                 ),
-              ),
-            Positioned.fill(
-              top: skyHeight,
-              // Material, not a coloured box: list tiles and buttons on the
-              // sheet need it to show their tap ripples.
-              child: Material(
-                color: tokens.sheet,
-                elevation: 2,
-                shadowColor: tokens.ink.withValues(alpha: 0.14),
-                surfaceTintColor: Colors.transparent,
-                clipBehavior: Clip.antiAlias,
-                shape: const RoundedRectangleBorder(
-                  borderRadius: BorderRadius.vertical(
-                    top: Radius.circular(HermesRadius.sheet),
+              AnimatedPositioned(
+                duration: shiftDuration,
+                curve: HermesMotion.easeOut,
+                top: visibleSkyHeight,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                // Material, not a coloured box: list tiles and buttons on the
+                // sheet need it to show their tap ripples.
+                child: Material(
+                  color: tokens.sheet,
+                  elevation: 2,
+                  shadowColor: tokens.ink.withValues(alpha: 0.14),
+                  surfaceTintColor: Colors.transparent,
+                  clipBehavior: Clip.antiAlias,
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(HermesRadius.sheet),
+                    ),
                   ),
+                  child: widget.child,
                 ),
-                child: child,
               ),
-            ),
-          ],
+            ],
+          ),
         );
       },
     );

@@ -88,6 +88,21 @@ void main() {
         );
       });
 
+      testWidgets('Chat (tastatură deschisă)', tags: 'golden', (tester) async {
+        await pumpApp(tester, tabLabel: 'Chat');
+        await tester.tap(find.byType(TextField));
+        await tester.pump();
+        tester.view.viewInsets = FakeViewPadding(
+          bottom: 300 * tester.view.devicePixelRatio,
+        );
+        addTearDown(tester.view.resetViewInsets);
+        await tester.pumpAndSettle();
+        await expectLater(
+          find.byType(HermesApp),
+          matchesGoldenFile('../goldens/chat-keyboard.png'),
+        );
+      });
+
       testWidgets('Screen time', tags: 'golden', (tester) async {
         await pumpApp(tester, tabLabel: 'Screen time');
         await expectLater(

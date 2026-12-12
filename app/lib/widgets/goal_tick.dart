@@ -5,46 +5,195 @@ import 'package:material_ui/material_ui.dart';
 import '../theme.dart';
 import 'hermes_motion.dart';
 
-/// Non-interactive custom goal tick circle used on HomeScreen rows.
+/// Custom organic goal tick circle used on HomeScreen rows.
 ///
-/// Replaces generic Material check/radio icons with an organic circle that
-/// fills with Salvie (`tokens.success`) when completed.
-class GoalTickBadge extends StatelessWidget {
+/// Supports both read-only display (e.g. automatic `screen_limit` goals or
+/// already-ticked items) and interactive tapping (`onTap` for unticked
+/// `activity` goals).
+///
+/// Choreography (wrapped in [RepaintBoundary]):
+/// - Normal motion: 0..250 ms Salvie fill + rounded checkmark stroke, followed
+///   by 250..650 ms tiny Salvie leaf sprouting from the top-right rim.
+/// - Reduced motion (`MediaQuery.disableAnimations`): fills instantly with zero
+///   movement + plays a brief 150 ms opacity transition (`0.55 -> 1.0`) so the
+///   user still gets clear confirmation on tap.
+class GoalTickBadge extends StatefulWidget {
   const GoalTickBadge({
     super.key,
     required this.done,
     this.exceeded = false,
     this.size = 30,
+    this.onTap,
   });
 
   final bool done;
   final bool exceeded;
   final double size;
+  final VoidCallback? onTap;
+
+  @override
+  State<GoalTickBadge> createState() => GoalTickBadgeState();
+}
+
+@visibleForTesting
+class GoalTickBadgeState extends State<GoalTickBadge>
+    with TickerProviderStateMixin {
+  static final Duration _totalDuration =
+      HermesMotion.tickFill + HermesMotion.leafSprout;
+  static final double _fillSplit =
+      HermesMotion.tickFill.inMilliseconds / _totalDuration.inMilliseconds;
+
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: _totalDuration,
+    value: widget.done && !widget.exceeded ? 1.0 : 0.0,
+  );
+
+  /// Preserves the 150 ms opacity-only pulse even when Android sets
+  /// `disableAnimations` (`animator_duration_scale == 0`).
+  late final AnimationController _reducedFadeController = AnimationController(
+    vsync: this,
+    duration: HermesMotion.reducedTickFade,
+    value: 1.0,
+    animationBehavior: AnimationBehavior.preserve,
+  );
+
+  late final Animation<double> _fillAnimation = CurvedAnimation(
+    parent: _controller,
+    curve: Interval(0.0, _fillSplit, curve: HermesMotion.easeOut),
+  );
+
+  late final Animation<double> _leafAnimation = CurvedAnimation(
+    parent: _controller,
+    curve: Interval(_fillSplit, 1.0, curve: HermesMotion.easeOut),
+  );
+
+  late final Animation<double> _reducedOpacity = Tween<double>(
+    begin: 0.55,
+    end: 1.0,
+  ).animate(
+    CurvedAnimation(
+      parent: _reducedFadeController,
+      curve: HermesMotion.easeOut,
+    ),
+  );
+
+  /// Exposed for widget tests to verify full animation and reduced-motion fade.
+  @visibleForTesting
+  bool get isAnimating => _controller.isAnimating;
+
+  @visibleForTesting
+  double get animationValue => _controller.value;
+
+  @visibleForTesting
+  bool get isReducedFadeAnimating => _reducedFadeController.isAnimating;
+
+  @visibleForTesting
+  double get reducedOpacity => _reducedOpacity.value;
+
+  @override
+  void didUpdateWidget(GoalTickBadge oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final wasFilled = oldWidget.done && !oldWidget.exceeded;
+    final isFilled = widget.done && !widget.exceeded;
+    if (wasFilled == isFilled) return;
+
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (reduceMotion) {
+      _controller.value = isFilled ? 1.0 : 0.0;
+      if (isFilled) {
+        _reducedFadeController.forward(from: 0.0);
+      } else {
+        _reducedFadeController.value = 1.0;
+      }
+    } else if (isFilled) {
+      _reducedFadeController.value = 1.0;
+      _controller.forward(from: 0.0);
+    } else {
+      _reducedFadeController.value = 1.0;
+      _controller.animateBack(
+        0.0,
+        duration: HermesMotion.quick,
+        curve: HermesMotion.easeOut,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _reducedFadeController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final tokens = HermesTokens.of(context);
-    final label = exceeded
+    final canTap = !widget.done && !widget.exceeded && widget.onTap != null;
+    final label = widget.exceeded
         ? 'Limită depășită'
-        : done
+        : widget.done
             ? 'Bifat azi'
-            : 'Nebifat azi';
-    return Semantics(
-      label: label,
-      child: SizedBox.square(
-        dimension: size,
-        child: CustomPaint(
-          painter: _GoalTickPainter(
-            fillProgress: done && !exceeded ? 1.0 : 0.0,
-            leafProgress: done && !exceeded ? 1.0 : 0.0,
-            exceeded: exceeded,
-            ringColor: exceeded
-                ? tokens.danger
-                : tokens.mutedInk.withValues(alpha: 0.45),
-            fillColor: tokens.success,
-            checkColor: tokens.onSuccess,
-            dangerColor: tokens.danger,
-            surfaceColor: tokens.surface,
+            : canTap
+                ? 'Bifează azi'
+                : 'Nebifat azi';
+
+    final circle = SizedBox.square(
+      dimension: widget.size,
+      child: AnimatedBuilder(
+        animation: Listenable.merge([_controller, _reducedFadeController]),
+        builder: (context, _) => Opacity(
+          opacity: _reducedOpacity.value,
+          child: CustomPaint(
+            painter: _GoalTickPainter(
+              fillProgress: widget.exceeded ? 0.0 : _fillAnimation.value,
+              leafProgress: widget.exceeded ? 0.0 : _leafAnimation.value,
+              exceeded: widget.exceeded,
+              ringColor: widget.exceeded
+                  ? tokens.danger
+                  : tokens.mutedInk.withValues(alpha: 0.45),
+              fillColor: tokens.success,
+              checkColor: tokens.onSuccess,
+              dangerColor: tokens.danger,
+              surfaceColor: tokens.surface,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    if (widget.onTap == null) {
+      return RepaintBoundary(
+        child: Semantics(
+          label: label,
+          child: SizedBox(
+            width: math.max(widget.size, 40),
+            height: math.max(widget.size, 44),
+            child: Center(child: circle),
+          ),
+        ),
+      );
+    }
+
+    return RepaintBoundary(
+      child: HermesPressable(
+        enabled: canTap,
+        child: Semantics(
+          button: canTap,
+          toggled: widget.exceeded ? null : widget.done,
+          label: label,
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkResponse(
+              onTap: canTap ? widget.onTap : null,
+              radius: math.max(widget.size * 0.78, 22),
+              customBorder: const CircleBorder(),
+              child: SizedBox(
+                width: math.max(widget.size, 40),
+                height: math.max(widget.size, 44),
+                child: Center(child: circle),
+              ),
+            ),
           ),
         ),
       ),
@@ -52,15 +201,17 @@ class GoalTickBadge extends StatelessWidget {
   }
 }
 
-/// Interactive custom goal tick control for activity goals.
+/// Interactive custom goal tick control for activity goals on GoalsScreen.
 ///
-/// Choreography (single [AnimationController], wrapped in [RepaintBoundary]):
-/// - 0..250 ms (`HermesMotion.easeOut`): organic circle fills with Salvie and
-///   strokes a crisp rounded checkmark.
-/// - 250..650 ms (`HermesMotion.easeOut`): a tiny Salvie leaf sprouts from the
-///   top-right rim of the circle (scale + fade + gentle unfurl).
-///
-/// Skips all animation immediately when `MediaQuery.disableAnimations` is true.
+/// Choreography (wrapped in [RepaintBoundary]):
+/// - Normal motion:
+///   - 0..250 ms (`HermesMotion.easeOut`): organic circle fills with Salvie and
+///     strokes a crisp rounded checkmark.
+///   - 250..650 ms (`HermesMotion.easeOut`): a tiny Salvie leaf sprouts from
+///     the top-right rim of the circle (scale + fade + gentle unfurl).
+/// - Reduced motion (`MediaQuery.disableAnimations`):
+///   - Circle fills immediately with zero motion + plays a minimal 150 ms
+///     opacity transition (`0.55 -> 1.0`) so tapping still gives clear feedback.
 class GoalCheckinControl extends StatefulWidget {
   const GoalCheckinControl({
     super.key,
@@ -77,7 +228,7 @@ class GoalCheckinControl extends StatefulWidget {
 
 @visibleForTesting
 class GoalCheckinControlState extends State<GoalCheckinControl>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   static final Duration _totalDuration =
       HermesMotion.tickFill + HermesMotion.leafSprout;
   static final double _fillSplit =
@@ -87,6 +238,14 @@ class GoalCheckinControlState extends State<GoalCheckinControl>
     vsync: this,
     duration: _totalDuration,
     value: widget.done ? 1.0 : 0.0,
+  );
+
+  /// Preserves the 150 ms opacity-only pulse when `disableAnimations` is true.
+  late final AnimationController _reducedFadeController = AnimationController(
+    vsync: this,
+    duration: HermesMotion.reducedTickFade,
+    value: 1.0,
+    animationBehavior: AnimationBehavior.preserve,
   );
 
   late final Animation<double> _fillAnimation = CurvedAnimation(
@@ -99,12 +258,29 @@ class GoalCheckinControlState extends State<GoalCheckinControl>
     curve: Interval(_fillSplit, 1.0, curve: HermesMotion.easeOut),
   );
 
-  /// Exposed for widget tests to verify animation start and reduced-motion skip.
+  late final Animation<double> _reducedOpacity = Tween<double>(
+    begin: 0.55,
+    end: 1.0,
+  ).animate(
+    CurvedAnimation(
+      parent: _reducedFadeController,
+      curve: HermesMotion.easeOut,
+    ),
+  );
+
+  /// Exposed for widget tests to verify animation start and reduced-motion
+  /// opacity-only feedback.
   @visibleForTesting
   bool get isAnimating => _controller.isAnimating;
 
   @visibleForTesting
   double get animationValue => _controller.value;
+
+  @visibleForTesting
+  bool get isReducedFadeAnimating => _reducedFadeController.isAnimating;
+
+  @visibleForTesting
+  double get reducedOpacity => _reducedOpacity.value;
 
   @override
   void didUpdateWidget(GoalCheckinControl oldWidget) {
@@ -113,9 +289,16 @@ class GoalCheckinControlState extends State<GoalCheckinControl>
     final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     if (reduceMotion) {
       _controller.value = widget.done ? 1.0 : 0.0;
+      if (widget.done) {
+        _reducedFadeController.forward(from: 0.0);
+      } else {
+        _reducedFadeController.value = 1.0;
+      }
     } else if (widget.done) {
+      _reducedFadeController.value = 1.0;
       _controller.forward(from: 0.0);
     } else {
+      _reducedFadeController.value = 1.0;
       _controller.animateBack(
         0.0,
         duration: HermesMotion.quick,
@@ -127,6 +310,7 @@ class GoalCheckinControlState extends State<GoalCheckinControl>
   @override
   void dispose() {
     _controller.dispose();
+    _reducedFadeController.dispose();
     super.dispose();
   }
 
@@ -145,6 +329,8 @@ class GoalCheckinControlState extends State<GoalCheckinControl>
         ? tokens.success.withValues(alpha: isDark ? 0.55 : 0.65)
         : tokens.outline;
     final labelColor = isDone ? tokens.successInk : tokens.ink;
+    final transitionDuration =
+        reduceMotion ? HermesMotion.reducedTickFade : HermesMotion.quick;
 
     return RepaintBoundary(
       child: HermesPressable(
@@ -158,56 +344,63 @@ class GoalCheckinControlState extends State<GoalCheckinControl>
             child: InkWell(
               onTap: isDone ? null : widget.onTap,
               borderRadius: BorderRadius.circular(999),
-              child: AnimatedContainer(
-                duration: reduceMotion ? Duration.zero : HermesMotion.quick,
-                curve: HermesMotion.easeOut,
-                padding: const EdgeInsets.fromLTRB(
-                  HermesSpace.s + 2,
-                  HermesSpace.s,
-                  HermesSpace.m + 2,
-                  HermesSpace.s,
+              child: AnimatedBuilder(
+                animation: _reducedFadeController,
+                builder: (context, child) => Opacity(
+                  opacity: _reducedOpacity.value,
+                  child: child,
                 ),
-                decoration: BoxDecoration(
-                  color: pillBg,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: pillBorder),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox.square(
-                      dimension: 28,
-                      child: AnimatedBuilder(
-                        animation: _controller,
-                        builder: (context, _) => CustomPaint(
-                          painter: _GoalTickPainter(
-                            fillProgress: _fillAnimation.value,
-                            leafProgress: _leafAnimation.value,
-                            exceeded: false,
-                            ringColor: tokens.ink.withValues(alpha: 0.45),
-                            fillColor: tokens.success,
-                            checkColor: tokens.onSuccess,
-                            dangerColor: tokens.danger,
-                            surfaceColor: tokens.surface,
+                child: AnimatedContainer(
+                  duration: transitionDuration,
+                  curve: HermesMotion.easeOut,
+                  padding: const EdgeInsets.fromLTRB(
+                    HermesSpace.s + 2,
+                    HermesSpace.s,
+                    HermesSpace.m + 2,
+                    HermesSpace.s,
+                  ),
+                  decoration: BoxDecoration(
+                    color: pillBg,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: pillBorder),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox.square(
+                        dimension: 28,
+                        child: AnimatedBuilder(
+                          animation: _controller,
+                          builder: (context, _) => CustomPaint(
+                            painter: _GoalTickPainter(
+                              fillProgress: _fillAnimation.value,
+                              leafProgress: _leafAnimation.value,
+                              exceeded: false,
+                              ringColor: tokens.ink.withValues(alpha: 0.45),
+                              fillColor: tokens.success,
+                              checkColor: tokens.onSuccess,
+                              dangerColor: tokens.danger,
+                              surfaceColor: tokens.surface,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: HermesSpace.s + 2),
-                    AnimatedSwitcher(
-                      duration: reduceMotion ? Duration.zero : HermesMotion.quick,
-                      switchInCurve: HermesMotion.easeOut,
-                      switchOutCurve: HermesMotion.easeOut,
-                      child: Text(
-                        isDone ? 'Bifat azi' : 'Bifează azi',
-                        key: ValueKey(isDone),
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: labelColor,
-                          fontWeight: FontWeight.w600,
+                      const SizedBox(width: HermesSpace.s + 2),
+                      AnimatedSwitcher(
+                        duration: transitionDuration,
+                        switchInCurve: HermesMotion.easeOut,
+                        switchOutCurve: HermesMotion.easeOut,
+                        child: Text(
+                          isDone ? 'Bifat azi' : 'Bifează azi',
+                          key: ValueKey(isDone),
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: labelColor,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -288,11 +481,12 @@ class _GoalTickPainter extends CustomPainter {
 
     // Phase 1 (~250 ms): organic Salvie fill expanding smoothly + drawn check.
     if (fillProgress > 0.001) {
-      final fillScale = 0.52 + 0.48 * fillProgress;
+      final fillScale = 0.44 + 0.56 * fillProgress;
+      final fillAlpha = (0.25 + 0.75 * fillProgress).clamp(0.0, 1.0);
       canvas.drawCircle(
         center,
         radius * fillScale,
-        Paint()..color = fillColor.withValues(alpha: fillProgress.clamp(0.0, 1.0)),
+        Paint()..color = fillColor.withValues(alpha: fillAlpha),
       );
 
       final checkPath = Path()
@@ -301,7 +495,7 @@ class _GoalTickPainter extends CustomPainter {
         ..lineTo(center.dx + radius * 0.44, center.dy - radius * 0.28);
 
       final metric = checkPath.computeMetrics().first;
-      final drawT = ((fillProgress - 0.18) / 0.82).clamp(0.0, 1.0);
+      final drawT = ((fillProgress - 0.16) / 0.84).clamp(0.0, 1.0);
       if (drawT > 0) {
         final partial = metric.extractPath(0, metric.length * drawT);
         canvas.drawPath(
@@ -319,9 +513,9 @@ class _GoalTickPainter extends CustomPainter {
     // Phase 2 (~400 ms): tiny Salvie leaf sprouting from the top-right rim.
     if (leafProgress > 0.001) {
       final opacity = leafProgress.clamp(0.0, 1.0);
-      final scale = 0.55 + 0.45 * leafProgress;
-      final lift = (1.0 - leafProgress) * 3.5;
-      final tilt = -0.30 * (1.0 - leafProgress);
+      final scale = 0.38 + 0.62 * leafProgress;
+      final lift = (1.0 - leafProgress) * 4.2;
+      final tilt = -0.45 * (1.0 - leafProgress);
 
       final anchor = Offset(
         center.dx + radius * 0.62,

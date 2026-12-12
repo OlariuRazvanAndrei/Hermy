@@ -14,6 +14,7 @@ import '../widgets/empty_view.dart';
 import '../widgets/error_view.dart';
 import '../widgets/goal_tick.dart';
 import '../widgets/hermes_motion.dart';
+import '../widgets/hermes_refresh.dart';
 import '../widgets/loading_view.dart';
 import '../widgets/nature_decor.dart';
 
@@ -174,7 +175,6 @@ class _GoalsScreenState extends State<GoalsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = HermesTokens.of(context);
     return Scaffold(
       floatingActionButton: HermesPressable(
         child: FloatingActionButton.extended(
@@ -193,13 +193,13 @@ class _GoalsScreenState extends State<GoalsScreen> {
             title: 'Goluri',
             subtitle: 'Pași mici din viața reală, în ritmul tău',
           ),
-          Expanded(child: _body(tokens)),
+          Expanded(child: _body()),
         ],
       ),
     );
   }
 
-  Widget _body(HermesTokens tokens) {
+  Widget _body() {
     if (_loading && _goals == null) {
       return const LoadingView();
     }
@@ -221,13 +221,13 @@ class _GoalsScreenState extends State<GoalsScreen> {
         onAction: _onAddGoal,
       );
     }
-    return RefreshIndicator(
-      color: tokens.accentStrong,
+    return HermesRefreshIndicator(
       onRefresh: () => _load(showSpinner: false),
       child: HermesContentWidth(
         // Single calm entrance for the screen's goal list (not per card).
         child: HermesEntrance(
           child: ListView.builder(
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(
               HermesSpace.m,
               HermesSpace.s,
