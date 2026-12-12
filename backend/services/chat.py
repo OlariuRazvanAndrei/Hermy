@@ -16,6 +16,7 @@ from services import checkins as checkin_service
 from services import goals as goal_service
 from services import mascot
 from services import stats as stats_service
+from services import weekly as weekly_service
 from services.ai import AiClient, AiError, Tool, Turn
 from services.dates import now_romania, today_romania
 from services.db import Db
@@ -70,7 +71,7 @@ def _ask_ai(
     db: Db, ai: AiClient | None, user_id: str, text: str, memory: list[Turn], tools: "_GoalTools", stats: Stats
 ) -> tuple[str, MascotState]:
     if ai is None:
-        return stats.mascot_message, stats.mascot_state
+        return _answer_without_ai(db, user_id, text, stats)
     system = mascot.chat_system_prompt(_situation(db, user_id, stats))
     try:
         answer = ai.run_with_tools(system, memory, text, TOOLS, tools.run)
@@ -79,8 +80,21 @@ def _ask_ai(
         # The tools may have saved something before the failure: then the /stats message would be stale.
         if tools.changed_anything:
             return AI_DOWN_REPLY, "neutral"
-        return stats.mascot_message, stats.mascot_state
+        return _answer_without_ai(db, user_id, text, stats)
     return split_state(answer, fallback=stats.mascot_state)
+
+
+def _answer_without_ai(db: Db, user_id: str, text: str, stats: Stats) -> tuple[str, MascotState]:
+    """Fixed texts: the weekly summary if it was asked for, otherwise the /stats message."""
+    if asks_for_weekly_summary(text):
+        return weekly_service.weekly_message(weekly_service.get_weekly(db, user_id)), "happy"
+    return stats.mascot_message, stats.mascot_state
+
+
+def asks_for_weekly_summary(text: str) -> bool:
+    """'Rezumat săptămânal', 'cum a fost săptămâna?'... Only for the no-AI path: the AI understands it by itself."""
+    plain = text.lower().replace("ă", "a").replace("â", "a")
+    return "rezumat" in plain or "cum a fost saptamana" in plain
 
 
 def split_state(answer: str, fallback: MascotState) -> tuple[str, MascotState]:
@@ -126,6 +140,7 @@ def _situation(db: Db, user_id: str, stats: Stats) -> str:
     ]
     lines += [_goal_line(goal, progress.get(goal.id or "")) for goal in goals]
     lines.append(_top_apps_line(db, user_id, today))
+    lines.append(weekly_service.describe(weekly_service.get_weekly(db, user_id)))
     return "\n".join(lines)
 
 
