@@ -3,6 +3,11 @@
 O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 `## AAAA-LL-ZZ – titlu (PR #, issue #)` → ce s-a schimbat → **De știut** pentru ceilalți.
 
+## 2026-12-12 – CI Flutter cu GitHub Actions (branch ci/flutter)
+- `.github/workflows/flutter-ci.yml`: rulează `flutter pub get`, `flutter analyze` și `flutter test` pe `ubuntu-latest` (Flutter `3.50.3` stable, cache, concurrency per branch) la PR spre `dev`/`main` și push pe `dev`, filtrat pe `app/**` și workflow.
+- Badge CI și secțiune „CI” în `app/README.md`; adăugat „CI-ul e verde pe PR” la checklist-ul din `.claude/agents/reviewer.md`.
+- **De știut:** nu necesită secrete (testele folosesc date mock/demo); verificați ca check-ul „Analyze & Test” să fie verde înainte de merge.
+
 ## 2026-12-12 – Scheletul backend-ului (branch feature/backend-skeleton, R3)
 - FastAPI în `backend/`: `/goals` (CRUD), `/checkin` (GET + POST cu upsert pe zi), `/stats`, `/screen-time` (GET + POST cu upsert), `/health`. Exact după `docs/api-contract.md`.
 - `/stats` portează regulile din mock-ul `ApiService` (serii, procente, baseline 6 zile, stările mascotei), deci aplicația vede aceleași cifre.
