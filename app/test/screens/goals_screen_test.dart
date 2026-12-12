@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/main.dart';
 import 'package:hermes_app/models/mascot_state.dart';
+import 'package:hermes_app/screens/add_edit_goal_screen.dart';
 import 'package:hermes_app/screens/goals_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -93,5 +94,69 @@ void main() {
         expect(find.text('44% din țintă · serie 6 zile'), findsOneWidget);
       },
     );
+    testWidgets('"Gol nou" opens the form and the saved goal shows up', (
+      tester,
+    ) async {
+      useDemoEnvironment();
+      setPhoneViewport(tester);
+      await tester.pumpWidget(const MaterialApp(home: GoalsScreen()));
+      await pumpUntilLoaded(tester);
+
+      await tester.tap(find.text('Gol nou'));
+      await pumpUntilLoaded(tester);
+      expect(find.byType(AddEditGoalScreen), findsOneWidget);
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Titlu'),
+        'Alergat',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Minute pe sesiune'),
+        '30',
+      );
+      await tester.enterText(find.widgetWithText(TextFormField, 'Țintă'), '10');
+      await tester.tap(find.text('Adaugă golul'));
+      await pumpUntilLoaded(tester);
+
+      expect(find.byType(AddEditGoalScreen), findsNothing);
+      // New goals go to the end of the list, below the fold.
+      await tester.scrollUntilVisible(
+        find.text('Alergat'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Alergat'), findsOneWidget);
+    });
+
+    testWidgets('editing a goal can delete it after confirmation', (
+      tester,
+    ) async {
+      useDemoEnvironment();
+      setPhoneViewport(tester);
+      await tester.pumpWidget(const MaterialApp(home: GoalsScreen()));
+      await pumpUntilLoaded(tester);
+
+      final salaCard = find.ancestor(
+        of: find.text('Sală'),
+        matching: find.byType(Card),
+      );
+      await tester.tap(
+        find.descendant(
+          of: salaCard,
+          matching: find.byTooltip('Editează golul'),
+        ),
+      );
+      await pumpUntilLoaded(tester);
+      expect(find.text('Editează golul'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Șterge golul'));
+      await pumpUntilLoaded(tester);
+      await tester.tap(find.text('Șterge'));
+      await pumpUntilLoaded(tester);
+
+      expect(find.byType(AddEditGoalScreen), findsNothing);
+      expect(find.text('Sală'), findsNothing);
+      expect(find.text('Citit'), findsOneWidget);
+    });
   });
 }

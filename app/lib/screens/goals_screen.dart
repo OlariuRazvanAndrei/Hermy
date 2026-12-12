@@ -10,6 +10,7 @@ import '../models/stats.dart';
 import '../services/api_service.dart';
 import '../services/screen_time_service.dart' show romaniaDay;
 import '../theme.dart';
+import 'add_edit_goal_screen.dart';
 import '../widgets/empty_view.dart';
 import '../widgets/error_view.dart';
 import '../widgets/goal_tick.dart';
@@ -18,10 +19,10 @@ import '../widgets/hermes_refresh.dart';
 import '../widgets/loading_view.dart';
 import '../widgets/nature_decor.dart';
 
-/// The goals list. The add/edit form belongs to another role; this screen
-/// shows the active goals and lets the user manually tick activity goals with
-/// immediate optimistic feedback (rule 1: anything the AI does, the user can do
-/// by hand).
+/// The goals list. Shows the active goals, lets the user manually tick
+/// activity goals with immediate optimistic feedback, and opens
+/// [AddEditGoalScreen] to add, edit or delete one (rule 1: anything the AI
+/// does, the user can do by hand).
 class GoalsScreen extends StatefulWidget {
   const GoalsScreen({super.key});
 
@@ -100,8 +101,9 @@ class _GoalsScreenState extends State<GoalsScreen> {
           existing.value = done;
         }
       }
-      final staleIds =
-          _doneNotifiers.keys.where((id) => !activeIds.contains(id)).toList();
+      final staleIds = _doneNotifiers.keys
+          .where((id) => !activeIds.contains(id))
+          .toList();
       for (final id in staleIds) {
         _doneNotifiers.remove(id)?.dispose();
       }
@@ -125,10 +127,14 @@ class _GoalsScreenState extends State<GoalsScreen> {
     return _doneNotifiers.putIfAbsent(key, () => ValueNotifier<bool>(false));
   }
 
-  void _onAddGoal() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Formularul de gol nou: de făcut.')),
-    );
+  Future<void> _onAddGoal() => _openForm();
+
+  /// Delete lives inside the edit form, behind its confirmation dialog.
+  Future<void> _onEditGoal(Goal goal) => _openForm(goal: goal);
+
+  Future<void> _openForm({Goal? goal}) async {
+    final changed = await AddEditGoalScreen.open(context, goal: goal);
+    if (changed && mounted) await _load(showSpinner: false);
   }
 
   Future<void> _checkinToday(Goal goal) async {
@@ -148,11 +154,13 @@ class _GoalsScreenState extends State<GoalsScreen> {
     HapticFeedback.lightImpact();
 
     try {
-      final saved = await ApiService.instance.addCheckin(Checkin(
-        goalId: id,
-        date: romaniaDay(ApiService.instance.now()),
-        done: true,
-      ));
+      final saved = await ApiService.instance.addCheckin(
+        Checkin(
+          goalId: id,
+          date: romaniaDay(ApiService.instance.now()),
+          done: true,
+        ),
+      );
       if (!mounted) return;
       messenger.showSnackBar(
         SnackBar(content: Text(saved.aiReply ?? 'Bifat pentru azi.')),
@@ -204,10 +212,7 @@ class _GoalsScreenState extends State<GoalsScreen> {
       return const LoadingView();
     }
     if (_error != null && _goals == null) {
-      return ErrorView(
-        error: _error,
-        onRetry: () => _load(showSpinner: true),
-      );
+      return ErrorView(error: _error, onRetry: () => _load(showSpinner: true));
     }
     final goals = _goals ?? const [];
     if (goals.isEmpty) {
@@ -244,6 +249,7 @@ class _GoalsScreenState extends State<GoalsScreen> {
                   goal: goal,
                   doneListenable: _notifierFor(goal),
                   onCheckin: () => _checkinToday(goal),
+                  onEdit: () => _onEditGoal(goal),
                 ),
               );
             },
@@ -261,11 +267,13 @@ class _GoalCard extends StatelessWidget {
     required this.goal,
     required this.doneListenable,
     required this.onCheckin,
+    required this.onEdit,
   });
 
   final Goal goal;
   final ValueListenable<bool> doneListenable;
   final VoidCallback onCheckin;
+  final VoidCallback onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -349,6 +357,17 @@ class _GoalCard extends StatelessWidget {
                     ),
                   ),
                 ),
+                IconButton(
+                  tooltip: 'Editează golul',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: onEdit,
+                  icon: PhosphorIcon(
+                    PhosphorIconsDuotone.pencilSimple,
+                    size: 20,
+                    color: tokens.mutedInk,
+                    duotoneSecondaryOpacity: 0.25,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: HermesSpace.m),
@@ -357,10 +376,8 @@ class _GoalCard extends StatelessWidget {
             if (isActivity)
               ValueListenableBuilder<bool>(
                 valueListenable: doneListenable,
-                builder: (context, done, _) => GoalCheckinControl(
-                  done: done,
-                  onTap: onCheckin,
-                ),
+                builder: (context, done, _) =>
+                    GoalCheckinControl(done: done, onTap: onCheckin),
               )
             else
               Row(
