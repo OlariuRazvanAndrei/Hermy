@@ -155,6 +155,8 @@ class _ChatScreenState extends State<ChatScreen> {
       body: HabitatScaffold(
         state: _mascotState,
         expression: _expression,
+        // Each new mascot message makes it talk for a moment.
+        speech: _messages.where((message) => !message.fromUser).length,
         skyFraction: 0.3,
         mascotFraction: 0.62,
         overlay: IconButton(

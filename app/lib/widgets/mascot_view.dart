@@ -4,13 +4,79 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/mascot_state.dart';
-import 'mascot_painter.dart';
+import '../theme.dart';
 
-export 'mascot_painter.dart' show MascotExpression;
+/// What the mascot is doing right now, on top of its mood. The mood
+/// ([MascotState]) comes from the backend; this comes from the app.
+enum MascotExpression {
+  /// Just the face of the current mood.
+  normal,
 
-/// The mascot, alive: it breathes, blinks, jumps when its state changes and
-/// giggles when tapped. The [state] comes from the backend (`/stats` or
-/// `/chat`); the [expression] comes from what the user is doing right now.
+  /// The user tapped it: it giggles and jumps.
+  poked,
+
+  /// Waiting for the backend's answer: eyes up, paw on the chin.
+  thinking,
+
+  /// The user is typing to it: eyes on the keyboard.
+  listening,
+
+  /// The user types a password: paws over its eyes.
+  shy,
+
+  /// It is saying something: the mouth moves.
+  talking,
+}
+
+const String _assetFolder = 'lib/assets/mascot';
+
+/// Every image the mascot uses, loaded once so a blink never flickers.
+const List<String> kMascotAssets = [
+  '$_assetFolder/neutral.webp',
+  '$_assetFolder/happy.webp',
+  '$_assetFolder/excited.webp',
+  '$_assetFolder/sad.webp',
+  '$_assetFolder/sleepy.webp',
+  '$_assetFolder/neutral_blink.webp',
+  '$_assetFolder/happy_blink.webp',
+  '$_assetFolder/excited_blink.webp',
+  '$_assetFolder/sad_blink.webp',
+  '$_assetFolder/sleepy_blink.webp',
+  '$_assetFolder/tapped.webp',
+  '$_assetFolder/thinking.webp',
+  '$_assetFolder/listening.webp',
+  '$_assetFolder/shy.webp',
+  '$_assetFolder/talking.webp',
+];
+
+/// Which image to show. Reactions replace the face, except that a sad or
+/// sleepy mascot keeps its mood while thinking or listening: the mood comes
+/// from the backend and should stay visible. Talking only animates the calm
+/// faces, the others keep their expression and just bounce.
+String mascotAsset(
+  MascotState state,
+  MascotExpression expression, {
+  bool blink = false,
+  bool mouthOpen = false,
+}) {
+  final gloomy = state == MascotState.sad || state == MascotState.sleepy;
+  final calm = state == MascotState.neutral || state == MascotState.happy;
+  final reaction = switch (expression) {
+    MascotExpression.poked => 'tapped',
+    MascotExpression.shy => 'shy',
+    MascotExpression.thinking when !gloomy => 'thinking',
+    MascotExpression.listening when !gloomy => 'listening',
+    MascotExpression.talking when calm => mouthOpen ? 'talking' : 'neutral',
+    _ => null,
+  };
+  final name = reaction ?? (blink ? '${state.name}_blink' : state.name);
+  return '$_assetFolder/$name.webp';
+}
+
+/// The mascot, alive: it breathes, blinks, jumps when its mood changes,
+/// giggles when tapped and moves its mouth when it talks. The [state] comes
+/// from the backend (`/stats` or `/chat`); the [expression] comes from what
+/// the user is doing right now.
 class MascotView extends StatefulWidget {
   const MascotView({
     super.key,
@@ -20,6 +86,7 @@ class MascotView extends StatefulWidget {
     this.expression = MascotExpression.normal,
     this.animated = true,
     this.onTap,
+    this.speech = 0,
   });
 
   final MascotState state;
@@ -30,50 +97,70 @@ class MascotView extends StatefulWidget {
 
   final MascotExpression expression;
 
-  /// False for small static copies (chat avatars), so a long chat doesn't
-  /// run dozens of animations.
+  /// False for small static copies, so a long list doesn't run dozens of
+  /// animations.
   final bool animated;
 
   /// Called after the mascot's own reaction to a tap.
   final VoidCallback? onTap;
+
+  /// Goes up each time the mascot says something new (the chat passes the
+  /// number of its messages): it talks for a moment.
+  final int speech;
 
   @override
   State<MascotView> createState() => _MascotViewState();
 }
 
 class _MascotViewState extends State<MascotView> with TickerProviderStateMixin {
-  /// Loops forever: breathing, blinking, floating extras.
+  /// Loops forever: breathing, blinking, sparkles and "z"s.
   late final AnimationController _idle = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 4),
   );
 
-  /// One jump, on a tap or when the state changes.
+  /// One jump, on a tap or when the mood changes.
   late final AnimationController _jump = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 700),
   );
 
+  /// A short sentence: the mouth opens and closes while it runs.
+  late final AnimationController _talk = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1500),
+  );
+
   bool _poked = false;
+  bool _precached = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _updateIdle();
+    if (!_precached) {
+      _precached = true;
+      for (final asset in kMascotAssets) {
+        precacheImage(AssetImage(asset), context);
+      }
+    }
   }
 
   @override
   void didUpdateWidget(MascotView oldWidget) {
     super.didUpdateWidget(oldWidget);
     _updateIdle();
+    if (!_canAnimate) return;
     // A new mood is news: the mascot reacts to it instead of just switching.
-    if (oldWidget.state != widget.state && _canAnimate) _jump.forward(from: 0);
+    if (oldWidget.state != widget.state) _jump.forward(from: 0);
+    if (widget.speech > oldWidget.speech) _talk.forward(from: 0);
   }
 
   @override
   void dispose() {
     _idle.dispose();
     _jump.dispose();
+    _talk.dispose();
     super.dispose();
   }
 
@@ -97,13 +184,21 @@ class _MascotViewState extends State<MascotView> with TickerProviderStateMixin {
     if (mounted) setState(() => _poked = false);
   }
 
-  /// Two quick blinks every loop, at fixed moments, so no timers are needed.
-  double _blinkAt(double t) {
-    for (final start in const [0.3, 0.85]) {
-      final local = (t - start) / 0.04;
-      if (local >= 0 && local <= 1) return sin(local * pi);
+  MascotExpression get _expression {
+    if (_poked) return MascotExpression.poked;
+    if (_talk.isAnimating && widget.expression == MascotExpression.normal) {
+      return MascotExpression.talking;
     }
-    return 0;
+    return widget.expression;
+  }
+
+  /// Two quick blinks every loop, at fixed moments, so no timers are needed.
+  bool _blinkAt(double t) => (t >= 0.30 && t < 0.335) || (t >= 0.85 && t < 0.885);
+
+  /// About six syllables a second.
+  bool _mouthOpenAt(double t) {
+    final seconds = _talk.isAnimating ? _talk.value * 1.5 : t * 4;
+    return (seconds * 6).floor().isEven;
   }
 
   /// Excited means it can't stay still: small hops on top of the big jump.
@@ -115,9 +210,62 @@ class _MascotViewState extends State<MascotView> with TickerProviderStateMixin {
     return max(jump, bounce);
   }
 
+  /// Sad and sleepy look a little greyer (#28): the same picture, less colour.
+  static const _greyer = ColorFilter.matrix([
+    0.80, 0.17, 0.03, 0, 0, //
+    0.07, 0.90, 0.03, 0, 0,
+    0.07, 0.17, 0.76, 0, 0,
+    0, 0, 0, 1, 0,
+  ]);
+
+  Widget _frame(double t) {
+    final size = widget.size;
+    final animate = _canAnimate;
+    final expression = _expression;
+    final asset = mascotAsset(
+      widget.state,
+      expression,
+      blink: animate && expression == MascotExpression.normal && _blinkAt(t),
+      mouthOpen: animate && _mouthOpenAt(t),
+    );
+    final breath = animate ? sin(t * 4 * pi) : 0.0;
+    final hop = animate ? _hopAt(t) : 0.0;
+    final tilt = switch (expression) {
+      MascotExpression.thinking => 0.05 + sin(t * 2 * pi) * 0.015,
+      MascotExpression.listening => -0.04,
+      _ => 0.0,
+    };
+
+    Widget image = Image.asset(
+      asset,
+      width: size,
+      height: size,
+      gaplessPlayback: true,
+      excludeFromSemantics: true,
+      filterQuality: FilterQuality.medium,
+    );
+    if (widget.state == MascotState.sad || widget.state == MascotState.sleepy) {
+      image = ColorFiltered(colorFilter: _greyer, child: image);
+    }
+    return CustomPaint(
+      painter: _MascotExtrasPainter(state: widget.state, time: t, hop: hop, front: false),
+      foregroundPainter:
+          _MascotExtrasPainter(state: widget.state, time: t, hop: hop, front: true),
+      child: Transform.translate(
+        offset: Offset(0, -hop * size * 0.12),
+        child: Transform(
+          // Breathing stretches from the feet, like a real belly.
+          alignment: const Alignment(0, 0.86),
+          transform: Matrix4.diagonal3Values(1 - breath * 0.012, 1 + breath * 0.02, 1)
+            ..rotateZ(tilt),
+          child: image,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final expression = _poked ? MascotExpression.poked : widget.expression;
     final mascot = Semantics(
       label: 'Mascota: ${widget.state.label}',
       image: true,
@@ -126,19 +274,8 @@ class _MascotViewState extends State<MascotView> with TickerProviderStateMixin {
         child: SizedBox.square(
           dimension: widget.size,
           child: AnimatedBuilder(
-            animation: Listenable.merge([_idle, _jump]),
-            builder: (context, _) {
-              final t = _idle.value;
-              return CustomPaint(
-                painter: MascotPainter(
-                  state: widget.state,
-                  expression: expression,
-                  time: t,
-                  blink: _blinkAt(t),
-                  hop: _hopAt(t),
-                ),
-              );
-            },
+            animation: Listenable.merge([_idle, _jump, _talk]),
+            builder: (context, _) => _frame(_idle.value),
           ),
         ),
       ),
@@ -162,4 +299,90 @@ class _MascotViewState extends State<MascotView> with TickerProviderStateMixin {
       ],
     );
   }
+}
+
+/// What the pictures don't have, so it can move: the ground shadow (behind),
+/// sparkles when excited and floating "z"s when sleepy (in front).
+class _MascotExtrasPainter extends CustomPainter {
+  _MascotExtrasPainter({
+    required this.state,
+    required this.time,
+    required this.hop,
+    required this.front,
+  });
+
+  final MascotState state;
+  final double time;
+  final double hop;
+  final bool front;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (!front) {
+      _shadow(canvas, size);
+    } else if (state == MascotState.excited) {
+      _sparkles(canvas, size);
+    } else if (state == MascotState.sleepy) {
+      _sleepyZs(canvas, size);
+    }
+  }
+
+  /// Smaller and lighter while the mascot is in the air.
+  void _shadow(Canvas canvas, Size size) {
+    final width = size.width * 0.5 * (1 - hop * 0.3);
+    final paint = Paint()
+      ..color = Colors.black.withValues(alpha: 0.16 * (1 - hop * 0.5))
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, size.width * 0.02);
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(size.width * 0.5, size.height * 0.925),
+        width: width,
+        height: width * 0.16,
+      ),
+      paint,
+    );
+  }
+
+  void _sparkles(Canvas canvas, Size size) {
+    const spots = [(0.13, 0.22, 0.0), (0.86, 0.16, 0.33), (0.9, 0.5, 0.66)];
+    final paint = Paint()..color = HermesColors.sun;
+    for (final (x, y, phase) in spots) {
+      final twinkle = (sin((time + phase) * 2 * pi * 2) + 1) / 2;
+      final radius = size.width * (0.025 + twinkle * 0.025);
+      final center = Offset(size.width * x, size.height * y);
+      final star = Path()
+        ..moveTo(center.dx, center.dy - radius)
+        ..quadraticBezierTo(center.dx, center.dy, center.dx + radius, center.dy)
+        ..quadraticBezierTo(center.dx, center.dy, center.dx, center.dy + radius)
+        ..quadraticBezierTo(center.dx, center.dy, center.dx - radius, center.dy)
+        ..quadraticBezierTo(center.dx, center.dy, center.dx, center.dy - radius)
+        ..close();
+      canvas.drawPath(star, paint);
+    }
+  }
+
+  /// Three "z"s rising from the head and fading, one after the other.
+  void _sleepyZs(Canvas canvas, Size size) {
+    for (var index = 0; index < 3; index++) {
+      final progress = (time + index / 3) % 1;
+      final painter = TextPainter(
+        text: TextSpan(
+          text: 'z',
+          // The mascot's own typeface, like its chat messages.
+          style: headline(size: size.width * (0.08 + progress * 0.06)).copyWith(
+            color: const Color(0xFFE8E6FF).withValues(alpha: 1 - progress),
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      painter.paint(
+        canvas,
+        Offset(size.width * (0.74 + progress * 0.14), size.height * (0.2 - progress * 0.18)),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_MascotExtrasPainter oldDelegate) =>
+      oldDelegate.time != time || oldDelegate.hop != hop || oldDelegate.state != state;
 }
