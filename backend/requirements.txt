@@ -1,0 +1,5 @@
+fastapi[standard]>=0.115,<1
+supabase>=2.34,<3
+python-dotenv>=1.0
+tzdata  # time zones on Windows (Europe/Bucharest)
+pytest>=8
