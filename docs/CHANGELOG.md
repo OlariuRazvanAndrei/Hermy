@@ -3,6 +3,12 @@
 O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 `## AAAA-LL-ZZ – titlu (PR #, issue #)` → ce s-a schimbat → **De știut** pentru ceilalți.
 
+## 2026-12-12 – Script de seed date demo prin API (branch feature/seed-demo)
+- `scripts/seed_demo.py`: încarcă datele demo pe 14 zile din `demo_data.dart` (ora României, `Europe/Bucharest`) în orice backend Hermes exclusiv prin endpoint-urile din contract (`POST /goals`, `POST /checkin`, `POST /screen-time`, fără acces direct la Supabase), folosind doar biblioteca standard Python 3.
+- Opțiuni `--base-url` (implicit `https://hermes-api-ijen.onrender.com`) și `--reset` (`DELETE /goals/{id}`), timeout 60 s pe prima cerere (`GET /health`, mesaj „Se trezește serverul…”) și rezumat `GET /stats` la final.
+- `scripts/README.md`: instrucțiuni de rulare și nota despre pierderea datelor în memorie la redeploy/restart.
+- **De știut:** cât backend-ul de pe Render rulează cu baza în memorie, rulați `python scripts/seed_demo.py --reset` înainte de demo (testat local pe `localhost:8000`: mascotă `happy`, 2h recâștigate, Sală 62%, Citit 40%, Instagram 70%).
+
 ## 2026-12-12 – Integrare app ↔ backend real (branch feature/integration, #19)
 - `config.dart`: adăugate `kApiUrl` (`--dart-define=API_URL=...`) și `kUseRealApi = kApiUrl.isNotEmpty && !kDemoMode` (`DEMO=true` are prioritate).
 - `api_service.dart` + `http_api_service.dart`: `ApiService.instance` deleagă la `HttpApiService` când `kUseRealApi` este `true`, păstrând toate semnăturile publice și `dataVersion` neschimbate; `isSimulated` / `screenTimeIsSimulated` sunt `false` pe backend real (dispare eticheta „Date demo”).
