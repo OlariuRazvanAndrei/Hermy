@@ -14,6 +14,7 @@ Fișier de predare între Claude Code și Antigravity. Actualizat la finalul fie
 
 ## În lucru
 - #19 Pregătirea integrării, branch `feature/real-api`, PR #37: `HttpApiService` aliniat cu `ApiService`, `isSimulated`/`screenTimeIsSimulated`, `docs/api-contract.md`, teste 35/35; neconectat până e gata backend-ul R3
+- CI Flutter, branch `ci/flutter`: `.github/workflows/flutter-ci.yml` (`pub get` → `analyze` → `test`, Flutter `3.50.3` stable), badge + secțiune CI în `app/README.md`, checklist actualizat în `.claude/agents/reviewer.md`
 
 ## Urmează
 - Integrare `ApiService` cu backend-ul real (când e gata R3): la integrare, `Date demo` de pe Acasă trebuie legat de `useMockData`
