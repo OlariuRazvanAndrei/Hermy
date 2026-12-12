@@ -3,6 +3,11 @@
 O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 `## AAAA-LL-ZZ – titlu (PR #, issue #)` → ce s-a schimbat → **De știut** pentru ceilalți.
 
+## 2026-12-12 – CI Backend cu GitHub Actions (branch ci/backend)
+- `.github/workflows/backend-ci.yml`: rulează `pip install -r requirements.txt` și `python -m pytest -q` în `backend/` pe `ubuntu-latest` (Python `3.12`, cache `pip`, concurrency per branch) la PR spre `dev`/`main` și push pe `dev`, filtrat pe `backend/**` și workflow.
+- Badge CI și notă despre rularea automată `pytest` în `backend/README.md`; actualizat punctul CI din `.claude/agents/reviewer.md` să acopere ambele workflow-uri (`Flutter CI` și `Backend CI`).
+- **De știut:** nu necesită secrete (`conftest.py` folosește `MemoryDb` și șterge `SUPABASE_URL`; 15/15 teste trecute local); verificați ca check-ul „Test” să fie verde înainte de merge pe PR-urile din `backend/`.
+
 ## 2026-12-12 – APK-uri instalabile și pre-release v0.1-hackathon (branch chore/release-apk)
 - Construite două APK-uri release din `origin/dev`: `hermes-demo.apk` (49,1 MB, `DEMO=true`) și `hermes-live.apk` (49,2 MB, `API_URL=https://hermes-api-ijen.onrender.com`), publicate ca GitHub pre-release [`v0.1-hackathon`](https://github.com/OlariuRazvanAndrei/hermes-hackathon/releases/tag/v0.1-hackathon) („Hermes – build hackathon”).
 - Verificat `app/android/app/build.gradle.kts` (folosește deja `signingConfigs.getByName("debug")` pentru `release`, fără modificări necesare); adăugat `release/` în `.gitignore` ca APK-urile să nu ajungă în git.
