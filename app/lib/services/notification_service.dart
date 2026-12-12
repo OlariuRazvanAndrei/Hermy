@@ -10,6 +10,15 @@ import '../models/json_utils.dart';
 import 'nudge_rules.dart';
 import 'screen_time_service.dart' show romaniaDay;
 
+/// Petrol, the app's ink colour: tints the small Hermi icon and the app name
+/// in the notification header.
+const Color kNotificationColor = Color(0xFF1E4D5B);
+
+/// Hermi's picture on the right of each notification
+/// (`android/app/src/main/res/drawable-nodpi/hermi_notification.png`).
+const AndroidBitmap<Object> kNotificationPicture =
+    DrawableResourceAndroidBitmap('hermi_notification');
+
 /// Local notifications wrapper over `flutter_local_notifications` plus
 /// persistence for already-sent nudge keys (`shared_preferences`).
 ///
@@ -58,7 +67,7 @@ class NotificationService {
     if (_initialized || !_isAndroid) return;
     try {
       const settings = InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        android: AndroidInitializationSettings('@drawable/ic_stat_hermi'),
       );
       await _plugin.initialize(
         settings: settings,
@@ -126,6 +135,8 @@ class NotificationService {
           channelDescription: channelDescription,
           importance: Importance.high,
           priority: Priority.high,
+          color: kNotificationColor,
+          largeIcon: kNotificationPicture,
         ),
       );
       await _plugin.show(
@@ -172,6 +183,8 @@ class NotificationService {
             channelDescription: channelDescription,
             importance: Importance.high,
             priority: Priority.high,
+            color: kNotificationColor,
+            largeIcon: kNotificationPicture,
           ),
         ),
       );
