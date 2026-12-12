@@ -38,6 +38,7 @@ dependencies:
   http: ^1.7.0
   flutter_local_notifications: ^23.0.4
   shared_preferences: ^2.5.6
+  timezone: ^0.11.2
   usage_stats: ^2.0.1
   supabase_flutter: ^2.18.5
   workmanager: ^0.10.10
@@ -63,6 +64,12 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  # The mascot's voice (OFL licence in assets/fonts/OFL.txt).
+  fonts:
+    - family: BricolageGrotesque
+      fonts:
+        - asset: assets/fonts/BricolageGrotesque.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:
