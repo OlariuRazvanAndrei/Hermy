@@ -55,11 +55,20 @@ Până există login în aplicație, cererile vin fără header și toate datele
 Când aplicația trimite `Authorization: Bearer <token Supabase>`, backend-ul întreabă Supabase Auth al cui e tokenul.
 Token invalid → 401 „Sesiunea a expirat”.
 
+## Deploy (Render)
+Backend-ul este live la `https://hermes-api-ijen.onrender.com` (regiune **Frankfurt**, Python `3.12.8`, plan free, `rootDir: backend`, `branch: dev`, `autoDeploy: true`, health check `/health`).
+
+> **Important:** Serviciul există deja, creat din dashboard. **NU aplica `render.yaml` ca Blueprint**, ar crea un al doilea serviciu. Fișierul [`render.yaml`](../render.yaml) din rădăcina repo-ului este păstrat doar ca referință.
+
+- **Chei și variabile:** `SUPABASE_URL`, `SUPABASE_KEY` și `AI_API_KEY` se completează doar în dashboard-ul Render (**Service → Environment**), niciodată în repo.
+- **Verificare:** `GET https://hermes-api-ijen.onrender.com/health` → `{"status": "ok"}`.
+- **Planul free (cold start):** serviciul adoarme după ~15 minute de inactivitate; prima cerere după pauză durează **30–60 s**. Înainte de demo, trezește-l cu un apel la `/health`.
+- **Date în memorie:** cât timp `SUPABASE_URL` / `SUPABASE_KEY` lipsesc (sau sunt goale) din **Environment**, backend-ul folosește baza în memorie — **la fiecare redeploy, restart sau adormire datele se pierd**, până se pun cheile Supabase în Environment.
+
 ## Ce lipsește
 - `/chat` și `services/ai.py` (R4). AI-ul apelează funcțiile din `services/goals.py` și `services/checkins.py`, nu baza direct.
 - `ai_reply` la check-in e un text fix (`checkin_reply` în `services/checkins.py`), până îl înlocuiește R4.
 - Istoricul chat-ului nu are tabel: de decis cu R4.
-- Deploy (Render/Railway): comanda de start va fi `uvicorn main:app --host 0.0.0.0 --port $PORT`, cu root `backend/`.
 
 ## Capcane
 - Windows cu MSYS2 (`C:\msys64\...\python.exe`): `python` nu are pip și nu poate instala `pydantic`. Instalează Python 3.13 de pe python.org și folosește `py -3.13 -m venv .venv`.
