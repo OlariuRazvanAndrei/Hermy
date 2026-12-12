@@ -3,6 +3,11 @@
 O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 `## AAAA-LL-ZZ – titlu (PR #, issue #)` → ce s-a schimbat → **De știut** pentru ceilalți.
 
+## 2026-12-12 – HttpApiService aliniat cu ApiService (branch feature/real-api, #19)
+- Adăugate getterele `isSimulated` (`false`) și `screenTimeIsSimulated` (`false`) în `HttpApiService`, identice ca semnătură cu `ApiService`.
+- Verificate toate cele 11 metode publice de instanță față de `ApiService` și `docs/api-contract.md` (semnături identice) + test unitar (35/35 trecute).
+- **De știut:** `HttpApiService` rămâne neconectat; semnăturile `ApiService` și contractul din `docs/api-contract.md` sunt neschimbate.
+
 ## 2026-12-12 – Scenariu demo, ghid video backup și curățenie status (branch docs/demo-script)
 - `docs/demo-script.md`: scenariul live de 2–3 minute pas cu pas (cu datele reale din `demo_data.dart`), pregătire (`--dart-define=DEMO=true`, `Shift+R`), Plan B și 3 întrebări probabile de la juriu.
 - `docs/video-backup.md`: lista de cadre (60–90 s) și instrucțiuni de filmare (`scrcpy` + înregistrare ecran Samsung).

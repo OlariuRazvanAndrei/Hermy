@@ -1,0 +1,214 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+
+import '../models/chat_message.dart';
+import '../models/checkin.dart';
+import '../models/goal.dart';
+import '../models/screen_time_entry.dart';
+import '../models/stats.dart';
+import 'api_service.dart' show ApiService;
+
+/// The real version of [ApiService]: same public methods, but over HTTP.
+/// Not used by the app yet. The JSON format is described in `docs/api-contract.md`.
+///
+/// Errors work like in the mock: every failure (no network, timeout, error
+/// status, unexpected JSON) is thrown as an [Exception], and [dataVersion]
+/// goes up only after a successful write.
+class HttpApiService {
+  /// [accessToken] returns the Supabase session token, once login exists.
+  /// [client] and [baseUrl] can be replaced in tests.
+  HttpApiService({
+    http.Client? client,
+    String baseUrl = ApiService.baseUrl,
+    this._accessToken,
+  })  : _client = client ?? http.Client(),
+        _baseUrl = Uri.parse(baseUrl);
+
+  static const _timeout = Duration(seconds: 20);
+
+  /// The AI may call several tools before it answers.
+  static const _chatTimeout = Duration(seconds: 60);
+
+  final http.Client _client;
+  final Uri _baseUrl;
+  final String? Function()? _accessToken;
+
+  /// Goes up after every write, so screens kept alive in the background
+  /// (IndexedStack) know they must reload.
+  final ValueNotifier<int> dataVersion = ValueNotifier(0);
+
+  /// Always false: every response comes from the real backend.
+  bool get isSimulated => false;
+
+  /// Always false: screen time comes from the real backend.
+  bool get screenTimeIsSimulated => false;
+
+  // --------------------------------------------------------------------- goals
+
+  Future<List<Goal>> getGoals() =>
+      _send('GET', ['goals'], parse: (json) => _list(json, Goal.fromJson));
+
+  Future<Goal> addGoal(Goal goal) async {
+    final saved = await _send('POST', ['goals'],
+        body: goal.toJson(), parse: (json) => _object(json, Goal.fromJson));
+    dataVersion.value++;
+    return saved;
+  }
+
+  Future<Goal> updateGoal(Goal goal) async {
+    final id = goal.id;
+    if (id == null) throw Exception('Goal null not found');
+    final saved = await _send('PUT', ['goals', id],
+        body: goal.toJson(), parse: (json) => _object(json, Goal.fromJson));
+    dataVersion.value++;
+    return saved;
+  }
+
+  Future<void> deleteGoal(String goalId) async {
+    // Already gone is fine, like in the mock.
+    await _send('DELETE', ['goals', goalId], allowNotFound: true, parse: (_) {});
+    dataVersion.value++;
+  }
+
+  // ------------------------------------------------------------------ checkins
+
+  /// All check-ins, newest first. Pass [goalId] to filter by goal.
+  Future<List<Checkin>> getCheckins({String? goalId}) => _send(
+        'GET',
+        ['checkin'],
+        query: goalId == null ? null : {'goal_id': goalId},
+        parse: (json) => _list(json, Checkin.fromJson),
+      );
+
+  /// The manual version of what the mascot does in chat (rule 1 in AGENTS.md).
+  /// One check-in per goal per day: a second one replaces the first.
+  Future<Checkin> addCheckin(Checkin checkin) async {
+    final saved = await _send('POST', ['checkin'],
+        body: checkin.toJson(),
+        parse: (json) => _object(json, Checkin.fromJson));
+    dataVersion.value++;
+    return saved;
+  }
+
+  // --------------------------------------------------------------------- stats
+
+  Future<Stats> getStats() => _send('GET', ['stats'],
+      parse: (json) => _object(json, Stats.fromJson));
+
+  // ---------------------------------------------------------------------- chat
+
+  /// Oldest first.
+  Future<List<ChatMessage>> getChatHistory() =>
+      _send('GET', ['chat'], parse: (json) => _list(json, ChatMessage.fromJson));
+
+  Future<ChatReply> sendChatMessage(String text) async {
+    final reply = await _send('POST', ['chat'],
+        body: {'text': text},
+        timeout: _chatTimeout,
+        parse: (json) => _object(json, ChatReply.fromJson));
+    // Unlike the mock, the real mascot can write. Always reload: ChatReply has
+    // no field for deleted goals, so we can't tell that nothing changed.
+    dataVersion.value++;
+    return reply;
+  }
+
+  // --------------------------------------------------------------- screen time
+
+  /// Screen time per app for the last [days] days (today included), most used
+  /// first.
+  Future<List<ScreenTimeEntry>> getScreenTime({int days = 7}) => _send(
+        'GET',
+        ['screen-time'],
+        query: {'days': '$days'},
+        parse: (json) => _list(json, ScreenTimeEntry.fromJson),
+      );
+
+  /// Sends what the phone measured (Android usage access) to the backend.
+  Future<void> uploadScreenTime(List<ScreenTimeEntry> entries) async {
+    await _send('POST', ['screen-time'],
+        body: [for (final e in entries) e.toJson()], parse: (_) {});
+    dataVersion.value++;
+  }
+
+  // ------------------------------------------------------------------- helpers
+
+  /// Runs one request and turns every kind of failure into an [Exception].
+  Future<T> _send<T>(
+    String method,
+    List<String> path, {
+    required T Function(dynamic json) parse,
+    Map<String, String>? query,
+    Object? body,
+    Duration timeout = _timeout,
+    bool allowNotFound = false,
+  }) async {
+    // pathSegments escapes the ids; an empty last segment is a trailing slash.
+    final uri = _baseUrl.replace(
+      pathSegments: [..._baseUrl.pathSegments.where((s) => s.isNotEmpty), ...path],
+      queryParameters: query,
+    );
+    final request = http.Request(method, uri)
+      ..headers['Accept'] = 'application/json';
+    final token = _accessToken?.call();
+    if (token != null) request.headers['Authorization'] = 'Bearer $token';
+    if (body != null) {
+      request.headers['Content-Type'] = 'application/json';
+      request.body = jsonEncode(body);
+    }
+
+    final http.Response response;
+    try {
+      response = await _client
+          .send(request)
+          .then(http.Response.fromStream)
+          .timeout(timeout);
+    } on TimeoutException {
+      throw Exception('Serverul nu a răspuns la timp.');
+    } on http.ClientException catch (e) {
+      debugPrint('$method $uri failed: $e');
+      throw Exception('Nu am putut contacta serverul.');
+    }
+
+    final ok = response.statusCode >= 200 && response.statusCode < 300;
+    if (!ok && !(allowNotFound && response.statusCode == 404)) {
+      throw Exception(_errorMessage(method, uri, response));
+    }
+    try {
+      // DELETE may answer 204 with no body.
+      return parse(response.bodyBytes.isEmpty
+          ? null
+          : jsonDecode(utf8.decode(response.bodyBytes)));
+    } catch (e) {
+      // Wrong types throw a TypeError, which is not an Exception.
+      debugPrint('$method $uri: unexpected response: $e');
+      throw Exception('Răspuns neașteptat de la server.');
+    }
+  }
+
+  /// FastAPI errors look like `{"detail": "..."}`. For validation errors (422)
+  /// `detail` is a list, useful only to developers.
+  String _errorMessage(String method, Uri uri, http.Response response) {
+    final text = utf8.decode(response.bodyBytes, allowMalformed: true);
+    debugPrint('$method $uri: ${response.statusCode} $text');
+    try {
+      final detail = (jsonDecode(text) as Map<String, dynamic>)['detail'];
+      if (detail is String) return detail;
+    } catch (_) {
+      // Not JSON, e.g. an HTML page from the hosting provider.
+    }
+    return 'Eroare de server (${response.statusCode}).';
+  }
+
+  static T _object<T>(
+          dynamic json, T Function(Map<String, dynamic>) fromJson) =>
+      fromJson(json as Map<String, dynamic>);
+
+  /// Unmodifiable, like the lists returned by the mock.
+  static List<T> _list<T>(
+          dynamic json, T Function(Map<String, dynamic>) fromJson) =>
+      List.unmodifiable((json as List<dynamic>)
+          .map((e) => fromJson(e as Map<String, dynamic>)));
+}

@@ -13,7 +13,7 @@ Fișier de predare între Claude Code și Antigravity. Actualizat la finalul fie
 - Documentație prezentare (branch `docs/demo-script`): scenariu demo live (`docs/demo-script.md`) și ghid video de backup (`docs/video-backup.md`).
 
 ## În lucru
-- (nimic activ)
+- #19 Pregătirea integrării, branch `feature/real-api`, PR #37: `HttpApiService` aliniat cu `ApiService`, `isSimulated`/`screenTimeIsSimulated`, `docs/api-contract.md`, teste 35/35; neconectat până e gata backend-ul R3
 
 ## Urmează
 - Integrare `ApiService` cu backend-ul real (când e gata R3): la integrare, `Date demo` de pe Acasă trebuie legat de `useMockData`
