@@ -191,7 +191,8 @@ void main() {
     expect(find.text('Date demo'), findsOneWidget);
     expect(find.text('42 din 60 min'), findsOneWidget);
     // Mean of the six simulated days before today is 246; today is 159.
-    expect(find.text('1h 27m'), findsOneWidget);
+    // Shown both in the top reclaimed card and under today's plant.
+    expect(find.text('1h 27m'), findsAtLeastNWidgets(1));
 
     // The user grants access in settings and comes back.
     granted = true;

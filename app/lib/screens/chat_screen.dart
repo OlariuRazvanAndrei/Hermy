@@ -232,7 +232,7 @@ class _ChatScreenState extends State<ChatScreen> {
     final loadError = _loadError;
     if (loadError != null) return ErrorView(error: loadError, onRetry: _load);
     if (_messages.isEmpty && !_sending) {
-      return Padding(
+      return SingleChildScrollView(
         padding: const EdgeInsets.all(HermesSpace.l),
         child: Text(
           'Salut! Apasă pe Check-in și facem bilanțul zilei în mai puțin de un minut.',

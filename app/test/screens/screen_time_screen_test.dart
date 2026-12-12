@@ -1,4 +1,3 @@
-import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/screens/screen_time_screen.dart';
 import 'package:hermes_app/services/notification_service.dart';
@@ -13,7 +12,7 @@ import 'screen_test_helpers.dart';
 void main() {
   group('ScreenTimeScreen (demo mode)', () {
     testWidgets(
-      'displays demo badge, totals, Instagram 42/60 limit, 7-day chart with baseline and top apps',
+      'displays demo badge, totals, Instagram 42/60 limit, 7-day plant chart with tooltip and top apps',
       (tester) async {
         useDemoEnvironment();
         setPhoneViewport(tester);
@@ -29,7 +28,7 @@ void main() {
         expect(find.byType(DemoLabel), findsOneWidget);
         expect(find.text('Date demo'), findsOneWidget);
 
-        // Totals
+        // Totals remain in the top summary cards.
         final totalCard = find.widgetWithText(StatCard, 'Total azi');
         expect(totalCard, findsOneWidget);
         expect(
@@ -49,16 +48,34 @@ void main() {
         expect(find.text('Max 60 min Instagram'), findsOneWidget);
         expect(find.text('42 din 60 min'), findsOneWidget);
 
-        // 7-day fl_chart bar chart with baseline reference (anchored at 2026-12-12, Saturday)
-        expect(find.text('Ultimele 7 zile'), findsOneWidget);
+        // 7-day CustomPainter plant chart for reclaimed time (anchored at 2026-12-12, Saturday)
+        expect(find.text('Timp recâștigat, ultimele 7 zile'), findsOneWidget);
         expect(find.byType(ScreenTimeWeekChart), findsOneWidget);
-        final barChart = tester.widget<BarChart>(find.byType(BarChart));
-        expect(barChart.data.barGroups, hasLength(7));
-        expect(barChart.data.extraLinesData.horizontalLines, hasLength(1));
-        expect(barChart.data.extraLinesData.horizontalLines.single.y, 300);
-        expect(find.text('Azi'), findsAtLeastNWidgets(1));
-        expect(find.text('Lu'), findsOneWidget);
-        expect(find.text('Vi'), findsOneWidget);
+        final chart = find.byType(ScreenTimeWeekChart);
+        expect(find.descendant(of: chart, matching: find.text('Media 5h')), findsOneWidget);
+        expect(find.descendant(of: chart, matching: find.text('Du')), findsOneWidget);
+        expect(find.descendant(of: chart, matching: find.text('Lu')), findsOneWidget);
+        expect(find.descendant(of: chart, matching: find.text('Vi')), findsOneWidget);
+        expect(find.descendant(of: chart, matching: find.text('Azi')), findsAtLeastNWidgets(1));
+        expect(find.descendant(of: chart, matching: find.text('30m')), findsOneWidget);
+        expect(find.descendant(of: chart, matching: find.text('1h 50m')), findsOneWidget);
+        expect(find.descendant(of: chart, matching: find.text('2h')), findsOneWidget);
+
+        // Tap Friday column -> tooltip shows both screen time and reclaimed time.
+        await tester.tap(find.descendant(of: chart, matching: find.text('Vi')));
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Screen time: 3h 10m · Recâștigat: 1h 50m'),
+          findsOneWidget,
+        );
+
+        // Tap Today column -> tooltip updates to today's values.
+        await tester.tap(find.descendant(of: chart, matching: find.text('2h')));
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Screen time: 3h · Recâștigat: 2h'),
+          findsOneWidget,
+        );
 
         // Top apps today
         await tester.scrollUntilVisible(

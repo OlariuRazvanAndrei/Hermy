@@ -1,8 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 
-import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_app/main.dart';
+import 'package:hermes_app/models/mascot_state.dart';
+import 'package:hermes_app/models/screen_time_entry.dart';
 import 'package:hermes_app/screens/chat_screen.dart';
 import 'package:hermes_app/screens/goals_screen.dart';
 import 'package:hermes_app/screens/home_screen.dart';
@@ -13,7 +16,10 @@ import 'package:hermes_app/theme.dart';
 import 'package:hermes_app/widgets/empty_view.dart';
 import 'package:hermes_app/widgets/goal_tick.dart';
 import 'package:hermes_app/widgets/hermes_motion.dart';
+import 'package:hermes_app/widgets/hermes_refresh.dart';
 import 'package:hermes_app/widgets/loading_view.dart';
+import 'package:hermes_app/widgets/mascot_habitat.dart';
+import 'package:hermes_app/widgets/mascot_view.dart';
 import 'package:hermes_app/widgets/screen_time_chart.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -23,12 +29,27 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'screen_test_helpers.dart';
 
 void main() {
-  group('Nature theme, sage tick animation, optimistic check-in & dark mode', () {
+  group('Nature theme polish: check-in animations, refresh, plant chart & chat keyboard', () {
     testWidgets(
-      'GoalsScreen ticks optimistically right away, animates sage circle + leaf, and never flashes LoadingView',
+      'GoalsScreen ticks optimistically in DEMO mode, triggers haptic, animates fill + leaf, and never flashes LoadingView',
       (tester) async {
         useDemoEnvironment();
         setPhoneViewport(tester);
+
+        final haptics = <String>[];
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          (call) async {
+            if (call.method == 'HapticFeedback.vibrate') {
+              haptics.add(call.arguments?.toString() ?? '');
+            }
+            return null;
+          },
+        );
+        addTearDown(() {
+          tester.binding.defaultBinaryMessenger
+              .setMockMethodCallHandler(SystemChannels.platform, null);
+        });
 
         await tester.pumpWidget(
           MaterialApp(
@@ -59,6 +80,7 @@ void main() {
           find.descendant(of: cititCard, matching: find.text('Bifat azi')),
           findsOneWidget,
         );
+        expect(haptics, contains('HapticFeedbackType.lightImpact'));
         expect(state.isAnimating, isTrue);
         expect(find.byType(LoadingView), findsNothing);
 
@@ -79,7 +101,7 @@ void main() {
     );
 
     testWidgets(
-      'GoalsScreen skips sage tick animation immediately when disableAnimations is true',
+      'GoalCheckinControl fills instantly + plays 150 ms opacity feedback when disableAnimations is true',
       (tester) async {
         useDemoEnvironment();
         setPhoneViewport(tester);
@@ -112,12 +134,129 @@ void main() {
         );
         await tester.pump();
 
+        // Circle fills immediately with no positional/scale motion, while a
+        // minimal 150 ms opacity transition confirms the tap.
         expect(state.isAnimating, isFalse);
         expect(state.animationValue, 1.0);
+        expect(state.isReducedFadeAnimating, isTrue);
+        expect(state.reducedOpacity, lessThan(1.0));
         expect(
           find.descendant(of: cititCard, matching: find.text('Bifat azi')),
           findsOneWidget,
         );
+
+        // Mid-fade (~75 ms): opacity is smoothly rising without completing yet.
+        await tester.pump(const Duration(milliseconds: 75));
+        expect(state.isReducedFadeAnimating, isTrue);
+        expect(state.reducedOpacity, greaterThan(0.55));
+        expect(state.reducedOpacity, lessThan(1.0));
+
+        // After 150 ms total: opacity settles cleanly at 1.0.
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(state.isReducedFadeAnimating, isFalse);
+        expect(state.reducedOpacity, 1.0);
+
+        await pumpUntilLoaded(tester);
+        await tester.pump(const Duration(seconds: 5));
+      },
+    );
+
+    testWidgets(
+      'HomeScreen tapping the circle on Citit in DEMO mode triggers haptic, animates fill + leaf without LoadingView flash, and updates stats',
+      (tester) async {
+        useDemoEnvironment();
+        setPhoneViewport(tester);
+
+        final haptics = <String>[];
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          (call) async {
+            if (call.method == 'HapticFeedback.vibrate') {
+              haptics.add(call.arguments?.toString() ?? '');
+            }
+            return null;
+          },
+        );
+        addTearDown(() {
+          tester.binding.defaultBinaryMessenger
+              .setMockMethodCallHandler(SystemChannels.platform, null);
+        });
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: buildHermesTheme(),
+            home: const HomeScreen(),
+          ),
+        );
+        await pumpUntilLoaded(tester);
+
+        final cititTile = find.widgetWithText(ListTile, 'Citit');
+        final cititCircle = find.descendant(
+          of: cititTile,
+          matching: find.byType(GoalTickBadge),
+        );
+        final state = tester.state<GoalTickBadgeState>(cititCircle);
+        expect(state.animationValue, 0.0);
+
+        await tester.tap(cititCircle);
+        await tester.pump();
+
+        expect(haptics, contains('HapticFeedbackType.lightImpact'));
+        expect(state.isAnimating, isTrue);
+        expect(find.byType(LoadingView), findsNothing);
+
+        // Mid-animation (~300 ms, after API delay): still animating, no LoadingView flash.
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(state.isAnimating, isTrue);
+        expect(find.byType(LoadingView), findsNothing);
+
+        // Settle animation + stats reload.
+        await pumpUntilLoaded(tester);
+        expect(state.animationValue, 1.0);
+        expect(mascotIn(MascotState.excited), findsOneWidget);
+        expect(find.text('44% din țintă · serie 6 zile'), findsOneWidget);
+        await tester.pump(const Duration(seconds: 5));
+      },
+    );
+
+    testWidgets(
+      'HomeScreen circle fills instantly + runs 150 ms opacity fade under disableAnimations',
+      (tester) async {
+        useDemoEnvironment();
+        setPhoneViewport(tester);
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(disableAnimations: true);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: buildHermesTheme(),
+            home: const HomeScreen(),
+          ),
+        );
+        await pumpUntilLoaded(tester);
+
+        final cititTile = find.widgetWithText(ListTile, 'Citit');
+        final cititCircle = find.descendant(
+          of: cititTile,
+          matching: find.byType(GoalTickBadge),
+        );
+        final state = tester.state<GoalTickBadgeState>(cititCircle);
+
+        await tester.tap(cititCircle);
+        await tester.pump();
+
+        expect(state.isAnimating, isFalse);
+        expect(state.animationValue, 1.0);
+        expect(state.isReducedFadeAnimating, isTrue);
+        expect(state.reducedOpacity, lessThan(1.0));
+
+        await tester.pump(const Duration(milliseconds: 160));
+        expect(state.isReducedFadeAnimating, isFalse);
+        expect(state.reducedOpacity, 1.0);
+
         await pumpUntilLoaded(tester);
         await tester.pump(const Duration(seconds: 5));
       },
@@ -213,6 +352,73 @@ void main() {
     );
 
     testWidgets(
+      'HermesRefreshIndicator and HermesRefreshButton rotate calmly at 1.2 s linear and stop under disableAnimations',
+      (tester) async {
+        final refreshCompleter = Completer<void>();
+        final buttonCompleter = Completer<void>();
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: buildHermesTheme(),
+            home: Scaffold(
+              appBar: AppBar(
+                actions: [
+                  HermesRefreshButton(
+                    onRefresh: () => buttonCompleter.future,
+                  ),
+                ],
+              ),
+              body: HermesRefreshIndicator(
+                onRefresh: () => refreshCompleter.future,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  children: const [SizedBox(height: 600, child: Text('Conținut'))],
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final indicatorState = tester.state<HermesRefreshIndicatorState>(
+          find.byType(HermesRefreshIndicator),
+        );
+        final buttonState = tester.state<HermesRefreshButtonState>(
+          find.byType(HermesRefreshButton),
+        );
+
+        expect(indicatorState.rotationDuration, const Duration(milliseconds: 1200));
+        expect(buttonState.rotationDuration, const Duration(milliseconds: 1200));
+
+        // Trigger pull-to-refresh indicator.
+        final indicatorFuture = indicatorState.triggerRefreshForTest();
+        await tester.pump();
+        expect(indicatorState.isRefreshing, isTrue);
+        expect(indicatorState.isSpinning, isTrue);
+        final refreshIcon = tester.widget<PhosphorIcon>(
+          find.descendant(
+            of: find.byType(HermesRefreshIndicator),
+            matching: find.byType(PhosphorIcon),
+          ),
+        );
+        expect(refreshIcon.color, HermesTokens.light.accentStrong);
+
+        // Trigger top-bar refresh button.
+        await tester.tap(find.byType(HermesRefreshButton));
+        await tester.pump();
+        expect(buttonState.isSpinning, isTrue);
+
+        refreshCompleter.complete();
+        buttonCompleter.complete();
+        await indicatorFuture;
+        await tester.pumpAndSettle();
+
+        expect(indicatorState.isRefreshing, isFalse);
+        expect(indicatorState.isSpinning, isFalse);
+        expect(buttonState.isSpinning, isFalse);
+      },
+    );
+
+    testWidgets(
       'HermesEntrance renders child directly under reduced motion without pending timers',
       (tester) async {
         await tester.pumpWidget(
@@ -256,26 +462,160 @@ void main() {
     });
 
     testWidgets(
-      'ScreenTimeWeekChart renders empty note when 7-day entries are missing',
+      'ScreenTimeWeekChart renders empty dotted pots, 0-reclaimed bud, tall plant, 600 ms growth and tap tooltip',
       (tester) async {
+        final today = DateTime(2026, 12, 12);
+        final entries = [
+          // 2 days ago: 320 min (> 300 baseline -> 0 min reclaimed -> tiny bud)
+          ScreenTimeEntry(
+            userId: 'u',
+            date: DateTime(2026, 12, 10),
+            app: 'com.instagram.android',
+            minutes: 320,
+          ),
+          // Today: 180 min (300 - 180 = 120 min reclaimed -> tall plant)
+          ScreenTimeEntry(
+            userId: 'u',
+            date: today,
+            app: 'com.instagram.android',
+            minutes: 180,
+          ),
+        ];
+
         await tester.pumpWidget(
           MaterialApp(
             theme: buildHermesTheme(),
             home: Scaffold(
               body: ScreenTimeWeekChart(
-                entries: const [],
-                today: DateTime(2026, 12, 12),
-                baselineMinutes: 0,
+                entries: entries,
+                today: today,
+                baselineMinutes: 300,
               ),
             ),
           ),
         );
 
-        expect(find.byType(BarChart), findsOneWidget);
+        final chartState = tester.state<ScreenTimeWeekChartState>(
+          find.byType(ScreenTimeWeekChart),
+        );
+        expect(chartState.isAnimating, isTrue);
+
+        // Advance through the 600 ms growth animation.
+        await tester.pump(const Duration(milliseconds: 650));
+        expect(chartState.animationValue, 1.0);
+
+        expect(find.text('0m'), findsOneWidget);
+        expect(find.text('2h'), findsOneWidget);
+        expect(find.text('—'), findsNWidgets(5));
+
+        // Tap missing-data day -> tooltip says no recorded data.
+        await tester.tap(find.text('Lu'));
+        await tester.pumpAndSettle();
+        expect(find.text('Fără date înregistrate'), findsOneWidget);
+
+        // Tap 0-reclaimed day -> tooltip shows both screen time and 0 reclaimed.
+        await tester.tap(find.text('0m'));
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Screen time: 5h 20m · Recâștigat: 0 min'),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'ScreenTimeWeekChart renders empty note and skips growth animation under disableAnimations',
+      (tester) async {
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(disableAnimations: true),
+            child: MaterialApp(
+              theme: buildHermesTheme(),
+              home: Scaffold(
+                body: ScreenTimeWeekChart(
+                  entries: const [],
+                  today: DateTime(2026, 12, 12),
+                  baselineMinutes: 0,
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final chartState = tester.state<ScreenTimeWeekChartState>(
+          find.byType(ScreenTimeWeekChart),
+        );
+        expect(chartState.isAnimating, isFalse);
+        expect(chartState.animationValue, 1.0);
+        expect(find.text('—'), findsNWidgets(7));
         expect(
           find.text('Încă nu sunt date pentru ultimele 7 zile.'),
           findsOneWidget,
         );
+      },
+    );
+
+    testWidgets(
+      'ChatScreen keeps MascotHabitat and MascotView fixed when keyboard opens without jumping',
+      (tester) async {
+        useDemoEnvironment();
+        setPhoneViewport(tester);
+
+        await tester.pumpWidget(const HermesApp());
+        await tester.pump();
+        await pumpUntilLoaded(tester);
+
+        await tester.tap(
+          find.descendant(
+            of: find.byType(NavigationBar),
+            matching: find.text('Chat'),
+          ),
+        );
+        await pumpUntilLoaded(tester);
+
+        final chatFinder = find.byType(ChatScreen);
+        final habitatFinder = find.descendant(
+          of: chatFinder,
+          matching: find.byType(MascotHabitat),
+        );
+        final mascotFinder = find.descendant(
+          of: chatFinder,
+          matching: find.byType(MascotView),
+        );
+        final fieldFinder = find.descendant(
+          of: chatFinder,
+          matching: find.byType(TextField),
+        );
+
+        final initialHabitatRect = tester.getRect(habitatFinder);
+        final initialMascotRect = tester.getRect(mascotFinder);
+        final initialFieldBottom = tester.getBottomLeft(fieldFinder).dy;
+
+        // Focus input and step the soft keyboard open across frames like Android IME.
+        await tester.tap(fieldFinder);
+        await tester.pump();
+
+        for (final keyboardHeight in const [90.0, 180.0, 260.0, 310.0]) {
+          tester.view.viewInsets = FakeViewPadding(
+            bottom: keyboardHeight * tester.view.devicePixelRatio,
+          );
+          await tester.pump(const Duration(milliseconds: 50));
+
+          expect(tester.getRect(habitatFinder), initialHabitatRect);
+          expect(tester.getRect(mascotFinder), initialMascotRect);
+          expect(tester.takeException(), isNull);
+        }
+
+        // Input field rose smoothly above the keyboard while habitat stayed still.
+        final openFieldBottom = tester.getBottomLeft(fieldFinder).dy;
+        expect(openFieldBottom, lessThan(initialFieldBottom - 180));
+
+        // Reset keyboard insets cleanly (MascotView runs an infinite idle
+        // breathing loop, so pump a fixed duration instead of pumpAndSettle).
+        tester.view.resetViewInsets();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(tester.getRect(habitatFinder), initialHabitatRect);
+        expect(tester.getRect(mascotFinder), initialMascotRect);
       },
     );
 

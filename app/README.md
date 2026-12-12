@@ -63,9 +63,10 @@ lib/
     appearance_service.dart      tema aleasă (ca telefonul / zi / noapte), salvată pe telefon
   screens/             un fișier per ecran (+ login_screen, onboarding_screen, playground_screen)
   widgets/             MascotView (imaginile mascotei + toată mișcarea), MascotHabitat (cer + deal),
-                       HabitatScaffold (cerul sus + foaia crem peste el), StatCard, DemoLabel,
-                       UsageAccessView, LoadingView, ErrorView, EmptyView, HermesEntrance/HermesPressable/
-                       HermesContentWidth, ScreenTimeWeekChart, ReminderSettingsSheet, TypingDots
+                       HabitatScaffold (cerul sus fixat la tastatură + foaia crem peste el), StatCard, DemoLabel,
+                       UsageAccessView, LoadingView, ErrorView, EmptyView, GoalCheckinControl/GoalTickBadge,
+                       HermesEntrance/HermesPressable/HermesContentWidth, HermesRefreshIndicator/HermesRefreshButton,
+                       ScreenTimeWeekChart (plante 7 zile în CustomPainter), ReminderSettingsSheet, TypingDots
   assets/mascot/       mascota: 15 imagini WebP 512×512 (5 stări + clipit + 5 reacții), vezi README-ul din folder
 ```
 
@@ -113,8 +114,9 @@ Ecranele apelează mereu `ApiService.instance` (semnături neschimbate); sursa d
 - **Design tokens** (`lib/theme.dart`): în ecrane nu se scriu culori hex. Culori: `HermesTokens.of(context)` (`ink`, `mutedInk`, `action`, `onAction`, `accent`, `accentStrong`, `onAccent`, `sand`, `surface`, `secondarySurface`, `sheet`, `background`, `success`, `successInk`, `onSuccess`, `danger`, `outline`); spațieri `HermesSpace.xs/s/m/l/xl`; colțuri organice `HermesRadius` (`sheet`, `hero`, `card`, `badge`, `field`); durate/curbe `HermesMotion`. Paletă de natură: zi — fundal Crem `#FDEEDB`, text/acțiuni Petrol `#1E4D5B`, accent Caramel `#C28452` (`#9F6230` AA), carduri secundare/track-uri Nisip `#EBC6A0` (`#F4DEC4`), succes Salvie `#8FA67A` (`#4E683B` AA); noapte — Petrol închis `#13323C`, foaie `#1A424E`, card `#204E5C`, text Crem `#FDEEDB` și aceleași accente calde.
 - **Pachete de UI (`pubspec.yaml`):**
   - `phosphoricons_flutter` (`^1.1.0`): toate iconițele din UI folosesc setul Phosphor în stilul `duotone` (`PhosphorIcon(PhosphorIconsDuotone.*)`), la aceeași grosime. Folosim `phosphoricons_flutter` în locul `phosphor_flutter` (`2.1.0`) deoarece pe Flutter 3.50 / Dart 3.14 `IconData` este `final class`, iar `phosphor_flutter` nu compilează (`extends IconData`).
-  - `fl_chart`: graficul cu bare pe ultimele 7 zile (`ScreenTimeWeekChart`) din ecranul Screen time, cu linia punctată de baseline (`Media`) și tooltip la atingere.
-  - **Eliminat `confetti`:** scos complet din `pubspec.yaml` și din cod (producea lag la bifare). În locul lui, `GoalCheckinControl` (`widgets/goal_tick.dart`) face update optimist izolat per card și desenează un cerc care se umple cu Salvie (~250 ms `easeOut`) urmat de o frunzuliță (~400 ms), oprit automat când `MediaQuery.disableAnimations` e activ.
+  - `ScreenTimeWeekChart` (`widgets/screen_time_chart.dart`): graficul „Timp recâștigat, ultimele 7 zile” desenat direct în cod cu `CustomPainter` (plante a căror înălțime = timpul recâștigat pe zi: mugur mic la 0, plantă cu frunze la valori mari, ghiveci punctat la zile fără date; creștere animată o singură dată ~600 ms staggered și tooltip la atingere cu screen time + recâștigat).
+  - `HermesRefreshIndicator` și `HermesRefreshButton` (`widgets/hermes_refresh.dart`): indicator de pull-to-refresh și buton de reîmprospătare cu rotație calmă liniară (~1,2 s / rotație), colorate exclusiv din `HermesTokens` și oprite la `MediaQuery.disableAnimations`.
+  - **Bifare goluri (`widgets/goal_tick.dart`):** `GoalCheckinControl` (în Goluri) și `GoalTickBadge` interactiv (pe cercul golurilor `activity` din Acasă) fac update optimist izolat per card fără flash de `LoadingView`, cu `HapticFeedback.lightImpact()`, umplere Salvie (~250 ms) + frunzuliță (~400 ms). Când `MediaQuery.disableAnimations` e activ, cercul se umple instant + face o scurtă tranziție de opacitate de 150 ms (fără mișcare).
   - Intrările animate generice pe fiecare card au fost eliminate; `HermesEntrance` (`widgets/hermes_motion.dart`) animă un singur element focal per ecran (< 300 ms, `easeOut`).
 - **Personajul:** un hamster original cu un lăstar în lăbuțe (timp dat înapoi vieții reale), imagini generate cu Gemini, decupate și aliniate (aceeași mărime și poziție în fiecare fișier). 15 imagini WebP în `lib/assets/mascot/` (~400 KB în total): 5 stări (`happy`, `sad`, `neutral`, `excited`, `sleepy`), fiecare cu varianta `_blink`, plus reacțiile `tapped`, `thinking`, `listening`, `shy`, `talking`. Fără pachete noi.
 - **Pare vie** (`widgets/mascot_view.dart`): imaginile sunt statice, mișcarea e în cod. Respiră, clipește, sare când i se schimbă starea; la **tap** chicotește și sare; umbra de sub ea se micșorează când e în aer. `excited` țopăie și are steluțe, `sleepy` are „z”-uri. `sad` și `sleepy` sunt puțin mai șterse (#28).
@@ -177,7 +179,7 @@ flutter build apk --release --dart-define=API_URL=https://hermes-api-ijen.onrend
 
 ## Teste de UI și screenshot-uri
 - **Teste widget pe ecrane (`test/screens/`):** `home_screen_test.dart`, `goals_screen_test.dart`, `chat_screen_test.dart` și `screen_time_screen_test.dart` rulează în modul demo cu o dată fixă (`2026-12-12 14:00`, ora României) prin `ApiService.create(demo: true, clock: ...)` și `ApiService.instanceOverride` (cu `onboarding_done: true` în setup).
-- **Golden tests (`test/screens/goldens_test.dart`):** marcate cu tag-ul `golden` (definit în `dart_test.yaml`) și sărite automat când variabila de mediu `CI` este setată (pentru a evita diferențele de randare Windows vs Linux în CI). Generează și verifică local 8 capturi PNG (`412×915 dp` @2x: 4 pe tema de zi + 4 pe tema de noapte pentru Acasă, Goluri, Chat și Screen time) în `app/test/goldens/`, cu copii înainte/după în `docs/screenshots/`.
+- **Golden tests (`test/screens/goldens_test.dart`):** marcate cu tag-ul `golden` (definit în `dart_test.yaml`) și sărite automat când variabila de mediu `CI` este setată (pentru a evita diferențele de randare Windows vs Linux în CI). Generează și verifică local 9 capturi PNG (`412×915 dp` @2x: 4 pe tema de zi, Chat cu tastatura deschisă + 4 pe tema de noapte pentru Acasă, Goluri, Chat și Screen time) în `app/test/goldens/`, cu copii în `docs/screenshots/`.
 - **Rulare și regenerare:**
   ```bash
   cd app

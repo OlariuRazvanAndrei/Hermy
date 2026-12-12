@@ -104,17 +104,29 @@ class _HermesPressableState extends State<HermesPressable> {
   }
 
   @override
+  void didUpdateWidget(HermesPressable oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.enabled && _pressed) {
+      _pressed = false;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    if (!widget.enabled || reduceMotion) return widget.child;
+    final active = widget.enabled && !reduceMotion;
 
+    // Keep the subtree structure stable across `enabled` toggles so child
+    // implicit animations (e.g. GoalCheckinControl pill color & label) never
+    // lose their State and snap when a control transitions to done.
     return Listener(
-      onPointerDown: (_) => _setPressed(true),
-      onPointerUp: (_) => _setPressed(false),
-      onPointerCancel: (_) => _setPressed(false),
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: active ? (_) => _setPressed(true) : null,
+      onPointerUp: active ? (_) => _setPressed(false) : null,
+      onPointerCancel: active ? (_) => _setPressed(false) : null,
       child: AnimatedScale(
-        scale: _pressed ? 0.97 : 1.0,
-        duration: HermesMotion.press,
+        scale: active && _pressed ? 0.97 : 1.0,
+        duration: reduceMotion ? Duration.zero : HermesMotion.press,
         curve: HermesMotion.easeOut,
         child: widget.child,
       ),

@@ -16,6 +16,7 @@ import '../widgets/demo_label.dart';
 import '../widgets/empty_view.dart';
 import '../widgets/error_view.dart';
 import '../widgets/hermes_motion.dart';
+import '../widgets/hermes_refresh.dart';
 import '../widgets/loading_view.dart';
 import '../widgets/nature_decor.dart';
 import '../widgets/screen_time_chart.dart';
@@ -122,15 +123,9 @@ class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
           NaturePageHeader(
             title: 'Screen time',
             subtitle: 'Unde s-a dus timpul tău pe ecran',
-            trailing: IconButton(
-              tooltip: 'Reîmprospătează',
-              onPressed: _sync,
+            trailing: HermesRefreshButton(
+              onRefresh: _sync,
               color: tokens.ink,
-              icon: const PhosphorIcon(
-                PhosphorIconsDuotone.arrowsClockwise,
-                size: 22,
-                duotoneSecondaryOpacity: 0.25,
-              ),
             ),
           ),
           Expanded(child: _body()),
@@ -176,11 +171,11 @@ class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
     final limits = stats.goals.where((g) => g.limitMinutes != null).toList();
     final isDemo = ApiService.instance.screenTimeIsSimulated;
 
-    return RefreshIndicator(
-      color: tokens.accentStrong,
+    return HermesRefreshIndicator(
       onRefresh: _sync,
       child: HermesContentWidth(
         child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(
             HermesSpace.m,
             HermesSpace.xs,
@@ -258,14 +253,13 @@ class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
                       ),
                     ),
                   ),
-            _sectionTitle('Ultimele 7 zile'),
-            // Single calm entrance on this screen's memorable chart element.
-            HermesEntrance(
-              child: ScreenTimeWeekChart(
-                entries: data.entries,
-                today: today,
-                baselineMinutes: stats.baselineMinutes,
-              ),
+            _sectionTitle('Timp recâștigat, ultimele 7 zile'),
+            // Single staggered plant growth animation (~600 ms) lives inside
+            // ScreenTimeWeekChart itself.
+            ScreenTimeWeekChart(
+              entries: data.entries,
+              today: today,
+              baselineMinutes: stats.baselineMinutes,
             ),
             _sectionTitle('Top aplicații azi'),
             topApps.isEmpty
