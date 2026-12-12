@@ -150,7 +150,7 @@ class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
 
   Widget _content(_ScreenData data) {
     final stats = data.stats;
-    final today = romaniaDay(DateTime.now());
+    final today = romaniaDay(ApiService.instance.now());
     final todayEntries =
         data.entries.where((e) => dayOnly(e.date) == today).toList()
           ..sort((a, b) => b.minutes.compareTo(a.minutes));
@@ -255,7 +255,7 @@ class _ScreenTimeScreenState extends State<ScreenTimeScreen> {
 
   Future<void> _triggerDemoNudge(GoalProgress limit, _ScreenData data) async {
     HapticFeedback.lightImpact();
-    final now = DateTime.now();
+    final now = ApiService.instance.now();
     final today = romaniaDay(now);
 
     Goal? matched;

@@ -74,9 +74,19 @@ class ApiService {
             : null,
       );
 
-  /// Single instance used by the screens.
-  static final ApiService instance =
+  static final ApiService _defaultInstance =
       ApiService.forConfig(demo: kDemoMode, apiUrl: kApiUrl);
+
+  /// Replaces [instance] in widget tests (e.g. demo data with a fixed clock).
+  @visibleForTesting
+  static ApiService? instanceOverride;
+
+  /// Single instance used by the screens.
+  static ApiService get instance => instanceOverride ?? _defaultInstance;
+
+  /// Current instant from this service's clock. Screens use it instead of
+  /// `DateTime.now()` so widget and golden tests stay deterministic.
+  DateTime now() => _now();
 
   /// Goes up after every write, so screens kept alive in the background
   /// (IndexedStack) know they must reload. With the real backend it is the

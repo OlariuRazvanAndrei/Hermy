@@ -3,6 +3,13 @@
 O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 `## AAAA-LL-ZZ – titlu (PR #, issue #)` → ce s-a schimbat → **De știut** pentru ceilalți.
 
+## 2026-12-12 – Teste de UI pe ecrane și screenshot-uri golden (branch test/screens)
+- `app/test/screens/`: 9 teste widget (câte un fișier pentru Acasă, Goluri, Chat, Screen time + helper comun) în modul demo cu ceas fix (`2026-12-12 14:00` ora României), adaptate la noul UI cu mascotă desenată, chat redesenat și onboarding (`onboarding_done: true` în setup).
+- `app/test/screens/goldens_test.dart` + `app/test/goldens/*.png` + `docs/screenshots/{acasa,goluri,chat,screen-time}.png`: 4 golden tests (`412×915 dp` @2x, temă luminoasă) marcate cu tag-ul `golden` și sărite automat când `CI` este setat (diferențe de randare Windows vs Linux); încarcă `Roboto`, `MaterialIcons` și `BricolageGrotesque` fără dependențe noi.
+- Hook minim de testabilitate (`ApiService.instanceOverride` și `ApiService.now()` folosit în `GoalsScreen`/`ScreenTimeScreen`), fără modificări de API public.
+- Adăugată secțiunea „Teste de UI și screenshot-uri” în `app/README.md`.
+- **De știut:** dacă schimbați UI-ul unui ecran, regenerați golden-urile local cu `flutter test --no-pub --update-goldens test/screens/goldens_test.dart` și copiați PNG-urile din `app/test/goldens/` în `docs/screenshots/`. În CI testele cu tag `golden` sunt sărite automat; local rulează toate cu `flutter test --no-pub`.
+
 ## 2026-12-12 – Mascota vie, chat, notificare zilnică, login + onboarding (PR #53, R2: #4, #5, #6, #7, #28)
 - **Mascota** (`mascot_painter.dart`, `mascot_view.dart`): personaj original desenat în cod, 5 stări cu culori și extra-uri proprii (steluțe, lacrimă, „z”), respiră, clipește, sare la schimbarea stării și la tap, se uită la tastatură / se gândește în chat. `MascotView` păstrează semnătura veche.
 - **Chat:** mascota sus, puncte animate cât scrie, butoane rapide `Da` / `Nu` / `Check-in`, listă inversată (ultimul mesaj mereu vizibil), setări (notificare, temă, ieșire din cont) din iconița de sus.

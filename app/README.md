@@ -168,6 +168,19 @@ flutter build apk --release --dart-define=DEMO=true
 flutter build apk --release --dart-define=API_URL=https://hermes-api-ijen.onrender.com
 ```
 
+## Teste de UI și screenshot-uri
+- **Teste widget pe ecrane (`test/screens/`):** `home_screen_test.dart`, `goals_screen_test.dart`, `chat_screen_test.dart` și `screen_time_screen_test.dart` rulează în modul demo cu o dată fixă (`2026-12-12 14:00`, ora României) prin `ApiService.create(demo: true, clock: ...)` și `ApiService.instanceOverride` (cu `onboarding_done: true` în setup).
+- **Golden tests (`test/screens/goldens_test.dart`):** marcate cu tag-ul `golden` (definit în `dart_test.yaml`) și sărite automat când variabila de mediu `CI` este setată (pentru a evita diferențele de randare Windows vs Linux în CI). Generează și verifică local 4 capturi PNG (`412×915 dp` @2x, temă luminoasă) în `app/test/goldens/`, cu copii în `docs/screenshots/` (`acasa.png`, `goluri.png`, `chat.png`, `screen-time.png`).
+- **Rulare și regenerare:**
+  ```bash
+  cd app
+  flutter analyze --no-pub
+  flutter test --no-pub                                                  # local: toate testele + goldens
+  flutter test --no-pub --update-goldens test/screens/goldens_test.dart  # regenerează app/test/goldens/*.png
+  ```
+  După regenerare, copiază `app/test/goldens/*.png` în `docs/screenshots/`.
+- **Note și limitări:** fonturile `Roboto`, `MaterialIcons` (din cache-ul Flutter SDK) și `BricolageGrotesque` (`assets/fonts/`) sunt încărcate fără dependențe noi; în `flutter_test`, `TextStyle`-urile fără `fontFamily` explicit de pe `Chip`/`FilledButton`/`ActionChip` cad pe `Ahem` în `goluri.png` și `chat.png` (pe telefon folosesc fontul sistemului).
+
 ## CI
 - **Ce rulează:** `.github/workflows/flutter-ci.yml` instalează Flutter `3.50.3` (`stable`, cu cache) pe `ubuntu-latest` și rulează în `app/`: `flutter pub get` → `flutter analyze` → `flutter test`. Nu folosește secrete (testele rulează pe date mock/demo).
 - **Când:** automat la fiecare `pull_request` spre `dev` sau `main` și la `push` pe `dev`, doar dacă sunt modificate fișiere din `app/**` sau workflow-ul însuși (un singur run activ per branch).
