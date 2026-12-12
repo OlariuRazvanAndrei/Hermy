@@ -3,6 +3,8 @@
 O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 `## AAAA-LL-ZZ – titlu (PR #, issue #)` → ce s-a schimbat → **De știut** pentru ceilalți.
 
+> De la 2026-12-12 seara, intrările noi stau în `docs/changelog/` (un fișier per PR). Mai jos e istoricul de până atunci.
+
 ## 2026-12-12 – Script PowerShell pentru build release APK (branch chore/release-script)
 - `scripts/build_release.ps1`: rulează din `app/` `flutter clean`, `flutter pub get` și cele două build-uri release (`--dart-define=DEMO=true` și `--dart-define=API_URL=https://hermes-api-ijen.onrender.com`), copiază APK-urile în `dist/` cu data în nume (`hermes-demo-AAAA-LL-ZZ.apk`, `hermes-live-AAAA-LL-ZZ.apk`), afișează la final căile și dimensiunile și se oprește cu mesaj în română dacă un pas eșuează.
 - `scripts/README.md`: documentație pentru `build_release.ps1` (rulare, fișiere generate, regula că APK-urile nu se comit, livrare către juriu pe Google Drive cu link public + QR). `dist/` era deja în `.gitignore`.
