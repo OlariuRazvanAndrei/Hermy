@@ -1,13 +1,20 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../config.dart';
 import '../models/stats.dart';
 import '../services/api_service.dart';
+import '../widgets/demo_label.dart';
 import '../widgets/mascot_view.dart';
 import '../widgets/stat_card.dart';
 
 /// Home: the mascot, today's screen time and the time reclaimed.
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.onCheckinNow});
+
+  /// Hidden "Check-in acum": long press on the mascot. Only active in demo
+  /// mode or debug builds (see [kHiddenToolsEnabled]).
+  final VoidCallback? onCheckinNow;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -66,10 +73,13 @@ class _HomeScreenState extends State<HomeScreen> {
               padding: const EdgeInsets.all(16),
               children: [
                 const SizedBox(height: 8),
-                MascotView(
-                  state: stats.mascotState,
-                  message: stats.mascotMessage,
-                ),
+                if (ApiService.instance.isSimulated)
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: DemoLabel(),
+                  ),
+                const SizedBox(height: 8),
+                _mascot(stats),
                 const SizedBox(height: 24),
                 // No stretch here: inside a ListView it would mean infinite height.
                 Row(
@@ -118,6 +128,23 @@ class _HomeScreenState extends State<HomeScreen> {
           );
         },
       ),
+    );
+  }
+
+  Widget _mascot(Stats stats) {
+    final mascot = MascotView(
+      state: stats.mascotState,
+      message: stats.mascotMessage,
+    );
+    final onCheckinNow = widget.onCheckinNow;
+    if (!kHiddenToolsEnabled || onCheckinNow == null) return mascot;
+    // Invisible on purpose: a small vibration is the only sign that it worked.
+    return GestureDetector(
+      onLongPress: () {
+        HapticFeedback.mediumImpact();
+        onCheckinNow();
+      },
+      child: mascot,
     );
   }
 

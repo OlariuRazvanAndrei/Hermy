@@ -18,6 +18,7 @@ Verifică, în ordinea importanței:
 3. **Regulile proiectului:** tot ce face AI-ul are și buton/formular manual; AI-ul nu scrie direct în DB; cele două metrici (timp recâștigat / timp investit) nu se adună
 4. **Schimbări care afectează alte roluri** (model de date, endpoint-uri, semnături) și nu au fost anunțate
 5. **Fișiere care nu trebuie urcate:** build, `.dart_tool`, fișiere generate
+6. **Documentație:** schimbarea e documentată în locul potrivit (vezi secțiunea „Documentație” din `AGENTS.md`)? Există intrare în `docs/CHANGELOG.md`? README-ul din zona atinsă mai e adevărat? Lipsa intrării în CHANGELOG sau un contract API schimbat fără `docs/api-contract.md` actualizat = DE REPARAT
 
 Răspuns, scurt:
 - **BLOCANT** (de reparat înainte de PR)

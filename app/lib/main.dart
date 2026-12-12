@@ -38,12 +38,27 @@ class RootNavigation extends StatefulWidget {
 class _RootNavigationState extends State<RootNavigation> {
   int _index = 0;
 
-  static const List<Widget> _screens = [
-    HomeScreen(),
-    GoalsScreen(),
-    ChatScreen(),
-    ScreenTimeScreen(),
+  /// Goes up on every hidden "Check-in acum"; the Chat tab listens to it.
+  final ValueNotifier<int> _checkinRequests = ValueNotifier(0);
+
+  late final List<Widget> _screens = [
+    HomeScreen(onCheckinNow: _checkinNow),
+    const GoalsScreen(),
+    ChatScreen(checkinRequests: _checkinRequests),
+    const ScreenTimeScreen(),
   ];
+
+  @override
+  void dispose() {
+    _checkinRequests.dispose();
+    super.dispose();
+  }
+
+  /// Opens the Chat tab and starts the daily check-in.
+  void _checkinNow() {
+    setState(() => _index = 2);
+    _checkinRequests.value++;
+  }
 
   @override
   Widget build(BuildContext context) {

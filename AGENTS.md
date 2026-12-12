@@ -48,6 +48,18 @@ Stările mascotei: `happy`, `sad`, `neutral`, `excited`, `sleepy`.
 - Înainte de commit: verifică să nu fie fișiere `.env`, chei sau fișiere de build.
 - Nu face `git push --force` și nu rescrie istoricul.
 
+## Documentație (obligatoriu la fiecare schimbare)
+Codul fără documentație nu e „gata”. Colegii (și agenții lor) trebuie să poată folosi ce ai făcut fără să te întrebe.
+- **Unde documentezi** (doar locul potrivit, fără dubluri):
+  - `app/README.md` / `backend/README.md`: cum se instalează, rulează și folosește partea respectivă; structura; probleme cunoscute
+  - `docs/api-contract.md`: orice schimbare de endpoint sau de JSON (și anunți echipa)
+  - `AGENTS.md`: reguli și decizii noi de echipă, modelul de date
+  - `docs/CHANGELOG.md`: **o intrare scurtă pentru fiecare PR**: ce s-a schimbat și ce trebuie să știe ceilalți
+- **Ce documentezi:** ce face, cum se folosește (comanda exactă), ce trebuie configurat, ce a rămas nefăcut, capcanele găsite pe drum.
+- **Ce NU:** nu explica fiecare linie de cod și nu crea fișiere noi de documentație dacă există deja locul potrivit.
+- **Scurt și concret:** comenzi exacte, căi exacte, fără text de umplutură.
+- Înainte de PR verifică: documentația din zona atinsă mai e adevărată? Dacă nu, o actualizezi în același PR.
+
 ## Cum lucrezi cu echipa
 - Rămâi în zona task-ului curent. Nu modifica fișierele altui rol fără să spui
   (ex: dacă lucrezi pe `app/`, nu schimba `backend/` din proprie inițiativă).

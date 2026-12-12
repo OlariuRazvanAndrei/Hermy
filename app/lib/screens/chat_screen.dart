@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/chat_message.dart';
@@ -6,7 +7,10 @@ import '../services/api_service.dart';
 /// Chat with the mascot. The real AI lives in the backend; here we just send the
 /// text through ApiService and show what comes back.
 class ChatScreen extends StatefulWidget {
-  const ChatScreen({super.key});
+  const ChatScreen({super.key, this.checkinRequests});
+
+  /// Each increase starts the daily check-in right away (hidden "Check-in acum").
+  final ValueListenable<int>? checkinRequests;
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -21,13 +25,21 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   void initState() {
     super.initState();
+    widget.checkinRequests?.addListener(_startCheckin);
     _load();
   }
 
   @override
   void dispose() {
+    widget.checkinRequests?.removeListener(_startCheckin);
     _controller.dispose();
     super.dispose();
+  }
+
+  /// The mascot starts the daily check-in. Same path as a typed message.
+  void _startCheckin() {
+    if (_sending) return;
+    _deliver('Check-in acum', restoreOnFail: false);
   }
 
   Future<void> _load() async {
@@ -51,6 +63,10 @@ class _ChatScreenState extends State<ChatScreen> {
     final text = _controller.text.trim();
     if (text.isEmpty || _sending) return;
     _controller.clear();
+    await _deliver(text, restoreOnFail: true);
+  }
+
+  Future<void> _deliver(String text, {required bool restoreOnFail}) async {
     setState(() => _sending = true);
     var sent = false;
     try {
@@ -61,7 +77,9 @@ class _ChatScreenState extends State<ChatScreen> {
       setState(() => _messages = List.of(history));
     } catch (_) {
       // Give the text back if it never left, unless the user typed something new.
-      if (mounted && !sent && _controller.text.isEmpty) _controller.text = text;
+      if (restoreOnFail && mounted && !sent && _controller.text.isEmpty) {
+        _controller.text = text;
+      }
       _showError(sent
           ? 'Mesajul a plecat, dar nu am putut încărca răspunsul.'
           : 'Mesajul nu a plecat. Mai încearcă.');
