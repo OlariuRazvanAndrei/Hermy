@@ -3,6 +3,13 @@
 O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 `## AAAA-LL-ZZ – titlu (PR #, issue #)` → ce s-a schimbat → **De știut** pentru ceilalți.
 
+## 2026-12-12 – Nudge-uri la limită (branch feature/nudges, #31)
+- `nudge_rules.dart`: logică pură `evaluateNudges` (prag `≥80%` aproape, `≥100%` depășit, max 1/gol/prag/zi pe ora României, ore de liniște `23:00–08:00`, șabloane locale fără AI cu alternativă dintr-un gol `activity` nebifat azi sau „o plimbare”).
+- `notification_service.dart` + `AndroidManifest.xml`: wrapper generic peste `flutter_local_notifications` (canal Android `nudges`, cerere `POST_NOTIFICATIONS` pe Android 13+) și persistență `alreadySent` în `shared_preferences`.
+- `screen_time_screen.dart` & `screen_time_service.dart`: long press ascuns pe cardul unei limite (`kHiddenToolsEnabled`) pentru demo imediat (forțează pragul „aproape” pe datele demo 42/60 min) + evaluare automată la fiecare `sync()` reușit în afara modului demo.
+- `nudge_background_service.dart`: task periodic la 15 min cu `workmanager` pe golurile salvate local la `getGoals()` (verificat cu `flutter build apk --debug`). Teste `49/49`, `flutter analyze` 0 erori.
+- **De știut:** R2 poate refolosi `NotificationService.instance.show(title:, body:, id:, channelId:, channelName:)` pentru notificarea zilnică (#6). Dependențe noi în `app/pubspec.yaml`: `shared_preferences` (promovat din tranzitiv) și `workmanager`. Semnăturile `ApiService` rămân neschimbate.
+
 ## 2026-12-12 – HttpApiService aliniat cu ApiService (branch feature/real-api, #19)
 - Adăugate getterele `isSimulated` (`false`) și `screenTimeIsSimulated` (`false`) în `HttpApiService`, identice ca semnătură cu `ApiService`.
 - Verificate toate cele 11 metode publice de instanță față de `ApiService` și `docs/api-contract.md` (semnături identice) + test unitar (35/35 trecute).
