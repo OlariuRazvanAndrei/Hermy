@@ -1,5 +1,7 @@
 # Scenariu demo live (2–3 minute)
 
+> **⚠️ DRAFT NEVERIFICAT.** Idee de bază generată de un agent AI (Gemini), încă nu e de încredere: cifrele, afirmațiile despre confidențialitate (ex. „System UI exclus”) și textul prezentatorului trebuie verificate de Răzvan înainte de folosire. Nu folosi la pitch până nu dispare această notă.
+
 Demo-ul rulează în modul offline cu date simulate pe 14 zile (`app/lib/services/demo_data.dart`), fără dependență de rețea sau backend și fără permisiuni Android în timpul prezentării.
 
 ## Pregătire (cu 10 minute înainte de pitch)
