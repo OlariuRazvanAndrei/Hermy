@@ -9,6 +9,10 @@ O intrare scurtă pentru fiecare PR, cele mai noi sus. Format:
 - Adăugată secțiunea „APK pentru instalare” în `app/README.md` (link Releases, diferența demo/live, pașii de instalare și permisiuni Android 13+).
 - **De știut:** APK-urile sunt semnate cu cheia debug (doar pentru hackathon) și împart același `applicationId` (`com.hermes.hermes_app`); la instalarea pe Android 13+ trebuie permis „Instalare din surse necunoscute” și „Allow restricted settings” înainte de Usage access.
 
+## 2026-12-12 – Smoke test pentru Supabase (#11)
+- `scripts/smoke_test.py --base-url <URL>`: verifică `/health`, dacă backend-ul e pe Supabase sau în memorie, și că `POST /screen-time` se citește înapoi. Nu șterge și nu modifică date.
+- **De știut:** rulați-l după orice schimbare de chei pe Render. „IN-MEMORY” = lipsesc `SUPABASE_URL` / `SUPABASE_KEY` în Environment; 500 la POST = tabelul `screen_time` nu e ca în `backend/supabase/schema.sql`.
+
 ## 2026-12-12 – Script de seed date demo prin API (branch feature/seed-demo)
 - `scripts/seed_demo.py`: încarcă datele demo pe 14 zile din `demo_data.dart` (ora României, `Europe/Bucharest`) în orice backend Hermes exclusiv prin endpoint-urile din contract (`POST /goals`, `POST /checkin`, `POST /screen-time`, fără acces direct la Supabase), folosind doar biblioteca standard Python 3.
 - Opțiuni `--base-url` (implicit `https://hermes-api-ijen.onrender.com`) și `--reset` (`DELETE /goals/{id}`), timeout 60 s pe prima cerere (`GET /health`, mesaj „Se trezește serverul…”) și rezumat `GET /stats` la final.
