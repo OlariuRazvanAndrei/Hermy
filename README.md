@@ -1,10 +1,10 @@
-# Hermes
+# Hermy
 
 [![Flutter CI](https://github.com/OlariuRazvanAndrei/hermes-hackathon/actions/workflows/flutter-ci.yml/badge.svg?branch=dev)](https://github.com/OlariuRazvanAndrei/hermes-hackathon/actions/workflows/flutter-ci.yml)
 [![Backend CI](https://github.com/OlariuRazvanAndrei/hermes-hackathon/actions/workflows/backend-ci.yml/badge.svg?branch=dev)](https://github.com/OlariuRazvanAndrei/hermes-hackathon/actions/workflows/backend-ci.yml)
 
 **„Celelalte aplicații vor timpul tău. A noastră vrea să ți-l dea înapoi.”**
-Hermes este o aplicație Android de Digital Wellbeing cu o mascotă AI originală (**Hermi**) care urmărește screen time-ul real și te ajută să schimbi timpul de pe ecran pe goluri din viața reală printr-un check-in zilnic sub un minut.
+Hermy este o aplicație Android de Digital Wellbeing cu o mascotă AI originală (**Hermi**) care urmărește screen time-ul real și te ajută să schimbi timpul de pe ecran pe goluri din viața reală printr-un check-in zilnic sub un minut.
 Măsoară separat **timpul recâștigat** (față de media ta inițială) și **timpul investit în tine** (activități bifate), fără feed-uri și fără scroll infinit.
 
 ## Descarcă aplicația (Android)
@@ -13,9 +13,9 @@ Măsoară separat **timpul recâștigat** (față de media ta inițială) și **
 | **Aplicația cu cont** | oricine: îți faci cont, screen time real, Hermi cu AI | [hermes-aplicatie.apk (Google Drive)](https://drive.google.com/file/d/10D1CaQPCdFWToUYMCUIjzXZqcuWLNmk0/view?usp=sharing) |
 | **Demo** | prezentare: 14 zile de date demo, funcționează offline | [hermes-demo.apk (Google Drive)](https://drive.google.com/file/d/15FrGQGGBl0XkqQWj7t81M2nR4_ff3-eO/view?usp=sharing) |
 
-<img src="docs/assets/qr-aplicatie.png" alt="Cod QR pentru descărcarea aplicației Hermes cu cont" width="180">
+<img src="docs/assets/qr-aplicatie.png" alt="Cod QR pentru descărcarea aplicației Hermy cu cont" width="180">
 
-Instalare: Drive poate avertiza că fișierul nu a fost scanat (e mare) → „Descarcă oricum”; Android cere permisiunea de instalare din surse necunoscute. Pentru „Acces la datele de utilizare”, pe Android 13+ poate fi nevoie de Setări → Aplicații → Hermes → ⋮ → „Permite setările restricționate”. Media (și timpul recâștigat) apare după primele 6 zile cu date.
+Instalare: Drive poate avertiza că fișierul nu a fost scanat (e mare) → „Descarcă oricum”; Android cere permisiunea de instalare din surse necunoscute. Pentru „Acces la datele de utilizare”, pe Android 13+ poate fi nevoie de Setări → Aplicații → Hermy → ⋮ → „Permite setările restricționate”. Media (și timpul recâștigat) apare după primele 6 zile cu date.
 
 ## Tehnologii folosite
 **Limbaje:** Dart (aplicația), Kotlin (cod nativ Android: widget pe ecranul principal, cronometru anti-scroll), Python (backend), SQL (schema Postgres).

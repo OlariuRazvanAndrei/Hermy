@@ -1,4 +1,4 @@
-# Arhitectura tehnică – Hermes
+# Arhitectura tehnică – Hermy
 
 Document de referință pentru evaluarea tehnică (citire ~10 min), bazat direct pe implementarea din `app/` și `backend/`.
 

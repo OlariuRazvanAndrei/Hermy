@@ -69,7 +69,7 @@ class _ScrollTimerCardState extends State<ScrollTimerCard> {
       return;
     }
     _waitingForPermission = true;
-    _showMessage('Permite „Afișare peste alte aplicații” pentru Hermes, '
+    _showMessage('Permite „Afișare peste alte aplicații” pentru Hermy, '
         'apoi revino aici.');
     try {
       await _service.openOverlaySettings();

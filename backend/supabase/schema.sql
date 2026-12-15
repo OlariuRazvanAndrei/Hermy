@@ -1,4 +1,4 @@
--- Hermes database schema. Run once in Supabase: Dashboard -> SQL Editor -> paste -> Run.
+-- Hermy database schema. Run once in Supabase: Dashboard -> SQL Editor -> paste -> Run.
 -- Matches the data model in AGENTS.md. Do not change it without the team's agreement.
 --
 -- user_id is text (not uuid) so the demo user "demo-user" works before login exists.

@@ -16,7 +16,7 @@ from fastapi.responses import JSONResponse  # noqa: E402
 from routers import chat, checkins, goals, screen_time, stats  # noqa: E402
 from services.errors import InvalidInputError, NotFoundError  # noqa: E402
 
-app = FastAPI(title="Hermes API", description="Backend for the Hermes app. Contract: docs/api-contract.md")
+app = FastAPI(title="Hermy API", description="Backend for the Hermy app. Contract: docs/api-contract.md")
 
 app.include_router(goals.router)
 app.include_router(checkins.router)
