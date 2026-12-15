@@ -65,7 +65,7 @@ class ScrollTimerService {
     }
   }
 
-  /// Opens Settings > Display over other apps for Hermes.
+  /// Opens Settings > Display over other apps for Hermy.
   Future<void> openOverlaySettings() =>
       _channel.invokeMethod<void>('openOverlaySettings');
 

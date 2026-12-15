@@ -287,7 +287,7 @@ class ScrollTimerService : Service() {
             alpha = 0.9f
             addView(time)
             addView(app)
-            contentDescription = "Cronometru Hermes. Trage ca să îl muți."
+            contentDescription = "Cronometru Hermy. Trage ca să îl muți."
         }
 
         val prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)

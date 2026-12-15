@@ -2,7 +2,7 @@
 
 ## `seed_demo.py`
 
-Umple un backend Hermes cu aceleași date demo pe 14 zile ca `app/lib/services/demo_data.dart` (ora României, `Europe/Bucharest`), exclusiv prin endpoint-urile din `docs/api-contract.md` (`POST /goals`, `POST /checkin`, `POST /screen-time`, fără acces direct la Supabase).
+Umple un backend Hermy cu aceleași date demo pe 14 zile ca `app/lib/services/demo_data.dart` (ora României, `Europe/Bucharest`), exclusiv prin endpoint-urile din `docs/api-contract.md` (`POST /goals`, `POST /checkin`, `POST /screen-time`, fără acces direct la Supabase).
 
 Nu necesită pachete externe — folosește doar biblioteca standard Python 3.
 

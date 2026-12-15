@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-    Builds the demo and live Android release APKs for Hermes and copies them to dist/.
+    Builds the demo and live Android release APKs for Hermy and copies them to dist/.
 #>
 param(
     [string]$ApiUrl = 'https://hermes-api-ijen.onrender.com'

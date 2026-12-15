@@ -4,7 +4,7 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../theme.dart';
 import 'nature_decor.dart';
 
-/// Consistent empty state in Hermes's voice: a calm organic illustration,
+/// Consistent empty state in Hermy's voice: a calm organic illustration,
 /// warm Romanian copy, and one clear next step when applicable.
 class EmptyView extends StatelessWidget {
   const EmptyView({

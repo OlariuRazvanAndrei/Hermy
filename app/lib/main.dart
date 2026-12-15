@@ -41,7 +41,7 @@ class HermesApp extends StatelessWidget {
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: AppearanceService.instance.mode,
       builder: (context, mode, _) => MaterialApp(
-        title: 'Hermes',
+        title: 'Hermy',
         debugShowCheckedModeBanner: false,
         theme: buildHermesTheme(),
         darkTheme: buildHermesTheme(brightness: Brightness.dark),

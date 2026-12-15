@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Seed a Hermes backend with the 14-day demo dataset from app/lib/services/demo_data.dart.
+"""Seed a Hermy backend with the 14-day demo dataset from app/lib/services/demo_data.dart.
 
 Uses only the public HTTP API from docs/api-contract.md (no direct Supabase access).
 Zero third-party dependencies: runs with any Python 3.10+ interpreter.
@@ -311,7 +311,7 @@ def print_stats(stats: dict[str, Any]) -> None:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Încarcă datele demo pe 14 zile într-un backend Hermes prin API."
+        description="Încarcă datele demo pe 14 zile într-un backend Hermy prin API."
     )
     parser.add_argument(
         "--base-url",
