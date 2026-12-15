@@ -1,7 +1,7 @@
 # Hermy
 
-[![Flutter CI](https://github.com/OlariuRazvanAndrei/hermes-hackathon/actions/workflows/flutter-ci.yml/badge.svg?branch=dev)](https://github.com/OlariuRazvanAndrei/hermes-hackathon/actions/workflows/flutter-ci.yml)
-[![Backend CI](https://github.com/OlariuRazvanAndrei/hermes-hackathon/actions/workflows/backend-ci.yml/badge.svg?branch=dev)](https://github.com/OlariuRazvanAndrei/hermes-hackathon/actions/workflows/backend-ci.yml)
+[![Flutter CI](https://github.com/OlariuRazvanAndrei/hermy/actions/workflows/flutter-ci.yml/badge.svg?branch=dev)](https://github.com/OlariuRazvanAndrei/hermy/actions/workflows/flutter-ci.yml)
+[![Backend CI](https://github.com/OlariuRazvanAndrei/hermy/actions/workflows/backend-ci.yml/badge.svg?branch=dev)](https://github.com/OlariuRazvanAndrei/hermy/actions/workflows/backend-ci.yml)
 
 **„Celelalte aplicații vor timpul tău. A noastră vrea să ți-l dea înapoi.”**
 Hermy este o aplicație Android de Digital Wellbeing cu o mascotă AI originală (**Hermi**) care urmărește screen time-ul real și te ajută să schimbi timpul de pe ecran pe goluri din viața reală printr-un check-in zilnic sub un minut.
@@ -40,7 +40,7 @@ Instalare: Drive poate avertiza că fișierul nu a fost scanat (e mare) → „D
 - **[Contractul API (`docs/api-contract.md`)](docs/api-contract.md)** – toate endpoint-urile și payload-urile JSON (`snake_case`)
 - **[Scenariul demo (`docs/demo-script.md`)](docs/demo-script.md)** – ghidul de prezentare live și Plan B
 - **Backend live (Render):** https://hermes-api-ijen.onrender.com (verificare: [`/health`](https://hermes-api-ijen.onrender.com/health); pe planul free, prima cerere după pauză poate dura 30–60 s)
-- **Release-uri:** [GitHub Releases](https://github.com/OlariuRazvanAndrei/hermes-hackathon/releases)
+- **Release-uri:** [GitHub Releases](https://github.com/OlariuRazvanAndrei/hermy/releases)
 
 ## Structura
 ```text

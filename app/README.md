@@ -1,6 +1,6 @@
 # App (Flutter, Android)
 
-[![Flutter CI](https://github.com/OlariuRazvanAndrei/hermes-hackathon/actions/workflows/flutter-ci.yml/badge.svg?branch=dev)](https://github.com/OlariuRazvanAndrei/hermes-hackathon/actions/workflows/flutter-ci.yml)
+[![Flutter CI](https://github.com/OlariuRazvanAndrei/hermy/actions/workflows/flutter-ci.yml/badge.svg?branch=dev)](https://github.com/OlariuRazvanAndrei/hermy/actions/workflows/flutter-ci.yml)
 
 Ghid pentru oricine lucrează în `app/`. Regulile generale sunt în `../AGENTS.md` și `AGENTS.md`.
 
@@ -181,13 +181,13 @@ Ecranele apelează mereu `ApiService.instance` (semnături neschimbate); sursa d
 - APK pentru telefonul de demo: `flutter build apk --release --dart-define=DEMO=true`
 
 ## APK pentru instalare
-APK-urile pre-construite (pre-release `v0.1-hackathon`) se descarcă din [GitHub Releases](https://github.com/OlariuRazvanAndrei/hermes-hackathon/releases) (semnate cu cheia `debug`, doar pentru hackathon).
+APK-urile pre-construite (pre-release `v0.1-hackathon`) se descarcă din [GitHub Releases](https://github.com/OlariuRazvanAndrei/hermy/releases) (semnate cu cheia `debug`, doar pentru hackathon).
 
 - **`hermes-demo.apk`** (`DEMO=true`): mod demo offline cu date simulate pe 14 zile, fără screen time real și fără apeluri HTTP; include scurtăturile de prezentare (long press pe mascotă → check-in; long press pe limita Instagram → nudge).
 - **`hermes-live.apk`** (`API_URL=https://hermes-api-ijen.onrender.com`): conectat la backend-ul live de pe Render, citește și sincronizează screen time-ul real al telefonului (prima cerere după inactivitate poate dura 30–60 s).
 
 **Pași de instalare pe Android:**
-1. Descarcă APK-ul dorit din [Releases](https://github.com/OlariuRazvanAndrei/hermes-hackathon/releases) pe telefon și deschide-l.
+1. Descarcă APK-ul dorit din [Releases](https://github.com/OlariuRazvanAndrei/hermy/releases) pe telefon și deschide-l.
 2. Dacă Android cere, permite **„Instalare din surse necunoscute”** (*Install unknown apps*) pentru browser sau aplicația de fișiere.
 3. *(Pentru `hermes-live.apk`)* În aplicație, mergi în tab-ul **Screen time** → **Deschide setările** și activează **Usage access** pentru `hermes_app`.
 4. **Android 13+:** dacă comutatorul **Usage access** e gri/blocat → **Setări → Aplicații → hermes_app → ⋮ → Allow restricted settings**, apoi revino la **Usage access**.
