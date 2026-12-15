@@ -1,6 +1,6 @@
 # Backend (Python + FastAPI)
 
-[![Backend CI](https://github.com/OlariuRazvanAndrei/hermes-hackathon/actions/workflows/backend-ci.yml/badge.svg?branch=dev)](https://github.com/OlariuRazvanAndrei/hermes-hackathon/actions/workflows/backend-ci.yml)
+[![Backend CI](https://github.com/OlariuRazvanAndrei/hermy/actions/workflows/backend-ci.yml/badge.svg?branch=dev)](https://github.com/OlariuRazvanAndrei/hermy/actions/workflows/backend-ci.yml)
 
 Contractul JSON (ce primește și ce întoarce fiecare endpoint): `docs/api-contract.md`.
 
